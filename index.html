@@ -1918,7 +1918,9 @@ function fades(h){
   /* 写实 3D 城市：40 公里以内出现（55 公里以外收起），加载出第一批后把地球表面藏起来，免得和楼房打架 */
   const ts=CZ.tiles;
   if(ts){
-    const want=h<(ts.show?5.5e4:4e4);
+    /* 飞往城市的途中先显示普通地球，快落地时再换成已经加载好的 3D 城市 */
+    const hold=!!(fly&&CZ.pre&&performance.now()-fly.t0<fly.dur*.86);
+    const want=!hold&&h<(ts.show?5.5e4:4e4);
     if(ts.show!==want){ ts.show=want; CZ.dirty=true; }
     const gs=!(want&&CZ.tilesInit);
     if(g.show!==gs){ g.show=gs; CZ.dirty=true; }
@@ -2226,6 +2228,9 @@ async function probeIon(){
   terr.then(tp=>{ CZ.terrain=tp; CZ.w.scene.terrainProvider=fastTerrain(tp); CZ.w.scene.requestRender(); }).catch(e=>console.warn("[独行航迹] 地形",e));
   Object.keys(CITY_H).forEach(c=>{ if(CITIES[c]&&!CITIES[c].h) CITIES[c].h=CITY_H[c]; }); touch();
   city.then(ts=>{
+    /* 飞行途中只加载“到了以后”要看的那些，不为一闪而过的中间画面排队 */
+    const P3=C.Cesium3DTilePass, up=ts.updateForPass;
+    if(P3&&up) ts.updateForPass=function(fs,ps){ if(CZ.pre&&fly&&!ts.show&&ps.pass!==P3.PRELOAD_FLIGHT) return; return up.call(ts,fs,ps); };
     ts.show=false; CZ.w.scene.primitives.add(ts); CZ.tiles=ts;
     ts.initialTilesLoaded.addEventListener(()=>{ CZ.tilesInit=true; CZ.w.scene.requestRender(); });
     CZ.w.scene.screenSpaceCameraController.enableCollisionDetection=true;
@@ -5418,7 +5423,7 @@ $("cap").firstElementChild.textContent=T("idle");
 /* ================= 太阳系：从地球再往外一层 =================
    行星位置用 JPL 的近似轨道根数按当前日期实时计算（1800–2050 年有效）；距离和大小做了压缩，方便一屏看全。
    贴图：NASA（公有领域）；水星、天王星、太阳和土星环是程序生成的。 */
-const SOL={on:false,inited:false,busy:false,days:0,speed:10,pull:0,pullT:0,sel:null,hover:null,t0:0,
+const SOL={on:false,inited:false,busy:false,days:0,speed:1,spd:1,pull:0,pullT:0,sel:null,hover:null,t0:0,
   cam:{th:.9,ph:1.05,d:150,tx:0,ty:0,tz:0},goal:null,vel:[0,0],drag:null,last:0};
 const SOL_LN=["zh-CN","zh-TW","en","es","fr","de","pt","ru","ja","ko"];
 const SOL_NM={
@@ -5435,7 +5440,7 @@ const SOL_NM={
 };
 const SOL_TX={
   "zh-CN":{btn:"太阳系",title:"太阳系",sub:"行星位置按真实轨道实时计算 · 距离和大小做了压缩",back:"回到地球",all:"全景",pause:"暂停",
-    sp:["暂停","1 天/秒","10 天/秒","1 月/秒","半年/秒"],pull:"继续向外滚动，飞出地球去看太阳系",enter:"太阳系",
+    sp:["暂停","6 小时/秒","1 天/秒","1 周/秒","1 月/秒"],pull:"继续向外滚动，飞出地球去看太阳系",enter:"太阳系",
     dia:"直径",dist:"距太阳",now:"现在距太阳",fromE:"距地球",light:"光要走",rot:"自转一圈",year:"绕太阳一圈",moons:"已知卫星",
     moonsAsOf:"（2026 年）",orbitE:"绕地球一圈",fromEarth:"距地球（平均）",day:"天",hr:"小时",min:"分",yr:"年",
     kinds:{star:"恒星",rock:"类地行星",gas:"气态巨行星",ice:"冰巨星",moon:"卫星"},
@@ -5452,7 +5457,7 @@ const SOL_TX={
       uranus:"自转轴倾斜约 98°，几乎是躺着绕太阳转。",
       neptune:"离太阳最远的行星，风速可达每小时约 2,000 公里，是太阳系里最快的风。"}},
   "zh-TW":{btn:"太陽系",title:"太陽系",sub:"行星位置依真實軌道即時計算 · 距離和大小經過壓縮",back:"回到地球",all:"全景",pause:"暫停",
-    sp:["暫停","1 天/秒","10 天/秒","1 月/秒","半年/秒"],pull:"繼續向外捲動，飛出地球去看太陽系",enter:"太陽系",
+    sp:["暫停","6 小時/秒","1 天/秒","1 週/秒","1 月/秒"],pull:"繼續向外捲動，飛出地球去看太陽系",enter:"太陽系",
     dia:"直徑",dist:"距太陽",now:"現在距太陽",fromE:"距地球",light:"光要走",rot:"自轉一圈",year:"繞太陽一圈",moons:"已知衛星",
     moonsAsOf:"（2026 年）",orbitE:"繞地球一圈",fromEarth:"距地球（平均）",day:"天",hr:"小時",min:"分",yr:"年",
     kinds:{star:"恆星",rock:"類地行星",gas:"氣態巨行星",ice:"冰巨星",moon:"衛星"},
@@ -5469,7 +5474,7 @@ const SOL_TX={
       uranus:"自轉軸傾斜約 98°，幾乎是躺著繞太陽轉。",
       neptune:"離太陽最遠的行星，風速可達每小時約 2,000 公里，是太陽系裡最快的風。"}},
   en:{btn:"Solar system",title:"Solar System",sub:"Planet positions from real orbits, live · distances and sizes compressed",back:"Back to Earth",all:"Overview",pause:"Pause",
-    sp:["Pause","1 day/s","10 days/s","1 month/s","6 months/s"],pull:"Keep scrolling out to leave Earth and see the Solar System",enter:"Solar System",
+    sp:["Pause","6 h/s","1 day/s","1 week/s","1 month/s"],pull:"Keep scrolling out to leave Earth and see the Solar System",enter:"Solar System",
     dia:"Diameter",dist:"From the Sun",now:"From the Sun now",fromE:"From Earth now",light:"light time",rot:"One rotation",year:"One orbit",moons:"Known moons",
     moonsAsOf:" (2026)",orbitE:"One orbit of Earth",fromEarth:"From Earth (mean)",day:"d",hr:"h",min:"min",yr:"yr",
     kinds:{star:"Star",rock:"Rocky planet",gas:"Gas giant",ice:"Ice giant",moon:"Moon"},
@@ -5608,7 +5613,7 @@ function solTexts(){
   $("solTitle").textContent=sT("title"); $("solSub").textContent=sT("sub");
   $("solBack").lastElementChild.textContent=sT("back"); $("solAll").textContent=sT("all");
   $("solHint").textContent=sT("hint"); $("solCredit").textContent=sT("credit");
-  const sp=[0,1,10,30.44,182.6];
+  const sp=[0,.25,1,7,30.44];
   $("solSp").innerHTML=sp.map((v,i)=>`<button data-v="${v}" aria-pressed="${Math.abs(SOL.speed-v)<1e-6}">${sT("sp")[i]}</button>`).join("");
   if(SOL.sel) solCard(SOL.sel);
 }
@@ -5697,7 +5702,7 @@ function solEnter(){
   if(!solInit()) return;
   if(play.on) pausePlay();
   SOL.busy=true; SOL.on=true; SOL.pull=0; hidePullHint();
-  SOL.days=solNowDays(); SOL.last=performance.now(); solResize(); solUpdate(0);
+  SOL.days=solNowDays(); SOL.spun=false; SOL.spd=0; SOL.last=performance.now(); solResize(); solUpdate(0);
   /* 镜头先贴着地球（和刚才 3D 地球差不多大），再拉远看全景 */
   const e=SOL_B[2], ep=solWorld("earth",new THREE.Vector3());
   SOL.cam.tx=ep.x; SOL.cam.ty=ep.y; SOL.cam.tz=ep.z; SOL.cam.d=e.R*3.4;
@@ -5717,13 +5722,16 @@ function solExit(){
   },1450);
 }
 function solUpdate(dt){
-  if(SOL.speed>0) SOL.days+=SOL.speed*dt/1000;
-  const p=SOL.pp, v=SOL.tmp;
+  /* 换档时慢慢加速、慢慢停下，不突然跳 */
+  SOL.spd+=(SOL.speed-SOL.spd)*(1-Math.exp(-dt/450)); if(Math.abs(SOL.spd-SOL.speed)<.002) SOL.spd=SOL.speed;
+  SOL.days+=SOL.spd*dt/1000;
+  const p=SOL.pp, v=SOL.tmp, run=Math.min(1,SOL.spd/.25);
   SOL_B.forEach(b=>{ solKepler(b,SOL.days,p); solScene(p,v); b.grp.position.copy(v); b.au=Math.hypot(p[0],p[1],p[2]);
-    const spin=SOL.speed>0?Math.sign(b.rot)*Math.min(Math.abs(24/b.rot)*SOL.speed,.12)*2*Math.PI*dt/1000:0; b.mesh.rotation.y+=spin; });
+    /* 自转：各行星之间的快慢比例是真的，整体放慢到看着舒服——地球约 100 秒一圈，木星约 40 秒 */
+    b.mesh.rotation.y+=Math.sign(b.rot)*Math.min(Math.abs(24/b.rot)*.01,.026)*run*2*Math.PI*dt/1000; });
   /* 地球：暂停时按真实恒星时摆正，昼夜分界线就是此刻的样子 */
   const em=SOL_B[2].mesh;
-  if(SOL.speed===0||!SOL.spun){ em.rotation.y=((280.46061837+360.98564736629*SOL.days)%360)*D2R; SOL.spun=SOL.speed!==0; }
+  if(!SOL.spun){ em.rotation.y=((280.46061837+360.98564736629*SOL.days)%360)*D2R; SOL.spun=true; }   /* 刚进来时昼夜就是此刻的样子 */
   /* 月球：27.3 天一圈 */
   const ang=(SOL.days/27.321661)*Math.PI*2+2.1, eg=SOL_B[2].grp.position, md=SOL_B[2].R*2.6;
   SOL.moon.position.set(eg.x+Math.cos(ang)*md,eg.y+Math.sin(ang)*md*.09,eg.z-Math.sin(ang)*md);
