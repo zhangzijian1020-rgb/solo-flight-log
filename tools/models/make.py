@@ -18,10 +18,10 @@ A330R=[(r'gear(?!.*door)|wheel|light|sphere|noseradio|reverser\.[du][lr]\di|drag
 B737R=[(r'gear|wheel|tire|tyre|strut|axle|rim|link|ww$|gdmid|gdouter|\.int$|circle|doorlf\.001|doorrhrear|dorrhfront|vstable|group|^mg|^mlg|landing|light|bearing',None),(r'windows\.ext|rearwindows\.ext',GLASS),(r'windows\.frame',DARK),(r'^fan',FAN),
   (r'engnose$|engnose\.00[23]$|^no2engnose',LIP),(r'engcore|tailpipe|ductinner|apuex',METAL),(r'engnose|fancase|reverser',COWL),(r'pylon',PYLON),(r'vstab|rudder',FIN),(r'hstab|elevator',HSTAB),(r'winglet',WINGLET),(r'lhfairing|rhwtob|fuselage\.001|nacascoop',BODY),
   (r'ible|oble|slat',LIP),(r'wing|flap|aileron|fairing|panel|spoiler',WING),(r'.',BODY)]
-B777R=[(r'gear(?!door)(?!1$)|flare|wiperglace|sortiewc|spot|wheel|axle|tubing|brace|damper|support|hinge|light|lumiere|taxi|interieur|mur|cloison|sol|plafond|coca|fanta|bouteille|cafet|bar|galley|siege|seat|rideau|placar|^entry\d[lr][apg]$|porte auto|wctoil|toilet|cabin|carpet|entry\d*[lr]c|entry9|entry10|^fuselage\.006|cage|chrome1\.001|spot|hotesse|cockpit|steward|personel|cargo.*int|nurbs|strut|antenne?int|rod|lock|pivot|ferme|stair',None),
+B777R=[(r'gear(?!door)(?!1$)|flare|wiperglace|sortiewc|spot|ctrlnd|plancher|sprite|verre|cubes[lr]|wheel|axle|tubing|brace|damper|support|hinge|light|lumiere|taxi|interieur|mur|cloison|sol|plafond|coca|fanta|bouteille|cafet|bar|galley|siege|seat|rideau|placar|^entry\d[lr][apg]$|porte auto|wctoil|toilet|cabin|carpet|entry\d*[lr]c|entry9|entry10|^fuselage\.006|cage|chrome1\.001|spot|hotesse|cockpit|steward|personel|cargo.*int|nurbs|strut|antenne?int|rod|lock|pivot|ferme|stair',None),
   (r'glassehublot|window mix ext',GLASS),(r'^[rl]fan',FAN),(r'inlets|engchrome$',LIP),(r'engchrome1|engines\.001|cone|nozzle|core',METAL),(r'^engines|revers',COWL),(r'^wings\.00[23]|pylon',PYLON),(r'tail$|rudder|^tail',FIN),(r'hstab|elevator',HSTAB),
-  (r'wing|flap|slat|aileron|spoiler',WING),(r'.',BODY)]
-A350R=[(r'gear|wheel|light|arm\d|scissor|strut|tire|tyre|^cube\.004|^cube\.030|^fuselage\.000|^sensors|cabin|interior|seat',None),(r'windshield',GLASS),(r'^fan_eng|cone_eng',FAN),(r'engine_chrome',LIP),(r'engine\.00|nozzle|exhaust|core',METAL),(r'nacelle|reverser|cowl',COWL),(r'pylon|^cube\.0(05|06|11|14)',PYLON),
+  (r'wing|flap|slat|aileron|spoiler|^[lr]brake|ramdoor',WING),(r'.',BODY)]
+A350R=[(r'gear|wheel|light|arm\d|scissor|strut|tire|tyre|lamp|fan2_eng|^wing\.text|^cube\.004|^cube\.030|^fuselage\.000|^sensors|cabin|interior|seat',None),(r'windshield',GLASS),(r'^fan_eng|cone_eng',FAN),(r'engine_chrome',LIP),(r'engine\.00|nozzle|exhaust|core',METAL),(r'nacelle|reverser|cowl',COWL),(r'pylon|^cube\.0(05|06|11|14)',PYLON),
   (r'rudder|vstab|^fin',FIN),(r'hstab|elevator',HSTAB),(r'winglet',WINGLET),(r'wing|flap|slat|aileron|spoiler|canoe|fairing|track',WING),(r'.',BODY)]
 eng=lambda n:[(A+n+'.ac',Z)]
 A32TEX={'Fuse-Main':'a320','engine-CFM56':'cfm56','engine-leap1a':'leap','engine-IAE-V2500':'v2500','engine-pwpp':'pw1100'}
@@ -113,7 +113,9 @@ def build(mid,quiet=False):
         m=(pt==FAN)&(P.mean(1)[:,2]*sg>0)
         if m.any():
             q=P[m].reshape(-1,3); r=max(np.ptp(q[:,1]),np.ptp(q[:,2]))/2; fans.append([float(q[:,0].max()-.35*r) ,float((q[:,1].max()+q[:,1].min())/2),float((q[:,2].max()+q[:,2].min())/2),float(r)])
-    k=pt!=FAN; P,U,pt,tx,nm=P[k],U[k],pt[k],tx[k],nm[k]
+    k=pt!=FAN; cx=P.mean(1)
+    for f in fans: k&=~((np.hypot(cx[:,1]-f[1],cx[:,2]-f[2])<f[3]*.93)&(cx[:,0]>f[0]-.2*f[3])&(cx[:,0]<f[0]+1.1*f[3]))     # 风扇前面的假风扇圆盘
+    P,U,pt,tx,nm=P[k],U[k],pt[k],tx[k],nm[k]
     a=np.linalg.norm(np.cross(P[:,1]-P[:,0],P[:,2]-P[:,0]),axis=1); k=a>2e-7; P,U,pt,tx,nm=P[k],U[k],pt[k],tx[k],nm[k]
     if sp.get('plug'):
         fus=np.isin(pt,[BODY,GLASS,DARK]); sel=PLUG[sp['plug']]
@@ -135,7 +137,7 @@ def build(mid,quiet=False):
     fin=(pt==BODY)&(c[:,1]>q[:,0]+.10)&(d>.55*L)&(np.abs(c[:,2])<.75); pt[fin]=FIN
     cyl=np.where(pr[:,2]>.97*R)[0]; nose=float(st[cyl[0]]); tail0=float(st[cyl[-1]])
     # 窗洞补玻璃
-    add=[]; nh=0; R0=RayMeshIntersector(trimesh.Trimesh(P.reshape(-1,3),np.arange(len(P)*3).reshape(-1,3),process=False))
+    add=[]; add2=[]; nh=0; R0=RayMeshIntersector(trimesh.Trimesh(P.reshape(-1,3),np.arange(len(P)*3).reshape(-1,3),process=False))
     def covered(lp,cc,o):       # 这圈开口边后面其实有蒙皮（只是没焊在一起），就不是洞
         q=np.r_[[cc],cc+(lp-cc)*.55]; l,ri,_=R0.intersects_location(q+o*.5,np.repeat(-o[None],len(q),0),multiple_hits=False); d=np.full(len(q),9.); d[ri]=np.linalg.norm(l-(q+o*.5)[ri],axis=1)
         return (d<.5+.075+.12*(np.ptp(lp,axis=0).max()>1.)).mean()>.45
@@ -145,12 +147,17 @@ def build(mid,quiet=False):
             th=np.arctan2(lp[:,2],lp[:,0]-lp[:,0].min()+1.5); tr=_ec.triangulate_float64(np.c_[th*3,lp[:,1]].copy(),np.array([len(lp)],np.uint32)).reshape(-1,3); q2=lp-nrm(np.c_[np.full(len(lp),.35),np.full(len(lp),.3),lp[:,2]/max(np.abs(lp[:,2]).max(),.1)])*.02; nh+=1
             for a_,b_,c_ in tr.tolist(): add.append([q2[a_],q2[b_],q2[c_]])
             continue
+        if dn<nose*1.2 and 3<per<9 and abs(cc[2])<.3 and f<-.6:       # 前起落架舱门没建模：补成关上的样子
+            if not covered(lp,cc,np.array([0,-1.,0])):
+                for i in range(len(lp)): add2.append([lp[i],lp[(i+1)%len(lp)],cc])
+            continue
         if (dn<nose*1.2 and .5<per<9 and ar>.04 and f>-.15) or (.3<per<2.2 and ar>.03 and -.3<f<.7 and .06*L<dn<.85*L):
             o=np.array([0,cc[1]-(g[0]-g[2]),cc[2]]); o=o/max(np.linalg.norm(o),1e-9)
             if covered(lp,cc,o): continue
             ring=lp-o*.012; ce=cc-o*.012; nh+=1
             for i in range(len(lp)): add.append([ring[i],ring[(i+1)%len(lp)],ce])
     if add: add=np.array(add); P=np.concatenate([P,add]); U=np.concatenate([U,np.zeros((len(add),3,2))]); pt=np.r_[pt,np.full(len(add),GLASS)]; tx=np.r_[tx,np.full(len(add),-1)]; nm=np.r_[nm,np.full(len(add),-1)]
+    if add2: add=np.array(add2); P=np.concatenate([P,add]); U=np.concatenate([U,np.zeros((len(add),3,2))]); pt=np.r_[pt,np.full(len(add),BODY)]; tx=np.r_[tx,np.full(len(add),-1)]; nm=np.r_[nm,np.full(len(add),-1)]
     tx=np.where(np.isin(tx,[i for i,t in enumerate(TX) if t is None]),-1,tx)
     # 内部看不见的三角形去掉、朝向统一
     msh=trimesh.Trimesh(P.reshape(-1,3),np.arange(len(P)*3).reshape(-1,3),process=False); RI=RayMeshIntersector(msh)
