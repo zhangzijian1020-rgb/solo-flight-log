@@ -16,6 +16,7 @@
 | `data/gallery.js` | 每个城市的精选照片（城市、说明、拍摄日期、宽高比） |
 | `gallery/` | 照片：`编号.webp` 是大图，`编号_t.webp` 是缩略图 |
 | `tex/`、`hd/` | 本地地图贴图（没有 Cesium ion 时用） |
+| `models/` | 回放时的机型模型（A320 / A321 / A321neo / 737-800 / 777-200 / 777-300ER / 787-8 / 787-9 / A330-300 / A350-900，由 FlightGear 开源模型整理，GPL，见 `models/README.md`）；涂装、窗户、注册号在网页里实时画 |
 | `cesium/` | CesiumJS 1.148（Apache-2.0） |
 | `lib/` | d3、topojson、three.js |
 
@@ -50,5 +51,6 @@ python3 -m http.server 8080
 - 世界地形：Cesium World Terrain。
 - 没有令牌时的公开地图：Sentinel-2 cloudless 2024 © EOX IT Services GmbH（含 Copernicus Sentinel 数据，CC BY-NC-SA 4.0）；地图数据和街道图 © OpenStreetMap 贡献者（ODbL，按 OSM 瓦片使用政策少量使用）；© OpenTopoMap（CC-BY-SA）；高程：Terrain Tiles（Mapzen / AWS Open Data，含 SRTM 等公开数据）。
 - 本地贴图：NASA Blue Marble、NASA VIIRS（GIBS），Natural Earth。
+- 机型模型：FlightGear 开源飞机模型（GPL-2.0 / GPL-3.0），作者和出处见 `models/README.md`；航司配色是原创的近似配色，不含任何航司标志。
 - CesiumJS：Apache License 2.0，见 `cesium/LICENSE-Cesium.md`。
 - 照片和文字：© 张子健，保留所有权利。
