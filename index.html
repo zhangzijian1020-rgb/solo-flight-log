@@ -46,6 +46,53 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .fly3d[hidden]{display:none}.fly3d:hover{background:rgba(255,184,92,.32)}.fly3d:active{transform:scale(.98)}.fly3d svg{width:18px;height:18px;color:var(--lamp)}
 #gl canvas{position:absolute;inset:auto;left:0;top:0;cursor:grab}
 #gl canvas:active{cursor:grabbing}
+#solWrap{position:fixed;inset:0;z-index:900;background:#02030a;opacity:0;visibility:hidden;transition:opacity .7s ease,visibility 0s linear .7s}
+#solWrap.on{opacity:1;visibility:visible;transition:opacity .7s ease}
+#solWrap canvas{position:absolute;inset:0;width:100%;height:100%}
+#solLbl{cursor:grab;touch-action:none}
+#solTop{position:absolute;left:28px;top:22px;right:28px;display:flex;justify-content:space-between;align-items:flex-start;gap:16px;pointer-events:none}
+.solT b{display:block;font:700 28px/1.2 var(--display);letter-spacing:.02em;text-shadow:0 2px 12px rgba(0,0,0,.6)}
+.solT span{display:block;color:var(--mute);font-size:12.5px;margin-top:5px}
+.solCtl{display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:auto}
+#solDate{font:600 13px var(--mono);color:var(--lamp);letter-spacing:.02em}
+.solSp{display:flex;gap:2px;background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:3px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.solSp button{padding:4px 10px;border-radius:999px;font-size:12px;color:var(--mute);white-space:nowrap}
+.solSp button:hover{color:var(--ivory)}
+.solSp button[aria-pressed=true]{background:rgba(255,184,92,.22);color:var(--ivory)}
+.solBtns{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);display:flex;gap:10px}
+.solBtns button{display:flex;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-weight:600;white-space:nowrap}
+.solBtns button:hover{border-color:rgba(255,184,92,.5)}
+#solBack{background:linear-gradient(135deg,rgba(255,184,92,.32),rgba(255,184,92,.1));border-color:rgba(255,184,92,.45)}
+#solBack svg{width:16px;height:16px;fill:none;stroke:var(--lamp);stroke-width:1.4}
+#solCard{position:absolute;right:28px;top:118px;width:310px;max-width:calc(100% - 56px);padding:18px 20px 18px;border-radius:16px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 12px 40px rgba(0,0,0,.45)}
+#solCard[hidden]{display:none}
+#solCard h3{margin:2px 0 12px;font:700 26px/1.2 var(--display)}
+#solCard h3 small{margin-left:8px;font:500 13px var(--body);color:var(--mute)}
+.solK{font-size:11.5px;letter-spacing:.08em;color:var(--lamp);text-transform:uppercase}
+#solCard dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0 0 12px;font-size:12.5px}
+#solCard dt{color:var(--mute)}
+#solCard dd{margin:0;text-align:right;font-family:var(--mono);font-size:11.5px;line-height:1.7}
+.solF{margin:0;font-size:13px;line-height:1.7;color:#d9def5}
+.solYou{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:rgba(255,184,92,.1);border:1px solid rgba(255,184,92,.2);font-size:12.5px;line-height:1.65}
+.solFly{margin-top:12px;width:100%;padding:9px;border-radius:10px;background:rgba(255,184,92,.24);font-weight:600}
+.solFly:hover{background:rgba(255,184,92,.34)}
+.solX{position:absolute;right:10px;top:8px;width:28px;height:28px;border-radius:50%;color:var(--mute);font-size:18px;line-height:28px}
+.solX:hover{color:var(--ivory);background:rgba(255,255,255,.06)}
+#solHint{position:absolute;left:50%;bottom:82px;transform:translateX(-50%);color:var(--mute);font-size:12px;pointer-events:none;white-space:nowrap;opacity:.8}
+#solCredit{position:absolute;right:14px;bottom:8px;color:rgba(200,210,240,.42);font-size:10px;pointer-events:none}
+#solPull{position:fixed;left:50%;top:20%;transform:translate(-50%,-6px);z-index:60;padding:11px 20px 13px;border-radius:14px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-size:13px;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;text-align:center;white-space:nowrap}
+#solPull.on{opacity:1;transform:translate(-50%,0)}
+#solPull i{display:block;height:3px;margin-top:9px;border-radius:2px;background:linear-gradient(90deg,var(--lamp) calc(var(--q)*100%),rgba(255,255,255,.14) 0)}
+@media (max-width:700px){
+  #solTop{left:16px;right:16px;top:14px;flex-direction:column;gap:10px}
+  .solCtl{align-items:flex-start}
+  .solT b{font-size:22px}
+  #solCard{left:12px;right:12px;width:auto;max-width:none;top:auto;bottom:80px;max-height:44vh;overflow:auto;padding:14px 16px}
+  #solCard h3{font-size:21px}
+  #solHint{display:none}
+  .solBtns{bottom:18px}
+}
+
 #gl .cesium-widget-credits{left:auto;right:10px;bottom:4px;opacity:.72;font:10px/1.4 var(--body);max-width:60vw;text-align:right;z-index:2}
 #gl .cesium-widget-credits img{max-height:14px;vertical-align:middle}
 #gl .cesium-credit-lightbox-overlay{z-index:9999}
@@ -1417,6 +1464,7 @@ button.primary{background:var(--lamp)!important;color:var(--on-tint)!important;f
     <button id="bStyle" aria-expanded="false" aria-controls="stylePop"><svg viewBox="0 0 16 16"><path d="M8 1.500 1.500 5 8 8.500 14.500 5zM1.500 8 8 11.500 14.500 8M1.500 11 8 14.500 14.500 11"/></svg><span class="lbl">地图图层</span></button>
     <button id="bTilt" class="only3d" aria-pressed="false"><svg viewBox="0 0 16 16"><path d="M2 11.500 8 14l6-2.500L8 9zM8 9V2M5.500 4.500 8 2l2.500 2.500"/></svg><span class="lbl">倾斜视角</span></button>
     <button id="bMode" aria-pressed="false"><svg viewBox="0 0 16 16"><path d="M1.5 4l4-1.500 5 2 4-1.500v9l-4 1.500-5-2-4 1.500z"/><path d="M5.5 2.500v9M10.500 4.500v9"/></svg><span class="lbl">平面地图</span></button>
+    <button id="bSolar" class="only3d"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="3.4"/><path d="M4.2 9.9C1.6 11.3.8 12.9 1.6 13.6c1.2 1.1 5.1-.4 8.8-3.4S15.8 3.7 14.6 2.6c-.7-.7-2.4-.2-4.4 1.1"/></svg><span class="lbl">太阳系</span></button>
     <button id="bNight" aria-pressed="true"><svg viewBox="0 0 16 16"><path d="M13 9.500A5.500 5.500 0 0 1 6.500 3a5.500 5.500 0 1 0 6.500 6.500z"/></svg><span class="lbl">实时昼夜</span></button>
     <button id="bBackup" class="onlylocal" hidden><svg viewBox="0 0 16 16"><path d="M8 2v8M4.500 6.500 8 10l3.500-3.500M2.500 11v2.500h11V11"/></svg><span class="lbl">备份数据</span></button>
     <button id="bRestore" class="onlylocal" hidden><svg viewBox="0 0 16 16"><path d="M8 10V2M4.500 5.500 8 2l3.500 3.500M2.500 11v2.500h11V11"/></svg><span class="lbl">恢复备份</span></button>
@@ -1738,7 +1786,8 @@ function bindInput(cv){
   cv.addEventListener("pointerup",up);
   cv.addEventListener("pointercancel",()=>{down=null;drag=false;});
   cv.addEventListener("pointerleave",()=>{ if(!down) hovered=null; });
-  cv.addEventListener("wheel",()=>{ lastInput=performance.now(); fly=null; CZ.orbit=0; $("hint").classList.add("gone"); },{passive:true});
+  cv.addEventListener("wheel",e=>{ lastInput=performance.now(); fly=null; CZ.orbit=0; $("hint").classList.add("gone");
+    if(e.deltaY>0&&typeof solPull==="function") solPull(e.deltaY); },{passive:true});
   cv.addEventListener("contextmenu",e=>e.preventDefault());
 }
 
@@ -3826,6 +3875,7 @@ let frameN=0;
 function frame(now){
   requestAnimationFrame(frame);
   const dt=Math.min(64,now-lastT); lastT=now; frameN++;
+  if(typeof SOL!=="undefined"&&SOL.on) return;
   if(COVERS.some(e=>e.classList.contains("open"))&&!play.on) return;
   update(now,dt);
   if(window.detTick) detTick(now);
@@ -5252,6 +5302,7 @@ function setText(el,txt,where){
 function applyStatic(){
   document.documentElement.lang=LANG; document.title=T("title");
   if(window.czLang&&window.CZ&&CZ.lang!==LANG){ if(CZ.lang) czLang(); CZ.lang=LANG; }
+  try{ if(typeof solLang==="function") solLang(); }catch(e){}
   STATIC.forEach(([sel,k,w])=>{
     let el=document.querySelector(sel);
     if(w==="prev") el=el&&el.previousElementSibling; else if(w==="h3") el=el&&el.previousElementSibling&&el.previousElementSibling.firstElementChild;
@@ -5313,6 +5364,387 @@ $("fRestore").addEventListener("change",async e=>{
 buildYears(); applyShare(); applyStatic(); buildPassport(); renderStats(); buildChapters(); buildLogbook();
 setTimeout(()=>{if(!cine&&!/share/.test(location.hash)) onThisDay();},4500);
 $("cap").firstElementChild.textContent=T("idle");
+/* ================= 太阳系：从地球再往外一层 =================
+   行星位置用 JPL 的近似轨道根数按当前日期实时计算（1800–2050 年有效）；距离和大小做了压缩，方便一屏看全。
+   贴图：NASA（公有领域）；水星、天王星、太阳和土星环是程序生成的。 */
+const SOL={on:false,inited:false,busy:false,days:0,speed:10,pull:0,pullT:0,sel:null,hover:null,t0:0,
+  cam:{th:.9,ph:1.05,d:150,tx:0,ty:0,tz:0},goal:null,vel:[0,0],drag:null,last:0};
+const SOL_LN=["zh-CN","zh-TW","en","es","fr","de","pt","ru","ja","ko"];
+const SOL_NM={
+  sun:["太阳","太陽","Sun","Sol","Soleil","Sonne","Sol","Солнце","太陽","태양"],
+  mercury:["水星","水星","Mercury","Mercurio","Mercure","Merkur","Mercúrio","Меркурий","水星","수성"],
+  venus:["金星","金星","Venus","Venus","Vénus","Venus","Vênus","Венера","金星","금성"],
+  earth:["地球","地球","Earth","Tierra","Terre","Erde","Terra","Земля","地球","지구"],
+  moon:["月球","月球","Moon","Luna","Lune","Mond","Lua","Луна","月","달"],
+  mars:["火星","火星","Mars","Marte","Mars","Mars","Marte","Марс","火星","화성"],
+  jupiter:["木星","木星","Jupiter","Júpiter","Jupiter","Jupiter","Júpiter","Юпитер","木星","목성"],
+  saturn:["土星","土星","Saturn","Saturno","Saturne","Saturn","Saturno","Сатурн","土星","토성"],
+  uranus:["天王星","天王星","Uranus","Urano","Uranus","Uranus","Urano","Уран","天王星","천왕성"],
+  neptune:["海王星","海王星","Neptune","Neptuno","Neptune","Neptun","Netuno","Нептун","海王星","해왕성"]
+};
+const SOL_TX={
+  "zh-CN":{btn:"太阳系",title:"太阳系",sub:"行星位置按真实轨道实时计算 · 距离和大小做了压缩",back:"回到地球",all:"全景",pause:"暂停",
+    sp:["暂停","1 天/秒","10 天/秒","1 月/秒","半年/秒"],pull:"继续向外滚动，飞出地球去看太阳系",enter:"太阳系",
+    dia:"直径",dist:"距太阳",now:"现在距太阳",fromE:"距地球",light:"光要走",rot:"自转一圈",year:"绕太阳一圈",moons:"已知卫星",
+    moonsAsOf:"（2026 年）",orbitE:"绕地球一圈",fromEarth:"距地球（平均）",day:"天",hr:"小时",min:"分",yr:"年",
+    kinds:{star:"恒星",rock:"类地行星",gas:"气态巨行星",ice:"冰巨星",moon:"卫星"},
+    fly:"飞回地球",you:(km,laps,moon)=>"你飞过的 "+km+" 公里，相当于绕赤道 "+laps+" 圈，或者地月距离的 "+moon+"%。",
+    hint:"拖动旋转 · 滚轮缩放 · 点星球看详情",credit:"贴图：NASA · 轨道：JPL 近似根数",
+    fact:{sun:"太阳占了整个太阳系 99.8% 的质量。阳光从太阳出发，大约 8 分 20 秒到达地球。",
+      mercury:"离太阳最近、也最小的行星。没有大气保温，白天约 430°C，夜里降到约 −180°C。",
+      venus:"最热的行星：浓厚的二氧化碳让地表常年约 465°C。它倒着自转，一天比一年还长。",
+      earth:"我们的家，目前已知唯一有生命的星球。",
+      moon:"月球总是同一面朝着地球，离地球平均 38.4 万公里。",
+      mars:"红色来自地表的氧化铁。奥林帕斯山高约 22 公里，是太阳系最高的火山。",
+      jupiter:"最大的行星，体积能装下一千多个地球。大红斑是一场比地球还宽的风暴。",
+      saturn:"环主要由冰块组成，主环直径约 27 万公里，厚度大多只有几十米到一公里。土星的平均密度比水还小。",
+      uranus:"自转轴倾斜约 98°，几乎是躺着绕太阳转。",
+      neptune:"离太阳最远的行星，风速可达每小时约 2,000 公里，是太阳系里最快的风。"}},
+  "zh-TW":{btn:"太陽系",title:"太陽系",sub:"行星位置依真實軌道即時計算 · 距離和大小經過壓縮",back:"回到地球",all:"全景",pause:"暫停",
+    sp:["暫停","1 天/秒","10 天/秒","1 月/秒","半年/秒"],pull:"繼續向外捲動，飛出地球去看太陽系",enter:"太陽系",
+    dia:"直徑",dist:"距太陽",now:"現在距太陽",fromE:"距地球",light:"光要走",rot:"自轉一圈",year:"繞太陽一圈",moons:"已知衛星",
+    moonsAsOf:"（2026 年）",orbitE:"繞地球一圈",fromEarth:"距地球（平均）",day:"天",hr:"小時",min:"分",yr:"年",
+    kinds:{star:"恆星",rock:"類地行星",gas:"氣態巨行星",ice:"冰巨星",moon:"衛星"},
+    fly:"飛回地球",you:(km,laps,moon)=>"你飛過的 "+km+" 公里，相當於繞赤道 "+laps+" 圈，或是地月距離的 "+moon+"%。",
+    hint:"拖曳旋轉 · 滾輪縮放 · 點星球看詳情",credit:"貼圖：NASA · 軌道：JPL 近似根數",
+    fact:{sun:"太陽占了整個太陽系 99.8% 的質量。陽光從太陽出發，大約 8 分 20 秒抵達地球。",
+      mercury:"離太陽最近、也最小的行星。沒有大氣保溫，白天約 430°C，夜裡降到約 −180°C。",
+      venus:"最熱的行星：濃厚的二氧化碳讓地表常年約 465°C。它倒著自轉，一天比一年還長。",
+      earth:"我們的家，目前已知唯一有生命的星球。",
+      moon:"月球總是同一面朝著地球，離地球平均 38.4 萬公里。",
+      mars:"紅色來自地表的氧化鐵。奧林帕斯山高約 22 公里，是太陽系最高的火山。",
+      jupiter:"最大的行星，體積能裝下一千多個地球。大紅斑是一場比地球還寬的風暴。",
+      saturn:"環主要由冰塊組成，主環直徑約 27 萬公里，厚度大多只有幾十公尺到一公里。土星的平均密度比水還小。",
+      uranus:"自轉軸傾斜約 98°，幾乎是躺著繞太陽轉。",
+      neptune:"離太陽最遠的行星，風速可達每小時約 2,000 公里，是太陽系裡最快的風。"}},
+  en:{btn:"Solar system",title:"Solar System",sub:"Planet positions from real orbits, live · distances and sizes compressed",back:"Back to Earth",all:"Overview",pause:"Pause",
+    sp:["Pause","1 day/s","10 days/s","1 month/s","6 months/s"],pull:"Keep scrolling out to leave Earth and see the Solar System",enter:"Solar System",
+    dia:"Diameter",dist:"From the Sun",now:"From the Sun now",fromE:"From Earth now",light:"light time",rot:"One rotation",year:"One orbit",moons:"Known moons",
+    moonsAsOf:" (2026)",orbitE:"One orbit of Earth",fromEarth:"From Earth (mean)",day:"d",hr:"h",min:"min",yr:"yr",
+    kinds:{star:"Star",rock:"Rocky planet",gas:"Gas giant",ice:"Ice giant",moon:"Moon"},
+    fly:"Fly back to Earth",you:(km,laps,moon)=>"Your "+km+" km of flights would circle the equator "+laps+" times, or cover "+moon+"% of the way to the Moon.",
+    hint:"Drag to rotate · scroll to zoom · tap a world for details",credit:"Textures: NASA · orbits: JPL approximate elements",
+    fact:{sun:"The Sun holds 99.8% of the Solar System's mass. Its light takes about 8 min 20 s to reach Earth.",
+      mercury:"The smallest planet and the closest to the Sun. With no atmosphere to hold heat, days reach about 430°C and nights drop to about −180°C.",
+      venus:"The hottest planet: its thick CO₂ atmosphere keeps the surface near 465°C. It spins backwards, and its day is longer than its year.",
+      earth:"Our home — the only world known to host life.",
+      moon:"The Moon always shows Earth the same face, from an average of 384,400 km away.",
+      mars:"Its red colour comes from iron oxide. Olympus Mons, about 22 km high, is the tallest volcano in the Solar System.",
+      jupiter:"The largest planet — more than 1,000 Earths would fit inside. The Great Red Spot is a storm wider than Earth.",
+      saturn:"Its rings are mostly ice: the main rings span about 270,000 km yet are mostly only tens of metres to a kilometre thick. Saturn is less dense than water.",
+      uranus:"Tilted about 98°, it rolls around the Sun on its side.",
+      neptune:"The farthest planet, with winds up to about 2,000 km/h — the fastest in the Solar System."}}
+};
+const sT=k=>{const u=SOL_TX[LANG]||SOL_TX.en; return u[k]!==undefined?u[k]:SOL_TX.en[k];};
+const sN=id=>{const i=SOL_LN.indexOf(LANG); return SOL_NM[id][i<0?2:i];};
+/* 轨道根数（JPL，J2000 起算，每世纪变化率）：a e I L ϖ Ω */
+const SOL_B=[
+  {id:"mercury",el:[.38709927,.20563593,7.00497902,252.2503235,77.45779628,48.33076593],rt:[.00000037,.00001906,-.00594749,149472.67411175,.16047689,-.12534081],r:2439.7,tilt:.03,rot:1407.6,kind:"rock",tex:"mercury",moons:0,yearD:87.97},
+  {id:"venus",el:[.72333566,.00677672,3.39467605,181.9790995,131.60246718,76.67984255],rt:[.0000039,-.00004107,-.0007889,58517.81538729,.00268329,-.27769418],r:6051.8,tilt:177.4,rot:-5832.5,kind:"rock",tex:"venus",moons:0,yearD:224.7},
+  {id:"earth",el:[1.00000261,.01671123,-.00001531,100.46457166,102.93768193,0],rt:[.00000562,-.00004392,-.01294668,35999.37244981,.32327364,0],r:6371,tilt:23.44,rot:23.934,kind:"rock",tex:"earth",moons:1,yearD:365.256},
+  {id:"mars",el:[1.52371034,.0933941,1.84969142,-4.55343205,-23.94362959,49.55953891],rt:[.00001847,.00007882,-.00813131,19140.30268499,.44441088,-.29257343],r:3389.5,tilt:25.19,rot:24.623,kind:"rock",tex:"mars",moons:2,yearD:686.98},
+  {id:"jupiter",el:[5.202887,.04838624,1.30439695,34.39644051,14.72847983,100.47390909],rt:[-.00011607,-.00013253,-.00183714,3034.74612775,.21252668,.20469106],r:69911,tilt:3.13,rot:9.925,kind:"gas",tex:"jupiter",moons:115,yearD:4332.59},
+  {id:"saturn",el:[9.53667594,.05386179,2.48599187,49.95424423,92.59887831,113.66242448],rt:[-.0012506,-.00050991,.00193609,1222.49362201,-.41897216,-.28867794],r:58232,tilt:26.73,rot:10.656,kind:"gas",tex:"saturn",moons:292,yearD:10759.22},
+  {id:"uranus",el:[19.18916464,.04725744,.77263783,313.23810451,170.9542763,74.01692503],rt:[-.00196176,-.00004397,-.00242939,428.48202785,.40805281,.04240589],r:25362,tilt:97.77,rot:-17.24,kind:"ice",tex:"uranus",moons:29,yearD:30688.5},
+  {id:"neptune",el:[30.06992276,.00859048,1.77004347,-55.12002969,44.96476227,131.78422574],rt:[.00026291,.00005105,.00035372,218.45945325,-.32241464,-.00508664],r:24622,tilt:28.32,rot:16.11,kind:"ice",tex:"neptune",moons:16,yearD:60182}
+];
+const SOL_SUN_R=4.2, AU_KM=149597870.7;
+const solDist=au=>14*Math.pow(Math.max(au,1e-6),.55);      /* 压缩后的距离 */
+const solRad=km=>.03*Math.pow(km,.4);                        /* 放大后的半径（地球 ≈ 1） */
+function solJD(days){ return 2451545+days; }
+function solNowDays(){ return Date.now()/864e5+2440587.5-2451545; }
+/* 开普勒方程 → 日心黄道坐标（AU） */
+function solKepler(b,days,out){
+  const T=days/36525, e0=b.el, r=b.rt, a=e0[0]+r[0]*T, e=e0[1]+r[1]*T, I=(e0[2]+r[2]*T)*D2R, L=e0[3]+r[3]*T, w=e0[4]+r[4]*T, O=(e0[5]+r[5]*T)*D2R;
+  let M=((L-w)%360+540)%360-180; M*=D2R; const om=(w*D2R)-O;
+  let E=M+e*Math.sin(M); for(let k=0;k<6;k++){ E-=(E-e*Math.sin(E)-M)/(1-e*Math.cos(E)); }
+  const xp=a*(Math.cos(E)-e), yp=a*Math.sqrt(1-e*e)*Math.sin(E);
+  const co=Math.cos(om),so=Math.sin(om),cO=Math.cos(O),sO=Math.sin(O),cI=Math.cos(I),sI=Math.sin(I);
+  out[0]=(co*cO-so*sO*cI)*xp+(-so*cO-co*sO*cI)*yp;
+  out[1]=(co*sO+so*cO*cI)*xp+(-so*sO+co*cO*cI)*yp;
+  out[2]=(so*sI)*xp+(co*sI)*yp;
+  return out;
+}
+/* 黄道坐标（AU）→ 场景坐标：黄道面是 XZ 面，黄北极朝 +Y，距离压缩 */
+function solScene(p,v){ const r=Math.hypot(p[0],p[1],p[2])||1e-9, s=solDist(r)/r; return v.set(p[0]*s,p[2]*s,-p[1]*s); }
+function solGlowTex(c0,c1){
+  const c=document.createElement("canvas"); c.width=c.height=256; const x=c.getContext("2d"), g=x.createRadialGradient(128,128,0,128,128,128);
+  g.addColorStop(0,c0); g.addColorStop(.18,c0); g.addColorStop(.42,c1); g.addColorStop(1,"rgba(0,0,0,0)"); x.fillStyle=g; x.fillRect(0,0,256,256);
+  return new THREE.CanvasTexture(c);
+}
+function solInit(){
+  if(SOL.inited) return true;
+  if(!window.THREE) return false;
+  const wrap=document.createElement("div"); wrap.id="solWrap"; wrap.setAttribute("aria-hidden","true");
+  wrap.innerHTML=`<canvas id="solGL"></canvas><canvas id="solLbl"></canvas>
+    <div id="solTop"><div class="solT"><b id="solTitle"></b><span id="solSub"></span></div>
+      <div class="solCtl"><span id="solDate"></span><div class="solSp" id="solSp"></div></div></div>
+    <div class="solBtns"><button id="solAll"></button><button id="solBack"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.6"/><path d="M2.4 8h11.2M8 2.4c2 2.2 2 9 0 11.2M8 2.4c-2 2.2-2 9 0 11.2"/></svg><span></span></button></div>
+    <div id="solCard" hidden></div><div id="solHint"></div><div id="solCredit"></div>`;
+  document.body.appendChild(wrap);
+  const cv=$("solGL"); let r;
+  try{ r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:false}); }catch(e){ wrap.remove(); return false; }
+  r.setClearColor(0x02030a); SOL.r=r; SOL.wrap=wrap; SOL.lbl=$("solLbl"); SOL.lx=SOL.lbl.getContext("2d");
+  const sc=new THREE.Scene(); SOL.sc=sc;
+  const cam=new THREE.PerspectiveCamera(45,1,.01,6000); SOL.camera=cam;
+  sc.add(new THREE.AmbientLight(0x404a66,.32));
+  const sunL=new THREE.PointLight(0xfff3e0,1.55,0,0); sc.add(sunL);
+  const TL=new THREE.TextureLoader(), tex=n=>{ const t=TL.load(n); t.anisotropy=Math.min(8,r.capabilities.getMaxAnisotropy()); return t; };
+  /* 星空 */
+  { const n=7000, pos=new Float32Array(n*3), col=new Float32Array(n*3);
+    for(let i=0;i<n;i++){ const u=Math.random()*2-1, t=Math.random()*Math.PI*2, s=Math.sqrt(1-u*u), R=2600;
+      pos[i*3]=Math.cos(t)*s*R; pos[i*3+1]=u*R; pos[i*3+2]=Math.sin(t)*s*R;
+      const k=.55+Math.random()*.45, w=Math.random(); col[i*3]=k*(w<.2?.8:1); col[i*3+1]=k*.95; col[i*3+2]=k*(w>.8?.8:1); }
+    const g=new THREE.BufferGeometry(); g.setAttribute("position",new THREE.BufferAttribute(pos,3)); g.setAttribute("color",new THREE.BufferAttribute(col,3));
+    sc.add(new THREE.Points(g,new THREE.PointsMaterial({size:2.2,sizeAttenuation:false,vertexColors:true,transparent:true,opacity:.85,depthWrite:false}))); }
+  /* 太阳 */
+  const sun=new THREE.Mesh(new THREE.SphereGeometry(SOL_SUN_R,64,32),new THREE.MeshBasicMaterial({map:tex("sol/sun.webp"),color:0xfff1d6}));
+  sun.userData={id:"sun",R:SOL_SUN_R}; sc.add(sun); SOL.sun=sun;
+  const halo=[[solGlowTex("rgba(255,236,190,1)","rgba(255,170,60,.35)"),SOL_SUN_R*4.2,.95],[solGlowTex("rgba(255,210,140,.55)","rgba(255,120,40,.12)"),SOL_SUN_R*9,.8],[solGlowTex("rgba(255,190,120,.22)","rgba(255,110,40,.05)"),SOL_SUN_R*20,.7]];
+  SOL.halo=halo.map(([t,s,o])=>{ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:o})); sp.scale.setScalar(s); sc.add(sp); return sp; });
+  /* 行星 */
+  SOL.bodies=[sun]; SOL.orbits={};
+  const p=[0,0,0], v=new THREE.Vector3();
+  SOL_B.forEach(b=>{
+    const R=solRad(b.r), grp=new THREE.Group(), tilt=new THREE.Group(); tilt.rotation.x=-b.tilt*D2R; grp.add(tilt);
+    let mat;
+    if(b.id==="earth"){
+      mat=new THREE.MeshStandardMaterial({map:tex("tex/day.webp"),emissiveMap:tex("tex/night.webp"),emissive:new THREE.Color(1,.86,.62),roughness:.85,metalness:0});
+      const U={uSunV:{value:new THREE.Vector3()}}; SOL.earthU=U;
+      mat.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,U);
+        sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nuniform vec3 uSunV;")
+          .replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\ntotalEmissiveRadiance*=smoothstep(.08,-.22,dot(normal,normalize(uSunV+vViewPosition)));"); };
+      mat.customProgramCacheKey=()=>"sol-earth";
+    }else mat=new THREE.MeshStandardMaterial({map:tex("sol/"+b.tex+".webp"),roughness:.92,metalness:0});
+    const mesh=new THREE.Mesh(new THREE.SphereGeometry(R,b.r>20000?64:48,b.r>20000?32:24),mat); mesh.userData={id:b.id,R,b}; tilt.add(mesh);
+    if(b.id==="earth"){   /* 大气光晕 */
+      const atm=new THREE.Mesh(new THREE.SphereGeometry(R*1.04,48,24),new THREE.MeshBasicMaterial({color:0x6fa8ff,transparent:true,opacity:.16,blending:THREE.AdditiveBlending,side:THREE.BackSide,depthWrite:false}));
+      tilt.add(atm);
+    }
+    if(b.id==="saturn"){
+      const ri=R*1.24, ro=R*2.27, rg=new THREE.RingGeometry(ri,ro,160,1), uv=rg.attributes.uv, ps=rg.attributes.position;
+      for(let i=0;i<uv.count;i++){ const d=Math.hypot(ps.getX(i),ps.getY(i)); uv.setXY(i,(d-ri)/(ro-ri),.5); }
+      const rt=TL.load("sol/saturn_ring.png");
+      const ring=new THREE.Mesh(rg,new THREE.MeshLambertMaterial({map:rt,transparent:true,side:THREE.DoubleSide,depthWrite:false,emissive:0x222018}));
+      ring.rotation.x=-Math.PI/2; tilt.add(ring);
+    }
+    grp.userData={b,mesh,tilt,R}; sc.add(grp); SOL.bodies.push(mesh); b.grp=grp; b.mesh=mesh; b.R=R;
+    /* 轨道线 */
+    const pts=[], n=360;
+    for(let i=0;i<n;i++){
+      solKepler({el:[b.el[0],b.el[1],b.el[2],b.el[4]+360*i/n,b.el[4],b.el[5]],rt:[0,0,0,0,0,0]},0,p); pts.push(solScene(p,new THREE.Vector3()).clone()); }
+    const og=new THREE.BufferGeometry().setFromPoints(pts);
+    const ol=new THREE.LineLoop(og,new THREE.LineBasicMaterial({color:0x8ea4e6,transparent:true,opacity:.22,depthWrite:false})); sc.add(ol); SOL.orbits[b.id]=ol;
+  });
+  /* 月球 */
+  { const R=solRad(1737.4), m=new THREE.Mesh(new THREE.SphereGeometry(R,40,20),new THREE.MeshStandardMaterial({map:tex("sol/moon.webp"),roughness:.95,metalness:0}));
+    m.userData={id:"moon",R}; sc.add(m); SOL.moon=m; SOL.bodies.push(m); }
+  /* 小行星带 */
+  { const n=4200, pos=new Float32Array(n*3), q=[0,0,0], vv=new THREE.Vector3();
+    for(let i=0;i<n;i++){ const a=2.1+Math.pow(Math.random(),.8)*1.25, t=Math.random()*Math.PI*2, z=(Math.random()-.5)*.25*a;
+      q[0]=Math.cos(t)*a; q[1]=Math.sin(t)*a; q[2]=z; solScene(q,vv); pos[i*3]=vv.x; pos[i*3+1]=vv.y; pos[i*3+2]=vv.z; }
+    const g=new THREE.BufferGeometry(); g.setAttribute("position",new THREE.BufferAttribute(pos,3));
+    SOL.belt=new THREE.Points(g,new THREE.PointsMaterial({size:.16,color:0xb9ad98,transparent:true,opacity:.55,depthWrite:false})); sc.add(SOL.belt); }
+  /* 星星和小行星画成圆点 */
+  { const c=document.createElement("canvas"); c.width=c.height=32; const x=c.getContext("2d"), g=x.createRadialGradient(16,16,0,16,16,16);
+    g.addColorStop(0,"rgba(255,255,255,1)"); g.addColorStop(.45,"rgba(255,255,255,.8)"); g.addColorStop(1,"rgba(255,255,255,0)"); x.fillStyle=g; x.fillRect(0,0,32,32);
+    const dot=new THREE.CanvasTexture(c); sc.children.forEach(o=>{ if(o.isPoints){ o.material.map=dot; o.material.alphaTest=.02; o.material.needsUpdate=true; } }); }
+  SOL.ray=new THREE.Raycaster(); SOL.v2=new THREE.Vector2(); SOL.tmp=new THREE.Vector3(); SOL.pp=[0,0,0];
+  solBind(); solTexts(); SOL.inited=true; return true;
+}
+function solTexts(){
+  if(!SOL.wrap) return;
+  $("solTitle").textContent=sT("title"); $("solSub").textContent=sT("sub");
+  $("solBack").lastElementChild.textContent=sT("back"); $("solAll").textContent=sT("all");
+  $("solHint").textContent=sT("hint"); $("solCredit").textContent=sT("credit");
+  const sp=[0,1,10,30.44,182.6];
+  $("solSp").innerHTML=sp.map((v,i)=>`<button data-v="${v}" aria-pressed="${Math.abs(SOL.speed-v)<1e-6}">${sT("sp")[i]}</button>`).join("");
+  if(SOL.sel) solCard(SOL.sel);
+}
+function solLang(){ const b=$("bSolar"); if(b) b.lastElementChild.textContent=sT("btn"); solTexts(); }
+function solBodyById(id){ if(id==="sun") return SOL.sun; if(id==="moon") return SOL.moon; const b=SOL_B.find(x=>x.id===id); return b&&b.mesh; }
+function solWorld(id,out){ const m=solBodyById(id); return m?m.getWorldPosition(out):out.set(0,0,0); }
+function solFocus(id,dur,dist){
+  const m=solBodyById(id); if(!m) return;
+  const R=m.userData.R, d=dist||(id==="sun"?R*9:R*(id==="saturn"?9:7.5));
+  SOL.goal={id,t0:performance.now(),dur:dur||1400,from:{tx:SOL.cam.tx,ty:SOL.cam.ty,tz:SOL.cam.tz,d:SOL.cam.d},d};
+  SOL.sel=id; solCard(id);
+}
+function solOverview(dur){
+  SOL.goal={id:null,t0:performance.now(),dur:dur||1800,from:{tx:SOL.cam.tx,ty:SOL.cam.ty,tz:SOL.cam.tz,d:SOL.cam.d},d:Math.min(W,H)<600?210:165};
+  SOL.cam.phT=1.02; SOL.sel=null; $("solCard").hidden=true;
+}
+function fmtN(n,dig){ return Number(n).toLocaleString(LANG.startsWith("zh")?"zh-CN":"en-US",{maximumFractionDigits:dig||0}); }
+function solDur(h){ const d=sT("day"),hr=sT("hr"),mi=sT("min");
+  if(Math.abs(h)>=48) return fmtN(Math.abs(h)/24,1)+" "+d;
+  const H=Math.floor(Math.abs(h)), M=Math.round((Math.abs(h)-H)*60); return H+" "+hr+(M?" "+M+" "+mi:""); }
+function solCard(id){
+  const el=$("solCard"); if(!el) return;
+  const b=SOL_B.find(x=>x.id===id), zh=LANG.startsWith("zh"), rows=[];
+  const kinds=sT("kinds");
+  const pE=SOL.pp; let kind="", head="";
+  if(id==="sun"){ kind=kinds.star+" · G2V"; rows.push([sT("dia"),fmtN(1392700)+" km"],[sT("rot"),"≈ 25.4 "+sT("day")]); }
+  else if(id==="moon"){ kind=kinds.moon; rows.push([sT("dia"),fmtN(3474.8)+" km"],[sT("fromEarth"),fmtN(384400)+" km"],[sT("orbitE"),"27.3 "+sT("day")]); }
+  else{
+    kind=kinds[b.kind];
+    const p=solKepler(b,SOL.days,[0,0,0]), r=Math.hypot(p[0],p[1],p[2]);
+    rows.push([sT("dia"),fmtN(b.r*2)+" km"],[sT("now"),fmtN(r,2)+" AU · "+fmtN(r*AU_KM/1e6,1)+(zh?" 百万公里":" million km")]);
+    if(id!=="earth"){ const e=solKepler(SOL_B[2],SOL.days,[0,0,0]), dE=Math.hypot(p[0]-e[0],p[1]-e[1],p[2]-e[2]), lt=dE*AU_KM/299792.458/60;
+      rows.push([sT("fromE"),fmtN(dE,2)+" AU · "+sT("light")+" "+(lt<120?fmtN(lt,1)+" "+sT("min"):fmtN(lt/60,1)+" "+sT("hr"))]); }
+    rows.push([sT("rot"),solDur(b.rot)+(b.rot<0?(zh?"（逆向）":" (retrograde)"):"")],
+      [sT("year"),b.yearD<1000?fmtN(b.yearD,1)+" "+sT("day"):fmtN(b.yearD/365.25,1)+" "+sT("yr")],
+      [sT("moons"),fmtN(b.moons)+(b.moons>20?sT("moonsAsOf"):"")]);
+  }
+  let you="";
+  if(id==="earth"){ const km=LEGS.reduce((s,L)=>s+(L.km||0),0); you=`<p class="solYou">${esc(sT("you")(fmtN(km),fmtN(km/40075,1),fmtN(km/384400*100,0)))}</p><button class="solFly" id="solFly">${esc(sT("fly"))}</button>`; }
+  el.innerHTML=`<div class="solK">${esc(kind)}</div><h3>${esc(sN(id))}<small>${LANG==="en"?"":esc(SOL_NM[id][2])}</small></h3>
+    <dl>${rows.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
+    <p class="solF">${esc((sT("fact")||{})[id]||"")}</p>${you}<button class="solX" aria-label="×">×</button>`;
+  el.hidden=false;
+  el.querySelector(".solX").onclick=()=>{ el.hidden=true; };
+  const f=$("solFly"); if(f) f.onclick=()=>solExit();
+}
+function solBind(){
+  const cv=SOL.lbl, P=new Map(); let moved=0, pinch=0;
+  cv.addEventListener("pointerdown",e=>{ cv.setPointerCapture(e.pointerId); P.set(e.pointerId,[e.clientX,e.clientY]); moved=0; SOL.vel=[0,0];
+    if(P.size===2){ const [a,b]=[...P.values()]; pinch=Math.hypot(a[0]-b[0],a[1]-b[1]); } });
+  cv.addEventListener("pointermove",e=>{
+    if(!P.has(e.pointerId)){ const h=solPick(e.clientX,e.clientY); SOL.hover=h; cv.style.cursor=h?"pointer":"grab"; return; }
+    const pv=P.get(e.pointerId), dx=e.clientX-pv[0], dy=e.clientY-pv[1]; P.set(e.pointerId,[e.clientX,e.clientY]);
+    if(P.size===2){ const [a,b]=[...P.values()], d=Math.hypot(a[0]-b[0],a[1]-b[1]); if(pinch) solZoom(pinch/d); pinch=d; moved=99; return; }
+    moved+=Math.abs(dx)+Math.abs(dy); SOL.cam.th-=dx*.005; SOL.cam.ph=Math.max(.06,Math.min(3.08,SOL.cam.ph-dy*.005)); SOL.cam.phT=null; SOL.vel=[-dx*.005,-dy*.005];
+  });
+  const up=e=>{ if(!P.has(e.pointerId)) return; P.delete(e.pointerId); pinch=0;
+    if(P.size===0&&moved<6){ SOL.vel=[0,0]; const h=solPick(e.clientX,e.clientY); if(h) solFocus(h); } };
+  cv.addEventListener("pointerup",up); cv.addEventListener("pointercancel",up);
+  cv.addEventListener("wheel",e=>{ e.preventDefault(); solZoom(Math.exp(e.deltaY*.0012)); },{passive:false});
+  cv.addEventListener("dblclick",e=>{ const h=solPick(e.clientX,e.clientY); if(h==="earth") solExit(); });
+  $("solBack").onclick=()=>solExit(); $("solAll").onclick=()=>solOverview();
+  $("solSp").addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return; SOL.speed=+b.dataset.v;
+    $("solSp").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b)); });
+  addEventListener("keydown",e=>{ if(SOL.on&&e.key==="Escape"){ if(!$("solCard").hidden) $("solCard").hidden=true; else solExit(); } });
+}
+function solZoom(f){ SOL.goal=null; const lo=SOL.sel?(solBodyById(SOL.sel).userData.R*1.6):6; SOL.cam.d=Math.max(lo,Math.min(1400,SOL.cam.d*f)); }
+function solPick(x,y){
+  if(!SOL.inited) return null;
+  /* 先按屏幕距离找（小星球也好点中），再用射线兜底 */
+  let best=null, bd=1e9; const v=SOL.tmp;
+  for(const m of SOL.bodies){ m.getWorldPosition(v); const R=m.userData.R; v.project(SOL.camera); if(v.z>1) continue;
+    const sx=(v.x*.5+.5)*W, sy=(.5-v.y*.5)*H, d=Math.hypot(sx-x,sy-y), pr=Math.max(14,solPxR(m,R));
+    if(d<pr&&d<bd){ bd=d; best=m.userData.id; } }
+  return best;
+}
+function solPxR(m,R){ const v=SOL.tmp2||(SOL.tmp2=new THREE.Vector3()); m.getWorldPosition(v); const d=v.distanceTo(SOL.camera.position); return R/d/Math.tan(22.5*D2R)*H/2; }
+function solResize(){
+  if(!SOL.r) return; const dpr=Math.min(2,devicePixelRatio||1);
+  SOL.r.setPixelRatio(dpr); SOL.r.setSize(W,H,false); SOL.camera.aspect=W/H; SOL.camera.updateProjectionMatrix();
+  SOL.lbl.width=W*dpr; SOL.lbl.height=H*dpr; SOL.lx.setTransform(dpr,0,0,dpr,0,0);
+}
+function solEnter(){
+  if(SOL.on||SOL.busy||!is3D()) return;
+  if(typeof REC!=="undefined"&&REC) return;
+  if(!solInit()) return;
+  if(play.on) pausePlay();
+  SOL.busy=true; SOL.on=true; SOL.pull=0; hidePullHint();
+  SOL.days=solNowDays(); SOL.last=performance.now(); solResize(); solUpdate(0);
+  /* 镜头先贴着地球（和刚才 3D 地球差不多大），再拉远看全景 */
+  const e=SOL_B[2], ep=solWorld("earth",new THREE.Vector3());
+  SOL.cam.tx=ep.x; SOL.cam.ty=ep.y; SOL.cam.tz=ep.z; SOL.cam.d=e.R*3.4;
+  SOL.cam.th=Math.atan2(-ep.x,-ep.z)+.5; SOL.cam.ph=1.2; SOL.cam.phT=null; SOL.sel=null; $("solCard").hidden=true;
+  SOL.wrap.classList.add("on"); SOL.wrap.setAttribute("aria-hidden","false");
+  requestAnimationFrame(solFrame);
+  setTimeout(()=>{ solOverview(3200); SOL.cam.phT=1.0; SOL.busy=false; },650);
+}
+function solExit(){
+  if(!SOL.on||SOL.busy) return;
+  SOL.busy=true; $("solCard").hidden=true;
+  solFocus("earth",1500,SOL_B[2].R*3.4); SOL.sel=null; $("solCard").hidden=true;
+  setTimeout(()=>{
+    view.k=1; view.tilt=0; view.bearing=0; view.alt=0; fly=null; touch();
+    SOL.wrap.classList.remove("on"); SOL.wrap.setAttribute("aria-hidden","true");
+    setTimeout(()=>{ SOL.on=false; SOL.busy=false; lastInput=performance.now(); touch(); },720);
+  },1450);
+}
+function solUpdate(dt){
+  if(SOL.speed>0) SOL.days+=SOL.speed*dt/1000;
+  const p=SOL.pp, v=SOL.tmp;
+  SOL_B.forEach(b=>{ solKepler(b,SOL.days,p); solScene(p,v); b.grp.position.copy(v); b.au=Math.hypot(p[0],p[1],p[2]);
+    const spin=SOL.speed>0?Math.sign(b.rot)*Math.min(Math.abs(24/b.rot)*SOL.speed,.12)*2*Math.PI*dt/1000:0; b.mesh.rotation.y+=spin; });
+  /* 地球：暂停时按真实恒星时摆正，昼夜分界线就是此刻的样子 */
+  const em=SOL_B[2].mesh;
+  if(SOL.speed===0||!SOL.spun){ em.rotation.y=((280.46061837+360.98564736629*SOL.days)%360)*D2R; SOL.spun=SOL.speed!==0; }
+  /* 月球：27.3 天一圈 */
+  const ang=(SOL.days/27.321661)*Math.PI*2+2.1, eg=SOL_B[2].grp.position, md=SOL_B[2].R*2.6;
+  SOL.moon.position.set(eg.x+Math.cos(ang)*md,eg.y+Math.sin(ang)*md*.09,eg.z-Math.sin(ang)*md);
+  SOL.moon.lookAt(eg); SOL.moon.rotateY(-Math.PI/2);   /* 正面朝地球 */
+  SOL.sun.rotation.y+=dt*.00004;
+}
+function solFrame(now){
+  if(!SOL.on) return;
+  requestAnimationFrame(solFrame);
+  const dt=Math.min(64,now-SOL.last); SOL.last=now;
+  solUpdate(dt);
+  const C=SOL.cam, cam=SOL.camera, tg=SOL.tmp;
+  if(SOL.goal){
+    const g=SOL.goal, q=Math.min(1,(now-g.t0)/g.dur), e=q<.5?4*q*q*q:1-Math.pow(-2*q+2,3)/2;
+    if(g.id) solWorld(g.id,tg); else tg.set(0,0,0);
+    C.tx=g.from.tx+(tg.x-g.from.tx)*e; C.ty=g.from.ty+(tg.y-g.from.ty)*e; C.tz=g.from.tz+(tg.z-g.from.tz)*e;
+    C.d=Math.exp(Math.log(g.from.d)+(Math.log(g.d)-Math.log(g.from.d))*e);
+    if(q>=1) SOL.goal=null;
+  }else if(SOL.sel){ solWorld(SOL.sel,tg); C.tx+=(tg.x-C.tx)*.25; C.ty+=(tg.y-C.ty)*.25; C.tz+=(tg.z-C.tz)*.25; }
+  if(!SOL.goal&&!SOL.sel){ C.tx*=.92; C.ty*=.92; C.tz*=.92; }
+  if(C.phT!=null){ C.ph+=(C.phT-C.ph)*.04; }
+  if(Math.abs(SOL.vel[0])+Math.abs(SOL.vel[1])>1e-5&&!SOL.goal){ C.th+=SOL.vel[0]; C.ph=Math.max(.06,Math.min(3.08,C.ph+SOL.vel[1])); SOL.vel[0]*=.92; SOL.vel[1]*=.92; }
+  if(!SOL.sel&&!SOL.goal) C.th+=dt*.000018;
+  const sp=Math.sin(C.ph);
+  cam.position.set(C.tx+C.d*sp*Math.sin(C.th),C.ty+C.d*Math.cos(C.ph),C.tz+C.d*sp*Math.cos(C.th));
+  cam.lookAt(C.tx,C.ty,C.tz); cam.updateMatrixWorld();
+  if(SOL.earthU){ SOL.earthU.uSunV.value.set(0,0,0).applyMatrix4(cam.matrixWorldInverse); }
+  { const ds=cam.position.length(), ss=(a,b,x)=>{ const t=Math.max(0,Math.min(1,(x-a)/(b-a))); return t*t*(3-2*t); };
+    SOL.halo.forEach((s,i)=>{ s.material.rotation+=dt*.00002*(i+1); s.material.opacity=[.95,.8,.7][i]*(i===0?1:ss(i===1?8:22,i===1?50:140,ds)); }); }
+  /* 手机上卡片盖住下半屏：画面整体往上挪 */
+  if(W<=700&&!$("solCard").hidden){ if(!cam.view||!cam.view.enabled||cam.view.offsetY!==Math.round(H*.2)) cam.setViewOffset(W,H,0,Math.round(H*.2),W,H); }
+  else if(cam.view&&cam.view.enabled) cam.clearViewOffset();
+  SOL.r.render(SOL.sc,cam);
+  solLabels(now);
+  if(SOL.sel&&now-(SOL.cardT||0)>1000){ SOL.cardT=now; solCardLive(); }
+}
+function solCardLive(){ const el=$("solCard"); if(!el||el.hidden||!SOL.sel||SOL.sel==="sun"||SOL.sel==="moon") return; solCard(SOL.sel); }
+function solLabels(now){
+  const x=SOL.lx, v=SOL.tmp; x.clearRect(0,0,W,H);
+  if(!SOL.font) SOL.font='600 12.5px '+(getComputedStyle(document.body).getPropertyValue("--body")||"sans-serif");
+  x.font=SOL.font; x.textBaseline="middle";
+  for(const m of SOL.bodies){
+    const id=m.userData.id; if(id==="moon"&&SOL.cam.d>60&&SOL.sel!=="earth"&&SOL.sel!=="moon") continue;
+    m.getWorldPosition(v); const pr=solPxR(m,m.userData.R); v.project(SOL.camera); if(v.z>1) continue;
+    const sx=(v.x*.5+.5)*W, sy=(.5-v.y*.5)*H, hot=SOL.hover===id||SOL.sel===id;
+    const lx=sx+Math.max(pr,3)+8;
+    if(pr<2.2){ x.fillStyle=hot?"#ffd28a":"rgba(220,228,255,.85)"; x.beginPath(); x.arc(sx,sy,hot?3:2,0,7); x.fill(); }
+    x.globalAlpha=hot?1:.82; x.fillStyle="rgba(0,0,0,.55)"; x.fillText(sN(id),lx+1,sy+1); x.fillStyle=hot?"#ffd28a":"#e8ecff"; x.fillText(sN(id),lx,sy); x.globalAlpha=1;
+  }
+  const d=new Date((SOL.days+2451545-2440587.5)*864e5);
+  const ds=d.toLocaleDateString(LANG.startsWith("zh")?(LANG==="zh-TW"?"zh-TW":"zh-CN"):LANG,{year:"numeric",month:"long",day:"numeric"});
+  const el=$("solDate"); if(el&&el.textContent!==ds) el.textContent=ds;
+}
+/* 3D 地球拉到最远还继续往外滚：先提示，再进入太阳系 */
+function solPull(dy){
+  if(SOL.on||!is3D()||!window.CZ||!CZ.w) return;
+  const h=CZ.w.camera.positionCartographic.height, max=CZ.w.scene.screenSpaceCameraController.maximumZoomDistance;
+  const now=performance.now(); if(now-SOL.pullT>1400) SOL.pull=0; SOL.pullT=now;
+  if(h<max*.9){ SOL.pull=0; return; }
+  SOL.pull+=Math.min(240,Math.abs(dy)); showPullHint(Math.min(1,SOL.pull/900));
+  if(SOL.pull>900) solEnter();
+}
+function showPullHint(q){
+  let el=$("solPull"); if(!el){ el=document.createElement("div"); el.id="solPull"; document.body.appendChild(el); }
+  el.innerHTML=`<span>${esc(sT("pull"))}</span><i style="--q:${q.toFixed(3)}"></i>`; el.classList.add("on");
+  clearTimeout(SOL.pullHide); SOL.pullHide=setTimeout(hidePullHint,1600);
+}
+function hidePullHint(){ const el=$("solPull"); if(el) el.classList.remove("on"); }
+addEventListener("resize",()=>{ if(SOL.on) solResize(); });
+
+{ const _sb=$("bSolar"); if(_sb) _sb.addEventListener("click",()=>solEnter()); try{ solLang(); }catch(e){} }
+
 GLOK=initGL(); resize(); applyEngine(); setProj(); setIcon(); rebuildStyle(); refreshVisitedLayer();
 requestAnimationFrame(frame);
 flyTo(100,20,.95,2600);
