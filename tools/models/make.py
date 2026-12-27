@@ -36,6 +36,7 @@ SPEC={
  'a21n':dict(files=[(A+'A320-216.ac',Z)]+eng('CFMLEAP1A'),rules=NOFE+A320R,tex=A32TEX,fan=18,plug='a321'),
  'a21np':dict(files=[(A+'A320-216.ac',Z)]+eng('PW1100G'),rules=NOFE+A320R,tex=A32TEX,fan=20,plug='a321'),
  'a20np':dict(files=[(A+'A320-216.ac',Z)]+eng('PW1100G'),rules=NOFE+A320R,tex=A32TEX,fan=20),
+ 'a20n':dict(files=[(A+'A320-216.ac',Z)]+eng('CFMLEAP1A'),rules=NOFE+A320R,tex=A32TEX,fan=18),
  'a321v':dict(files=[(A+'A320-216.ac',Z)]+eng('IAEV2500'),rules=NOFE+A320R,tex=A32TEX,fan=22,plug='a321'),
  'a320vf':dict(files=[(A+'A320-216.ac',Z)]+eng('IAEV2500'),rules=NOSL+A320R,tex=A32TEX,fan=22),
  'a321f':dict(files=[(A+'A320-216.ac',Z)]+eng('CFM56'),rules=NOSL+A320R,tex=A32TEX,fan=36,plug='a321'),
@@ -53,7 +54,7 @@ SPEC={
  'a332':dict(files=[(R3+'a330-200-main.ac',I),(R3+'trent772b-60.ac',I)],rules=A330R,tex={'223_blank':'a330_243','243_blank':'a330_243','323_blank':'a330_343','343_blank':'a330_343','wings_main':'a330_wing','wings_tail':'a330_tail'},fan=26,sub=2),
  'a359':dict(files=[('/home/claude/fg/A350XWB/Models/A350XWB-900.ac',I)],rules=A350R,tex={'a350xwb':'a350','wings':'a350_wing'},fan=22),
 }
-META={'a320':('airbus',1),'a320v':('airbus',1),'a321':('airbus',1),'a21n':('airbus',1),'a21np':('airbus',1),'c919':('c919',1),'b738':('737',1),'b38m':('737',1),'b39m':('737',1),'b737':('737',1),'a20np':('airbus',1),'a320vf':('airbus',1),'a321f':('airbus',1),'a321vf':('airbus',1),'a321v':('airbus',1),'b772':('boeing',0),'b77w':('boeing',0),'b788':('787',0),'b789':('787',0),'a333':('airbus',0),'a332':('airbus',0),'a359':('a350',0)}
+META={'a320':('airbus',1),'a320v':('airbus',1),'a321':('airbus',1),'a21n':('airbus',1),'a21np':('airbus',1),'c919':('c919',1),'b738':('737',1),'b38m':('737',1),'b39m':('737',1),'b737':('737',1),'a20np':('airbus',1),'a20n':('airbus',1),'a320vf':('airbus',1),'a321f':('airbus',1),'a321vf':('airbus',1),'a321v':('airbus',1),'b772':('boeing',0),'b77w':('boeing',0),'b788':('787',0),'b789':('787',0),'a333':('airbus',0),'a332':('airbus',0),'a359':('a350',0)}
 def gather(mid,sp,verbose=False):
     P=[];U=[];pt=[];tx=[];nm=[];names=[];TX=[]
     for f,M in sp['files']:

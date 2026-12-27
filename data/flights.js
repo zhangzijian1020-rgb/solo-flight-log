@@ -71,9 +71,9 @@ airlines:{
    [日期, 航班号, 出发城市, 到达城市, 起飞, 计划飞行分钟, 机型, 注册号, 座位, 日志照片编号, 其他]
    起飞时间为空表示日志里没写；“~” 表示按登机牌或航班时刻表推算的约数。 */
 trips:[
-  {y:2025,zh:"春 · 杭州",legs:[
-    ["2025-03-30","CX958","HKG","HGH","~07:40",112,"A330-300","B-LAP","70A","0234"],
-    ["2025-06-02","CX965","HGH","HKG","~08:00",0,"","","71G","0235"]]},
+  {y:2025,zh:"五月 · 杭州",legs:[
+    ["2025-05-30","CX958","HKG","HGH","~07:40",112,"A330-300","B-LAP","70A","0234"],
+    ["2025-06-02","CX965","HGH","HKG","~08:00",0,"A330-300","B-HLQ","71G","0235"]]},
   {y:2025,zh:"夏 · 北京",legs:[
     ["2025-06-21","CA110","HKG","PEK","~17:45",210,"A321-200","B-6363","28A","0236",{note:"第一次乘坐国航。"}],
     ["2025-07-02","CA111","PEK","HKG","~09:30",185,"A330-300","","56E","0237",{note:"去北京看在那里读大学的初中同学，和他见了面。"}]]},
@@ -112,19 +112,19 @@ trips:[
     ["2026-03-24","CX965","HGH","HKG","08:00",115,"A330-300","B-HLM","41A","0266"]]},
   {y:2026,zh:"五月 · 欧洲与冰岛",legs:[
     ["2026-05-07","MU502","HKG","PVG","12:50",125,"A321","B-32KC","60A","0267"],
-    ["2026-05-08","MU551","PVG","LON","13:15",765,"B777-300ER","B-2023","72J","0268",{ap:["PVG","LHR"]}],
-    ["2026-05-09","FR2672","LON","ROM","~17:50",130,"B737-8200","9H-QBJ","25E","0269",{ap:["STN","CIA"],note:"因为巴士晚点错过了原定航班，改乘这一班。第一次坐瑞安。"}],
-    ["2026-05-14","FR6516","ROM","BUD","08:05",100,"B737-800","SP-RZL","19E","0270",{ap:["CIA","BUD"],op:"RR"}],
+    ["2026-05-08","MU551","PVG","LON","13:15",745,"B777-300ER","B-2023","72J","0268",{ap:["PVG","LHR"]}],
+    ["2026-05-09","FR2672","LON","ROM","~17:50",130,"B737-800","9H-QBN","25E","0269",{ap:["STN","CIA"],note:"因为巴士晚点错过了原定航班，改乘这一班。第一次坐瑞安。"}],
+    ["2026-05-14","FR6516","ROM","BUD","08:05",100,"B737-8200","SP-RZL","19E","0270",{ap:["CIA","BUD"],op:"RR"}],
     ["2026-05-14","W62427","BUD","KEF","15:25",257,"A321","HA-LDF","10D","0271"],
     ["2026-05-17","BA801","KEF","LON","10:20",160,"A321neo","","37E","0272",{ap:["KEF","LHR"]}],
     ["2026-05-19","MU202","LON","PVG","11:35",620,"B787-9","B-227T","72B","0273",{ap:["LGW","PVG"],note:"12 天、五个国家的欧洲独行结束；第一次坐 787。"}],
-    ["2026-05-20","MU509","PVG","HKG","12:55",131,"A330","B-303F","48L","0274"]]},
+    ["2026-05-20","MU509","PVG","HKG","12:55",131,"A320","B-303F","48L","0274"]]},
   {y:2026,zh:"七月 · 吉隆坡",legs:[
     ["2026-07-02","CX723","HKG","KUL","08:10",200,"A330-300","B-HLS","63A","0275"],
     ["2026-07-05","CX724","KUL","HKG","17:40",260,"A330-300","B-LAQ","67G","0276"]]},
   {y:2026,zh:"八月 · 曼谷",legs:[
     ["2026-08-05","CX717","HKG","BKK","09:00",125,"A321","B-HPS","56A","0277"],
-    ["2026-08-08","CX704","BKK","HKG","19:40",194,"A321neo","B-HPD","36A","0278"]]},
+    ["2026-08-08","CX704","BKK","HKG","19:40",204,"A321neo","B-HPD","36A","0278"]]},
   {y:2026,zh:"八月 · 肯尼亚",legs:[
     ["2026-08-20","KQ887","CAN","NBO","23:55",678,"B787","","11H","0279",{via:"BKK"}],
     ["2026-09-04","KQ886","NBO","CAN","23:59",735,"B787-8","5Y-KZE","34J","0280",{via:"BKK",note:"机场罢工，原定回程飞不了，在机场滞留了三天。"}]]},
@@ -137,8 +137,8 @@ trips:[
     ["2026-09-19","QR816","DOH","HKG","08:30",470,"B777-300ER","A7-BOA","67K","0286"]]},
   {y:2026,zh:"十月 · 加州与夏威夷",legs:[
     ["2026-09-29","UA878","HKG","SFO","22:30",717,"B777-300ER","N2332U","55L","0287",{note:"第一次去美国，也是第一次坐美联航。"}],
-    ["2026-10-03","UA2610","SFO","LAX","13:50",99,"B737","N17516","15A","0288"],
-    ["2026-10-05","UA1170","LAX","HNL","17:20",337,"B777-200","N769UA","51B","0289"],
+    ["2026-10-03","UA2610","SFO","LAX","13:50",99,"B737","N17596","15A","0288"],
+    ["2026-10-05","UA1170","LAX","HNL","17:20",337,"B777-200","N769UA","51A","0289"],
     ["2026-10-08","UA1346","HNL","SFO","22:05",298,"B777-300ER","","46C","0290"],
     ["2026-10-09","UA869","SFO","HKG","13:25",860,"B777-300ER","N2136U","50B","0291"]]}
 ],
@@ -147,7 +147,7 @@ milestones:[
 {
 "id": "first-log",
 "fl": "CX958",
-"date": "2025-03-30",
+"date": "2025-05-30",
 "badge": "FIRST LOG ENTRY",
 "icon": "book",
 "t": {
@@ -423,7 +423,7 @@ logbook:{
 },
 "0235": {
 "msg": null,
-"cover": "A sticky note (\"71G · Mr. Zhang\") and the printed ATIS weather slip from the cockpit cover this page."
+"cover": "A sticky note (\"71G · Mr. Zhang\") and the printed ATIS weather slip from the cockpit cover this page. The slip is headed B-HLQ, the aircraft's registration."
 },
 "0236": {
 "msg": "It's my first time to take a flight with Air China. And thanks for your time to help me fill in the flight log. ☺",
@@ -431,7 +431,8 @@ logbook:{
 "plan": "17:45",
 "livery": "White",
 "pax": "165",
-"eng": "CFM56-5B"
+"eng": "CFM56-5B",
+"wake": "Heavy"
 },
 "0237": {
 "msg": "During this summer trip, I met my junior high school classmate from Beihang University. Coincidentally, he is a reserve captain and also a contracted reserve captain of Air China. Through conversations with him, I also learned a lot of professional knowledge about aviation. Salute to the professional skills and service of the crew, and wish you a safe takeoff and landing. Finally, thank you for helping me fill out the flight log. ☺",
@@ -596,7 +597,7 @@ logbook:{
 "wifi": 0,
 "plan": "1:25",
 "livery": "Standard",
-"pax": "111",
+"pax": "117",
 "eng": "IAE V2500"
 },
 "0263": {
@@ -605,7 +606,8 @@ logbook:{
 "plan": "1:00",
 "livery": "Standard",
 "pax": "178",
-"eng": "V2500"
+"eng": "V2500",
+"wake": "Heavy"
 },
 "0264": {
 "msg": null,
@@ -636,7 +638,7 @@ logbook:{
 "0268": {
 "msg": "The long-awaited flight has finally arrived. This is my first time visiting London, and it's also quite a long time. I hope this trip to Europe goes smoothly. The return journey will be taken by China Eastern too. Looking forward to this trip!",
 "wifi": 1,
-"plan": "12:45"
+"plan": "12:25"
 },
 "0269": {
 "msg": "This is my first time flying with Ryanair. I missed my previous flight to Rome because the bus was delayed. It's been an unforgettable experience, and it made my European trip full of twists and turns. Thank you for helping me fill in the flight log. Btw, today's weather is fantastic!",
@@ -703,7 +705,7 @@ logbook:{
 "0278": {
 "msg": "Lots of A380s seen at BKK today! Spent an unforgettable four-day inspection trip in Bangkok, despite feeling slightly unwell physically~ It seems like the airport is busy due to the weather. Btw, happy to fly with Cathay Pacific again, and I'll prepare for my IELTS exam back in Hong Kong!",
 "wifi": 1,
-"plan": "3:14",
+"plan": "3:24",
 "pax": "12/191",
 "eng": "LEAP-1A32"
 },
@@ -781,7 +783,7 @@ logbook:{
 "wifi": 1,
 "plan": "5:37",
 "livery": "United",
-"pax": "280/336",
+"pax": "28/0/336",
 "eng": "PW4000",
 "wake": "Heavy"
 },
@@ -792,7 +794,7 @@ logbook:{
 "plan": "4:58",
 "livery": "United – Gold Globe",
 "pax": "368 SOB",
-"eng": "GE90-115BK",
+"eng": "GE90, 115.5K",
 "wake": "Heavy"
 },
 "0291": {

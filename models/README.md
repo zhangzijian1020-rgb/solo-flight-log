@@ -10,7 +10,7 @@
 
 | 文件 files | 机型 types | 来源 source | 授权 licence |
 | --- | --- | --- | --- |
-| `a320` `a320v` `a320vf` `a20np` | A320（CFM56 / V2500 / V2500 老式翼尖 / neo PW1100G） | [legoboyvdlp/A320-family](https://github.com/legoboyvdlp/A320-family) © Josh Davidson, Jonathan Redpath, merspieler, Matthew Maring, Thorsten Herrmann, Semir Gebran | GPL-2.0 |
+| `a320` `a320v` `a320vf` `a20n` `a20np` | A320（CFM56 / V2500 / V2500 老式翼尖 / neo LEAP-1A / neo PW1100G） | [legoboyvdlp/A320-family](https://github.com/legoboyvdlp/A320-family) © Josh Davidson, Jonathan Redpath, merspieler, Matthew Maring, Thorsten Herrmann, Semir Gebran | GPL-2.0 |
 | `a321` `a321v` `a321f` `a321vf` `a21n` `a21np` | A321：由 A320 加长机身（前 8 框、后 5 框） | 同上 same | GPL-2.0 |
 | `c919` | C919：**近似**，由 A320 机身改（机长、翼尖、风挡、LEAP 发动机） | 同上 same | GPL-2.0 |
 | `b738` | 737-800 | [YV3399/737-800YV](https://github.com/YV3399/737-800YV)（作者见其 THANKS） | GPL-2.0 |
