@@ -3,7 +3,7 @@
 一个人飞过的航线、城市和照片，放在写实的 3D 地球上重放。
 
 - **地球**：CesiumJS。远看是谷歌卫星图加实时昼夜，夜里的一面是 VIIRS 城市灯光；拉近到约 40 公里以内，换成谷歌写实 3D 城市（Photorealistic 3D Tiles），城市面板里的“飞进 3D 实景”会直接飞到城市上空。
-- **没有令牌或连不上 Cesium ion 时**：自动改用公开地图——卫星图是 Sentinel-2 无云拼图（10 米分辨率），地形图是 OpenTopoMap 等高线图，夜间 / 航图样式拉近后是 CARTO 街道级地图，再加 AWS 公开高程数据做的 3D 山地；这些也连不上时（例如在中国大陆）就用网站自带的 NASA 卫星图和高清图块。其他功能都照常。
+- **没有令牌或连不上 Cesium ion 时**：自动改用公开地图——卫星图是 Sentinel-2 无云拼图（10 米分辨率），地形图是 OpenTopoMap 等高线图，夜间 / 航图样式拉近后是 OpenStreetMap 街道级地图（夜间样式做成深色），再加 AWS 公开高程数据做的 3D 山地；这些也连不上时（例如在中国大陆）就用网站自带的 NASA 卫星图和高清图块。其他功能都照常。
 - 飞行日志、护照、相册、奖章墙、登机牌、回放和“生成视频”都在同一个页面里。
 
 ## 文件
@@ -48,7 +48,7 @@ python3 -m http.server 8080
 
 - 卫星图、地名、写实 3D 城市：Google（经 Cesium ion，个人非商业使用）。页面右下角的来源标注请保留。
 - 世界地形：Cesium World Terrain。
-- 没有令牌时的公开地图：Sentinel-2 cloudless 2024 © EOX IT Services GmbH（含 Copernicus Sentinel 数据，CC BY-NC-SA 4.0）；地图数据 © OpenStreetMap 贡献者，底图 © CARTO；© OpenTopoMap（CC-BY-SA）；高程：Terrain Tiles（Mapzen / AWS Open Data，含 SRTM 等公开数据）。
+- 没有令牌时的公开地图：Sentinel-2 cloudless 2024 © EOX IT Services GmbH（含 Copernicus Sentinel 数据，CC BY-NC-SA 4.0）；地图数据和街道图 © OpenStreetMap 贡献者（ODbL，按 OSM 瓦片使用政策少量使用）；© OpenTopoMap（CC-BY-SA）；高程：Terrain Tiles（Mapzen / AWS Open Data，含 SRTM 等公开数据）。
 - 本地贴图：NASA Blue Marble、NASA VIIRS（GIBS），Natural Earth。
 - CesiumJS：Apache License 2.0，见 `cesium/LICENSE-Cesium.md`。
 - 照片和文字：© 张子健，保留所有权利。
