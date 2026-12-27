@@ -1711,7 +1711,7 @@ function init(){
   ssc.lookEventTypes=[];
   ssc.maximumTiltAngle=85*RAD;
   ssc.inertiaSpin=.9; ssc.inertiaTranslate=.9; ssc.inertiaZoom=.8;
-  CZ.hpr=new C.HeadingPitchRange(0,-Math.PI/2,A); CZ.t0=new C.Cartesian3(); CZ.t1=new C.Cartesian3(); CZ.t2=new C.Cartesian3();
+  CZ.hpr=new C.HeadingPitchRange(0,-Math.PI/2,A); CZ.t0=new C.Cartesian3(); CZ.t1=new C.Cartesian3(); CZ.t2=new C.Cartesian3(); CZ.t3=new C.Cartesian3(); CZ.ray=new C.Ray(); CZ.cg=new C.Cartographic();
   CZ.c2=new C.Cartesian2(); CZ.m1=new C.Matrix4(); CZ.m2=new C.Matrix4(); CZ.mvp=new C.Matrix4(); CZ.jd=new C.JulianDate();
   setFov();
   bindInput(w.canvas);
@@ -1760,18 +1760,33 @@ function viewMoved(){
 }
 function push(){
   const cam=CZ.w.camera, v=view;
-  const T=C.Cartesian3.fromDegrees(v.lon,v.lat,(v.alt||0)*A,C.Ellipsoid.WGS84,CZ.t0);
   const m=Math.min(W,H)/H, q=TANF*.88*v.k*m, d=(Math.sqrt(1+q*q)/q-1)*A;
+  let th=(v.alt||0)*A;
+  if(d<2e5&&hasRelief()){ CZ.cg.longitude=v.lon*RAD; CZ.cg.latitude=v.lat*RAD; CZ.cg.height=0;
+    const g=CZ.w.scene.globe.getHeight(CZ.cg); if(g!==undefined&&g>th) th=g; }   /* 镜头对准地面（山顶）而不是海平面 */
+  const T=C.Cartesian3.fromDegrees(v.lon,v.lat,th,C.Ellipsoid.WGS84,CZ.t0);
   CZ.hpr.heading=v.bearing*RAD; CZ.hpr.pitch=-(90-Math.max(0,Math.min(89.5,v.tilt)))*RAD; CZ.hpr.range=Math.max(1,d);
   cam.lookAt(T,CZ.hpr); cam.lookAtTransform(C.Matrix4.IDENTITY);
   const [ox,oy]=offs();
   if(ox>.5||oy>.5){ const ty=Math.tan(FOV/2*RAD), tx=ty*W/H; if(ox>.5) cam.lookRight(Math.atan(ox/(W/2)*tx)); if(oy>.5) cam.lookDown(Math.atan(oy/(H/2)*ty)); }
+  clearTerrain(cam);
   CZ.key=camKey(cam); CZ.snap=snapView();
+}
+/* 有 3D 地形时，镜头别钻进山里：贴地太近就沿竖直方向抬高 */
+function hasRelief(){ return (CZ.ion||CZ.localTerrain)&&CZ.w.scene.globe.show; }
+function clearTerrain(cam){
+  if(!hasRelief()) return;
+  const cg=cam.positionCartographic; if(cg.height>1.2e4) return;
+  const th=CZ.w.scene.globe.getHeight(cg); if(th===undefined) return;
+  const need=th+40-cg.height;
+  if(need>0) cam.move(C.Ellipsoid.WGS84.geodeticSurfaceNormal(cam.positionWC,CZ.t3),need);
 }
 function read(){
   const cam=CZ.w.camera, [ox,oy]=offs();
   CZ.c2.x=W/2-ox; CZ.c2.y=H/2-oy;
-  const hit=cam.pickEllipsoid(CZ.c2,C.Ellipsoid.WGS84,CZ.t1);
+  let hit;
+  if(hasRelief()&&cam.positionCartographic.height<1.6e5){ const ray=cam.getPickRay(CZ.c2,CZ.ray); hit=ray&&CZ.w.scene.globe.pick(ray,CZ.w.scene,CZ.t1); }
+  if(!hit) hit=cam.pickEllipsoid(CZ.c2,C.Ellipsoid.WGS84,CZ.t1);
   const pos=cam.positionWC;
   if(!hit){   /* 看向天空：用镜头正下方的点粗略换算 */
     const cg=cam.positionCartographic; view.lon=cg.longitude/RAD; view.lat=cg.latitude/RAD; view.alt=0;
@@ -1971,6 +1986,69 @@ function gLayer(kind,opts,fallbackKind,fallbackLook){
   lay.errorEvent.addEventListener(e=>console.warn("[独行航迹] 图层",kind,e));
   return lay;
 }
+/* ---------- 没有 ion 时用的公开瓦片：都允许个人、非商业网站使用，按要求注明来源 ---------- */
+const RET=(window.devicePixelRatio||1)>1.3;
+const XYZ={
+  s2:{url:"https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/{z}/{y}/{x}.jpg",max:14,
+      credit:"Sentinel-2 cloudless 2024 © EOX (Copernicus Sentinel data)"},
+  cartoDark:{url:"https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",sub:"abcd",max:20,retina:1,credit:"© OpenStreetMap © CARTO"},
+  cartoVoyager:{url:"https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",sub:"abcd",max:20,retina:1,credit:"© OpenStreetMap © CARTO"},
+  cartoLabels:{url:"https://{s}.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}{r}.png",sub:"abcd",max:20,retina:1,credit:"© OpenStreetMap © CARTO"},
+  otm:{url:"https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",sub:"abc",max:17,credit:"© OpenStreetMap · SRTM · © OpenTopoMap (CC-BY-SA)"}
+};
+function xyzLayer(kind,opts){
+  const d=XYZ[kind], r=!!(d.retina&&RET);
+  const prov=new C.UrlTemplateImageryProvider({url:d.url,subdomains:d.sub||"abc",maximumLevel:d.max,
+    tileWidth:r?512:256,tileHeight:r?512:256,customTags:{r:()=>r?"@2x":""},credit:new C.Credit(d.credit,true)});
+  const lay=new C.ImageryLayer(prov,opts||{});
+  lay.errorEvent&&lay.errorEvent.addEventListener(e=>console.warn("[独行航迹] 图层",kind,e));
+  return lay;
+}
+function probeImg(url,ms){
+  return new Promise(res=>{ const im=new Image(); im.crossOrigin="anonymous";
+    const t=setTimeout(()=>{ im.onload=im.onerror=null; res(false); },ms);
+    im.onload=()=>{ clearTimeout(t); res(true); }; im.onerror=()=>{ clearTimeout(t); res(false); }; im.src=url; });
+}
+/* 3D 地形（没有 ion 时）：AWS 公开的 Terrarium 高程瓦片（每像素存一个海拔），自己解码成 Cesium 的高度图 */
+function terrariumProvider(){
+  const ts=new C.WebMercatorTilingScheme({numberOfLevelZeroTilesX:1,numberOfLevelZeroTilesY:1});
+  const N=65, MAXL=15, cv=document.createElement("canvas"); cv.width=cv.height=256;
+  const cx=cv.getContext("2d",{willReadFrequently:true});
+  const lz=C.TerrainProvider.getEstimatedLevelZeroGeometricErrorForAHeightmap(ts.ellipsoid,N,ts.getNumberOfXTilesAtLevel(0));
+  return {
+    tilingScheme:ts, ready:true, readyPromise:Promise.resolve(true), hasWaterMask:false, hasVertexNormals:false,
+    availability:undefined, errorEvent:new C.Event(),
+    credit:new C.Credit("Terrain Tiles © Mapzen / AWS Open Data",false),
+    getLevelMaximumGeometricError:l=>lz/(1<<l),
+    getTileDataAvailable:(x,y,l)=>l<=MAXL,
+    loadTileDataAvailability:()=>undefined,
+    requestTileGeometry(x,y,l,request){
+      if(l>MAXL) return undefined;
+      const res=new C.Resource({url:"https://s3.amazonaws.com/elevation-tiles-prod/terrarium/"+l+"/"+x+"/"+y+".png",request});
+      const p=res.fetchImage({preferImageBitmap:false}); if(!p) return undefined;
+      return p.then(img=>{
+        cx.clearRect(0,0,256,256); cx.drawImage(img,0,0); const d=cx.getImageData(0,0,256,256).data, out=new Float32Array(N*N);
+        for(let j=0;j<N;j++){ const py=Math.min(255,Math.round(j*255/(N-1)));
+          for(let i=0;i<N;i++){ const px=Math.min(255,Math.round(i*255/(N-1))), k=(py*256+px)*4;
+            const h=d[k]*256+d[k+1]+d[k+2]/256-32768; out[j*N+i]=h>0?h:0; } }   /* 海底深度不要，海面按 0 米 */
+        return new C.HeightmapTerrainData({buffer:out,width:N,height:N,childTileMask:l<MAXL?15:0});
+      });
+    }
+  };
+}
+async function useLocalTerrain(){
+  if(CZ.ion||CZ.localTerrain) return;
+  /* 先试一块：连不上（比如被墙）就保持平滑球面，免得地球缺块 */
+  if(!await probeImg("https://s3.amazonaws.com/elevation-tiles-prod/terrarium/0/0/0.png",7000)) return;
+  if(CZ.ion||CZ.localTerrain) return;
+  try{
+    const tp=terrariumProvider(); let ok=0, bad=0;
+    tp.errorEvent.addEventListener(()=>{ if(++bad>6&&!ok){ CZ.w.scene.terrainProvider=new C.EllipsoidTerrainProvider(); CZ.localTerrain=null; } });
+    const req=tp.requestTileGeometry.bind(tp);
+    tp.requestTileGeometry=(x,y,l,r)=>{ const p=req(x,y,l,r); return p&&p.then(d=>{ ok++; return d; },e=>{ bad++; if(bad>6&&!ok){ CZ.w.scene.terrainProvider=new C.EllipsoidTerrainProvider(); CZ.localTerrain=null; } throw e; }); };
+    CZ.w.scene.terrainProvider=tp; CZ.localTerrain=tp; setTimeout(()=>sampleHeights(tp,true),1500);
+  }catch(e){ console.warn("[独行航迹] 本地地形",e); }
+}
 const NIGHT_LOOK={dayAlpha:0,nightAlpha:1,brightness:3.1,contrast:1.3,gamma:1};
 window.czApplyStyle=function(c,S,nim){
   if(!CZ.w) return; CZ.last=[c,S,nim];
@@ -1979,8 +2057,16 @@ window.czApplyStyle=function(c,S,nim){
   const add=l=>{ IL.add(l); return l; };
   /* 1) 本地底图：没有 ion 时就是全部；有 ion 时垫在最下面，谷歌瓦片下载前先看到它 */
   L.day.push(add(new C.ImageryLayer(canvasProvider(c))));
-  if(!ion&&id==="sat") HDZ.filter(h=>h.k==="d").forEach(h=>L.day.push(add(hdLayer(h))));
+  const s2=!ion&&CZ.s2ok===true;
+  if(!ion&&id==="sat"&&!s2) HDZ.filter(h=>h.k==="d").forEach(h=>L.day.push(add(hdLayer(h))));
   if(id==="lights") HDZ.filter(h=>h.k==="n").forEach(h=>add(hdLayer(h)));
+  if(!ion){   /* 没有谷歌时：10 米卫星图、等高线地形图、街道级地图，拉近才淡入 */
+    if(id==="sat"&&s2) L.day.push(add(xyzLayer("s2")));
+    else if(id==="terrain") L.close=add(xyzLayer("otm",{alpha:0}));
+    else if(id==="night") L.close=add(xyzLayer("cartoDark",{alpha:0}));
+    else if(id==="chart") L.close=add(xyzLayer("cartoVoyager",{alpha:0}));
+    else if(id==="lights"&&CZ.s2ok) L.close=add(xyzLayer("s2",{alpha:0,brightness:.45,saturation:.6}));
+  }
   if(ion){
     if(id==="sat") L.day.push(add(gLayer("sat")));
     else if(id==="terrain") L.day.push(add(gLayer("terrain",{},"road",{saturation:.55,brightness:1.02})));
@@ -1995,6 +2081,7 @@ window.czApplyStyle=function(c,S,nim){
   }
   /* 3) 地名（谷歌，跟着网站语言） */
   if(ion&&(id==="sat"||id==="terrain"||id==="lights")) L.labels=add(gLayer("labels",{alpha:0}));
+  else if(!ion&&(id==="sat"||id==="lights")) L.labels=add(xyzLayer("cartoLabels",{alpha:0}));
   CZ.w.scene.requestRender();
   window.czVisited();
 };
@@ -2004,7 +2091,7 @@ window.czVisited=function(){
   const S=STYLES[styleId], w=MOBZ?2048:4096, h=w/2, k=w/4096, GEO=GEO_HI||GEO_LO;
   const c=document.createElement("canvas"); c.width=w; c.height=h; const x=c.getContext("2d");
   const path=d3.geoPath(d3.geoEquirectangular().translate([w/2,h/2]).scale(w/(2*Math.PI)).precision(.3),x);
-  if(CZ.ion&&S.kind!=="vector"){ x.beginPath(); path(GEO.borders); x.strokeStyle=S.border||"rgba(255,255,255,.22)"; x.lineWidth=1.3*k; x.stroke(); }
+  if((CZ.ion||(CZ.s2ok&&styleId==="sat"))&&S.kind!=="vector"){ x.beginPath(); path(GEO.borders); x.strokeStyle=S.border||"rgba(255,255,255,.22)"; x.lineWidth=1.3*k; x.stroke(); }
   const feats={type:"FeatureCollection",features:GEO.feats.filter(f=>visitedIds.has(f.id))};
   x.beginPath(); path(feats);
   if(S.pal){ x.fillStyle=S.pal.visited; x.globalAlpha=S.pal.va; x.fill(); x.globalAlpha=1; }
@@ -2033,12 +2120,22 @@ window.czFly3d=function(code){
 window.czLang=function(){ if(CZ.w&&CZ.ion&&CZ.last) window.czApplyStyle(...CZ.last); };
 
 /* ---------- Cesium ion：有令牌并且连得上，才用谷歌地图、世界地形和写实 3D 城市 ---------- */
+async function probeTiles(){
+  CZ.s2ok=await probeImg("https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/1/0/1.jpg",7000);
+  if(!CZ.ion&&CZ.last) window.czApplyStyle(...CZ.last);
+  credit();
+}
+function goLocal(why){
+  if(why) console.warn("[独行航迹] "+why+"，改用公开地图（Sentinel-2 / OpenStreetMap / OpenTopoMap）");
+  CZ.state="local"; credit(); useLocalTerrain();
+}
 async function probeIon(){
+  probeTiles();
   const tok=(window.SFL_CONFIG||{}).cesiumIonToken;
-  if(!tok){ CZ.state="local"; credit(); return; }
+  if(!tok){ goLocal(""); return; }
   try{
     await Promise.race([C.IonResource.fromAssetId(1),new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),9000))]);
-  }catch(e){ console.warn("[独行航迹] Cesium ion 连不上，改用网站自带的地图",e); CZ.state="local"; credit(); return; }
+  }catch(e){ goLocal("Cesium ion 连不上"); return; }
   CZ.ion=true; CZ.state="ion"; credit();
   if(CZ.last) window.czApplyStyle(...CZ.last);
   try{
@@ -2055,19 +2152,20 @@ async function probeIon(){
     CZ.w.scene.screenSpaceCameraController.enableCollisionDetection=true;
   }catch(e){ console.warn("[独行航迹] 写实 3D 城市没有加载",e); }
 }
-async function sampleHeights(tp){
+async function sampleHeights(tp,coarse){
   try{
     const codes=Object.keys(CITIES), pts=codes.map(c=>C.Cartographic.fromDegrees(CITIES[c].lon,CITIES[c].lat));
-    const res=await C.sampleTerrainMostDetailed(tp,pts);
+    const res=coarse?await C.sampleTerrain(tp,11,pts):await C.sampleTerrainMostDetailed(tp,pts);
     codes.forEach((c,i)=>{ const hh=res[i]&&res[i].height; if(isFinite(hh)) CITIES[c].h=Math.max(0,hh); });
     touch();
   }catch(e){}
 }
 function credit(){
   const el=document.querySelector("#stylePop p.credit"); if(!el) return;
-  el.textContent=CZ.ion?"Google · Cesium ion · NASA Blue Marble · VIIRS (GIBS) · Natural Earth":"NASA Blue Marble · VIIRS (GIBS) · Natural Earth · CesiumJS";
+  el.textContent=CZ.ion?"Google · Cesium ion · NASA Blue Marble · VIIRS (GIBS) · Natural Earth"
+    :"Sentinel-2 cloudless © EOX · © OpenStreetMap © CARTO · © OpenTopoMap · AWS Terrain Tiles · NASA · Natural Earth";
 }
-CZ.creditText=()=>CZ.ion?"Imagery ©"+new Date().getFullYear()+" Google · Cesium":"NASA · Natural Earth";
+CZ.creditText=()=>CZ.ion?"Imagery ©"+new Date().getFullYear()+" Google · Cesium":(CZ.s2ok?"Sentinel-2 © EOX · © OpenStreetMap · NASA":"NASA · Natural Earth");
 })();
 
 </script>
