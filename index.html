@@ -13,6 +13,10 @@
 <meta property="og:title" content="独行航迹 · Solo Flight Log">
 <meta property="og:description" content="一个人飞过的航线、城市和照片，在写实 3D 地球上重放。">
 <meta property="og:type" content="website">
+<link rel="preconnect" href="https://api.cesium.com" crossorigin>
+<link rel="preconnect" href="https://assets.ion.cesium.com" crossorigin>
+<link rel="preconnect" href="https://tile.googleapis.com" crossorigin>
+<link rel="preload" as="script" href="cesium/Cesium.js">
 <link rel="stylesheet" href="cesium/Widgets/CesiumWidget/CesiumWidget.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23101a3d'/%3E%3Cpath d='M32 10c2 0 3 2 3 5v12l17 9v5l-17-5v10l5 4v4l-8-2-8 2v-4l5-4V36l-17 5v-5l17-9V15c0-3 1-5 3-5z' fill='%23ffb85c'/%3E%3C/svg%3E">
 <style>
@@ -1729,6 +1733,11 @@ function setFov(){
 function init(){
   C=window.Cesium; const cfg=window.SFL_CONFIG||{};
   C.Ion.defaultAccessToken=cfg.cesiumIonToken||"";
+  /* 谷歌和 ion 都走 HTTP/2、HTTP/3，一条连接能同时跑很多请求；默认每个服务器只有 18 个，延迟高的网络会排长队 */
+  const RS=C.RequestScheduler;
+  RS.maximumRequests=MOBZ?80:160; RS.maximumRequestsPerServer=24;
+  RS.requestsByServer["tile.googleapis.com:443"]=MOBZ?48:96;
+  RS.requestsByServer["assets.ion.cesium.com:443"]=MOBZ?32:64;
   const el=$("gl"); el.style.display="block";
   let w;
   try{
@@ -1747,7 +1756,7 @@ function init(){
   g.showGroundAtmosphere=false;          /* 开着它夜里的城市灯光会被盖掉 */
   g.lightingFadeOutDistance=A+2.5e5; g.lightingFadeInDistance=A+1.2e6;
   g.nightFadeOutDistance=A+2.5e5; g.nightFadeInDistance=A+1.2e6;
-  g.maximumScreenSpaceError=MOBZ?2:1.5; g.tileCacheSize=MOBZ?120:300; g.preloadSiblings=false;
+  g.maximumScreenSpaceError=MOBZ?2:1.5; g.tileCacheSize=MOBZ?160:700; g.preloadSiblings=false;
   g.showWaterEffect=false; g.depthTestAgainstTerrain=false;
   sc.backgroundColor=C.Color.BLACK; sc.highDynamicRange=false;
   if(sc.sun) sc.sun.show=true; if(sc.moon) sc.moon.show=true;
@@ -1874,12 +1883,15 @@ window.czFrame=function(now){
   const w=CZ.w; if(!w) return;
   const appMoved=viewMoved();
   if(appMoved) push();
+  preFlight();
   const h=w.camera.positionCartographic.height;
   fades(h);
   w.scene.requestRenderMode=!REC;
   C.JulianDate.now(CZ.jd); w.clock.currentTime=CZ.jd;
   try{ w.render(); }catch(e){ console.warn("[独行航迹] Cesium render",e); }
-  if(!appMoved&&camChanged(w.camera)) read();
+  const userMoved=!appMoved&&camChanged(w.camera);
+  if(userMoved) read();
+  refine(now,appMoved||userMoved);
   matrices();
 };
 window.czResize=function(){
@@ -2107,6 +2119,15 @@ async function useLocalTerrain(){
     CZ.w.scene.terrainProvider=tp; CZ.localTerrain=tp; setTimeout(()=>sampleHeights(tp,true),1500);
   }catch(e){ console.warn("[独行航迹] 本地地形",e); }
 }
+/* 世界地形：7 级以上（约 600 公里高度以内）才真的下载高程，再高看不出起伏，直接给平的，省掉几十个请求 */
+const FLAT_LV=7;
+function fastTerrain(tp){
+  const o=Object.create(tp), flat=()=>new C.HeightmapTerrainData({buffer:new Float32Array(17*17),width:17,height:17,childTileMask:15});
+  o.requestTileGeometry=(x,y,l,r)=>l<FLAT_LV?Promise.resolve(flat()):tp.requestTileGeometry(x,y,l,r);
+  o.getTileDataAvailable=(x,y,l)=>l<=FLAT_LV?true:tp.getTileDataAvailable(x,y,l);
+  o.loadTileDataAvailability=(x,y,l)=>l<=FLAT_LV?undefined:tp.loadTileDataAvailability(x,y,l);
+  return o;
+}
 const NIGHT_LOOK={dayAlpha:0,nightAlpha:1,brightness:3.1,contrast:1.3,gamma:1};
 window.czApplyStyle=function(c,S,nim){
   if(!CZ.w) return; CZ.last=[c,S,nim];
@@ -2116,7 +2137,7 @@ window.czApplyStyle=function(c,S,nim){
   /* 1) 本地底图：没有 ion 时就是全部；有 ion 时垫在最下面，谷歌瓦片下载前先看到它 */
   L.day.push(add(new C.ImageryLayer(canvasProvider(c))));
   const s2=!ion&&CZ.s2ok===true;
-  if(!ion&&id==="sat"&&!s2) HDZ.filter(h=>h.k==="d").forEach(h=>L.day.push(add(hdLayer(h))));
+  if(id==="sat"&&!s2) HDZ.filter(h=>h.k==="d").forEach(h=>L.day.push(add(hdLayer(h))));
   if(id==="lights") HDZ.filter(h=>h.k==="n").forEach(h=>add(hdLayer(h)));
   if(!ion){   /* 没有谷歌时：10 米卫星图、等高线地形图、街道级地图，拉近才淡入 */
     if(id==="sat"&&s2) L.day.push(add(xyzLayer("s2")));
@@ -2187,28 +2208,58 @@ function goLocal(why){
   CZ.state="local"; credit(); useLocalTerrain();
 }
 async function probeIon(){
-  probeTiles();
   const tok=(window.SFL_CONFIG||{}).cesiumIonToken;
-  if(!tok){ goLocal(""); return; }
-  try{
-    await Promise.race([C.IonResource.fromAssetId(1),new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),9000))]);
-  }catch(e){ goLocal("Cesium ion 连不上"); return; }
+  if(!tok){ probeTiles(); goLocal(""); return; }
+  const tmo=new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),9000));
+  /* 地形、3D 城市、当前图层同时去要，谁先到先用谁 */
+  const terr=C.CesiumTerrainProvider.fromIonAssetId(1,{requestVertexNormals:false,requestWaterMask:false});
+  const city=C.createGooglePhotorealistic3DTileset({onlyUsingWithGoogleGeocoder:true},{
+    maximumScreenSpaceError:SSE0, skipLevelOfDetail:true, baseScreenSpaceError:1024, skipScreenSpaceErrorFactor:16, skipLevels:1,
+    cacheBytes:(MOBZ?256:1024)*1048576, maximumCacheOverflowBytes:(MOBZ?128:512)*1048576,
+    preloadFlightDestinations:true, enableCollision:true, showCreditsOnScreen:true});
+  const first=styleId==="sat"||styleId==="lights"?gProv("sat"):gProv("road");
+  [terr,city,first].forEach(p=>p.catch(()=>{}));
+  try{ await Promise.race([Promise.any([terr,first]),tmo]); }
+  catch(e){ probeTiles(); goLocal("Cesium ion 连不上"); return; }
   CZ.ion=true; CZ.state="ion"; credit();
   if(CZ.last) window.czApplyStyle(...CZ.last);
-  try{
-    const t=C.Terrain.fromWorldTerrain({requestVertexNormals:false,requestWaterMask:false});
-    t.readyEvent.addEventListener(tp=>sampleHeights(tp));
-    t.errorEvent.addEventListener(e=>console.warn("[独行航迹] 地形",e));
-    CZ.w.scene.setTerrain(t);
-  }catch(e){ console.warn(e); }
-  try{
-    const ts=await C.createGooglePhotorealistic3DTileset({onlyUsingWithGoogleGeocoder:true},{
-      maximumScreenSpaceError:MOBZ?24:14, cacheBytes:(MOBZ?256:768)*1048576, maximumCacheOverflowBytes:(MOBZ?128:512)*1048576, enableCollision:true, showCreditsOnScreen:true});
+  terr.then(tp=>{ CZ.terrain=tp; CZ.w.scene.terrainProvider=fastTerrain(tp); CZ.w.scene.requestRender(); }).catch(e=>console.warn("[独行航迹] 地形",e));
+  Object.keys(CITY_H).forEach(c=>{ if(CITIES[c]&&!CITIES[c].h) CITIES[c].h=CITY_H[c]; }); touch();
+  city.then(ts=>{
     ts.show=false; CZ.w.scene.primitives.add(ts); CZ.tiles=ts;
     ts.initialTilesLoaded.addEventListener(()=>{ CZ.tilesInit=true; CZ.w.scene.requestRender(); });
     CZ.w.scene.screenSpaceCameraController.enableCollisionDetection=true;
-  }catch(e){ console.warn("[独行航迹] 写实 3D 城市没有加载",e); }
+    if(selected) window.czCity(selected);
+  }).catch(e=>console.warn("[独行航迹] 写实 3D 城市没有加载",e));
 }
+/* 飞往某座城市的途中，就按“到了以后的镜头”先把那里的 3D 楼房加载起来（Cesium 自己的 flyTo 也是这样做的） */
+const SSE0=MOBZ?26:14, SSE1=MOBZ?20:9;
+function preFlight(){
+  const ts=CZ.tiles; if(!ts) return;
+  if(!fly){ if(CZ.pre){ CZ.pre=null; ts.preloadWhenHidden=false; } return; }
+  if(CZ.preFor===fly) return;
+  CZ.preFor=fly; CZ.pre=null; ts.preloadWhenHidden=false;
+  const cam=CZ.w.camera, sc=CZ.w.scene;
+  if(!cam._sflPre){ cam._sflPre=true; cam.canPreloadFlight=()=>!!CZ.pre; }
+  const m=Math.min(W,H)/H, q=TANF*.88*Math.exp(fly.lk1)*m, d=(Math.sqrt(1+q*q)/q-1)*A;
+  if(d>4.5e4) return;
+  const g=fly.ip(1), pc=sc.preloadFlightCamera; if(!pc) return;
+  pc.frustum=cam.frustum.clone();
+  pc.lookAt(C.Cartesian3.fromDegrees(g[0],g[1],0),new C.HeadingPitchRange((fly.b0+fly.bd)*RAD,-(90-Math.max(0,Math.min(89,fly.tl1)))*RAD,Math.max(1,d)));
+  pc.lookAtTransform(C.Matrix4.IDENTITY);
+  sc.preloadFlightCullingVolume=pc.frustum.computeCullingVolume(pc.positionWC,pc.directionWC,pc.upWC);
+  CZ.pre=true; ts.preloadWhenHidden=true;
+}
+/* 先出画面，停下来以后再变得更细 */
+function refine(now,moved){
+  const ts=CZ.tiles; if(moved) CZ.lastMove=now;
+  if(!ts||!ts.show){ CZ.fine=false; if(ts&&ts.maximumScreenSpaceError!==SSE0) ts.maximumScreenSpaceError=SSE0; return; }
+  const idle=now-(CZ.lastMove||0)>1300;
+  if(!CZ.fine&&idle&&ts.tilesLoaded&&!REC){ CZ.fine=true; ts.maximumScreenSpaceError=SSE1; CZ.w.scene.requestRender(); }
+  else if(CZ.fine&&!idle&&now-(CZ.lastMove||0)<50&&(CZ.moveN=(CZ.moveN||0)+1)>25){ CZ.fine=false; CZ.moveN=0; ts.maximumScreenSpaceError=SSE0; }
+  if(idle) CZ.moveN=0;
+}
+const CITY_H={"HKG":0,"HGH":14,"PVG":17,"PEK":24,"HAK":11,"TYN":939,"SZX":0,"HRB":149,"YIW":88,"CAN":3,"SIN":20,"KUL":16,"BKK":0,"AKL":39,"CHC":43,"ZQN":353,"SYD":28,"LON":70,"ROM":162,"BUD":188,"KEF":96,"NBO":1585,"DOH":0,"IST":92,"NAV":980,"SFO":0,"LAX":0,"HNL":17};
 async function sampleHeights(tp,coarse){
   try{
     const codes=Object.keys(CITIES), pts=codes.map(c=>C.Cartographic.fromDegrees(CITIES[c].lon,CITIES[c].lat));
@@ -5749,6 +5800,9 @@ GLOK=initGL(); resize(); applyEngine(); setProj(); setIcon(); rebuildStyle(); re
 requestAnimationFrame(frame);
 flyTo(100,20,.95,2600);
 setTimeout(()=>$("hint").classList.add("gone"),9000);
+if("serviceWorker" in navigator&&(location.protocol==="https:"||/^(localhost|127\.0\.0\.1)$/.test(location.hostname))){
+  navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(()=>navigator.serviceWorker.ready).then(r=>setTimeout(()=>{const n=navigator.connection||{}; if(!matchMedia("(pointer:coarse)").matches&&!n.saveData&&r.active) r.active.postMessage("warm");},9000)).catch(e=>console.warn("[独行航迹] 本地缓存没开成",e));
+}
 if(document.fonts&&document.fonts.ready) document.fonts.ready.then(touch);
 initCloud();
 </script>
