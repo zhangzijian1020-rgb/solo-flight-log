@@ -9,6 +9,6 @@
      你自己想在电脑上整理照片时，在网址后面加 ?edit（存在这台电脑的浏览器里，可导出备份）。
    ============================================================ */
 window.SFL_CONFIG = {
-  cesiumIonToken: "",
+  cesiumIonToken: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJub25jZSI6InkzQXNMajZPZFlXQVZLckQiLCJqdGkiOiJjZDIyMDI4MS1iM2NiLTRmNzctOTk2Yi0xNGRlMzUyNzk2NDUiLCJpZCI6NTc1NTY1LCJzdWIiOiJ6aGFuZ3ppamlhbjEwMjAtcmdiIiwiaXNzIjoiaHR0cHM6Ly9hcGkuY2VzaXVtLmNvbSIsImF1ZCI6InNvbG8tZmxpZ2h0LWxvZyIsImlhdCI6MTc5ODM1MjkxMH0.rpEO1NdMJ9YsgTKStTrBCgo-M7nnTlN3THihNlc_R7I",
   publicSite: true
 };
