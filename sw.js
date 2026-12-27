@@ -50,7 +50,8 @@ self.addEventListener("fetch",e=>{
     if(!u.pathname.startsWith(BASE)) return;
     const p=decodeURIComponent(u.pathname.slice(BASE.length));
     if(q.mode==="navigate"){ if(p===""||p==="index.html") e.respondWith(page(e)); return; }
-    const h=FILES[p]; if(h&&q.cache!=="no-store"&&q.cache!=="reload") e.respondWith(asset(q,p,h));
+    const h=FILES[p]&&(u.searchParams.get("h")||FILES[p]);      /* 页面写明了校验码就以页面为准：刚更新完的第一次打开也不会拿到旧数据 */
+    if(h&&q.cache!=="no-store"&&q.cache!=="reload") e.respondWith(asset(q,p,h));
     return;
   }
   if(TILE_HOSTS.includes(u.host)&&q.mode==="cors") e.respondWith(tile(q));
