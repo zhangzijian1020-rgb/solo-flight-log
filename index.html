@@ -97,6 +97,49 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
   .solBtns{bottom:18px}
 }
 
+#hangar{position:fixed;inset:0;z-index:890;opacity:0;visibility:hidden;transition:opacity .45s ease,visibility 0s linear .45s;color:#fff;font-family:var(--ui,var(--body));
+  background:radial-gradient(ellipse 90% 60% at 56% 96%,rgba(255,240,214,.34),rgba(255,240,214,0) 62%),linear-gradient(180deg,#27405f 0%,#4f7096 38%,#8aa7c4 74%,#a9bfd2 86%,#8399b0 100%)}
+#hangar.on{opacity:1;visibility:visible;transition:opacity .45s ease}
+#hgGL{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none;transition:opacity .22s}
+#hgGL:active{cursor:grabbing}#hgGL.out{opacity:0}
+.hg-t{position:absolute;left:32px;top:26px;pointer-events:none;text-shadow:0 1px 12px rgba(10,20,40,.35)}
+.hg-t h2{margin:0;font:700 30px/1.15 var(--ui,inherit);letter-spacing:.01em}
+.hg-t p{margin:6px 0 0;font-size:13px;opacity:.86}
+.hg-x{position:absolute;right:24px;top:22px;width:38px;height:38px;border-radius:50%;font-size:20px;line-height:36px;text-align:center;background:rgba(18,28,44,.42);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);z-index:2}
+.hg-x:hover{background:rgba(18,28,44,.62)}
+.hg-i{position:absolute;left:32px;top:118px;width:292px;padding:18px 18px 12px;border-radius:22px;background:rgba(18,26,40,.46);-webkit-backdrop-filter:blur(26px) saturate(150%);backdrop-filter:blur(26px) saturate(150%);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.2),0 18px 50px rgba(8,16,32,.28)}
+.hg-k{display:flex;align-items:center;gap:9px;font-size:13px}.hg-k .al{width:34px;height:26px;border-radius:7px;font-size:12px;flex:none}.hg-k b{font-weight:600}
+.hg-i h3{margin:11px 0 12px;font:700 23px/1.2 var(--ui,inherit)}
+.hg-i dl{display:grid;grid-template-columns:1fr 1fr;gap:9px 12px;margin:0}
+.hg-i dt{font-size:11px;opacity:.68}.hg-i dd{margin:2px 0 0;font-size:13.5px;font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.hg-n{margin:12px 0 0;padding:8px 10px;border-radius:10px;background:rgba(255,190,90,.2);font-size:12px;line-height:1.5}
+.hg-i h4{margin:14px 0 4px;font-size:11px;font-weight:500;opacity:.68}
+.hg-i ul{list-style:none;margin:0 -8px;padding:0;max-height:150px;overflow:auto}
+.hg-i li button{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:baseline;width:100%;padding:7px 8px;border-radius:9px;text-align:left;font-size:12.5px}
+.hg-i li button:hover{background:rgba(255,255,255,.12)}.hg-i li b{font-variant-numeric:tabular-nums}.hg-i li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.9}.hg-i li i{font-style:normal;font-size:11.5px;opacity:.7;font-variant-numeric:tabular-nums}
+.hg-v{position:absolute;left:calc(50% + min(170px,11vw));bottom:148px;transform:translateX(-50%);display:flex;gap:2px;padding:4px;border-radius:999px;background:rgba(18,28,44,.42);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.hg-v button{padding:7px 15px;border-radius:999px;font-size:13px;white-space:nowrap}.hg-v button:hover{background:rgba(255,255,255,.12)}.hg-v button[aria-pressed=true]{background:rgba(255,255,255,.92);color:#14202f;font-weight:600}
+.hg-a{position:absolute;top:46%;width:44px;height:44px;border-radius:50%;font-size:26px;line-height:40px;text-align:center;background:rgba(18,28,44,.34);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}.hg-a:hover{background:rgba(18,28,44,.56)}.hg-a.l{left:346px}.hg-a.r{right:24px}
+.hg-load{position:absolute;left:calc(50% + min(170px,11vw));top:46%;transform:translate(-50%,-50%);font-size:14px;opacity:.9;text-shadow:0 1px 8px rgba(0,0,0,.35)}
+.hg-s{position:absolute;left:0;right:0;bottom:36px;display:flex;gap:8px;padding:0 32px;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 32px,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,transparent,#000 32px,#000 calc(100% - 32px),transparent)}.hg-s::-webkit-scrollbar{display:none}
+.hg-s button{flex:none;width:150px;padding:7px 8px 8px;border-radius:14px;background:rgba(18,28,44,.32);text-align:left;transition:background .2s,box-shadow .2s}.hg-s button:hover{background:rgba(18,28,44,.5)}.hg-s button[aria-current=true]{background:rgba(255,255,255,.26);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.85)}
+.hg-s img{display:block;width:134px;height:42px;object-fit:contain;margin-bottom:5px}.hg-s b{display:block;font-size:12.5px;font-weight:600;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hg-s span{display:block;font-size:11px;opacity:.78;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hg-h{position:absolute;left:32px;bottom:12px;margin:0;font-size:11px;opacity:.75}.hg-c{position:absolute;right:24px;bottom:12px;margin:0;font-size:10.5px;opacity:.66;max-width:62vw;text-align:right}
+.ac3{position:relative;display:block;width:100%;max-width:330px;padding:0;background:none;border:0;cursor:pointer}
+.ac3 img{display:block;width:100%;height:auto;aspect-ratio:840/264;filter:drop-shadow(0 7px 9px rgba(0,0,0,.34));transition:transform .35s cubic-bezier(.2,.8,.3,1)}.ac3:hover img{transform:scale(1.035)}
+.ac3 span{position:absolute;left:0;bottom:-9px;display:flex;align-items:center;gap:5px;padding:4px 10px 4px 8px;border-radius:999px;background:rgba(0,0,0,.34);font-size:11px;color:#fff;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}.ac3 span b{font-weight:600}.ac3:hover span{background:rgba(0,0,0,.52)}
+.card .prof .ac3 svg{display:block;width:13px;height:13px;max-width:none;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linejoin:round}
+.player .cap .mini img{display:block;width:100%;height:auto}
+@media (max-width:760px){
+  .hg-t{left:18px;top:calc(var(--safe-t,0px) + 16px)}.hg-t h2{font-size:23px}.hg-t p{font-size:12px;max-width:74vw}.hg-x{right:14px;top:calc(var(--safe-t,0px) + 14px)}
+  .hg-i{left:12px;right:12px;width:auto;top:auto;bottom:calc(var(--safe-b,0px) + 168px);padding:13px 15px 9px;border-radius:20px}
+  .hg-i h3{margin:7px 0 8px;font-size:19px}.hg-i dl{grid-template-columns:1fr 1fr;gap:6px 12px}.hg-i dd{font-size:12.5px;margin-top:1px}.hg-i h4{margin:9px 0 1px}.hg-i ul{max-height:62px}.hg-i li button{padding:5px 8px}
+  .hg-v{left:50%;bottom:calc(var(--safe-b,0px) + 120px)}.hg-v button{padding:7px 12px;font-size:12.5px}
+  .hg-a{top:30%;width:38px;height:38px;line-height:34px;font-size:23px}.hg-a.l{left:10px}.hg-a.r{right:10px}.hg-load{left:50%;top:32%}
+  .hg-s{bottom:calc(var(--safe-b,0px) + 24px);padding:0 14px;gap:7px}.hg-s button{width:118px;padding:6px 7px}.hg-s img{width:104px;height:33px;margin-bottom:3px}.hg-s b{font-size:11.5px}.hg-s span{font-size:10.5px}
+  .hg-h{display:none}.hg-c{left:14px;right:14px;bottom:calc(var(--safe-b,0px) + 6px);max-width:none;text-align:center;font-size:8.5px;line-height:1.3}
+}
+
 #gl .cesium-widget-credits{left:auto;right:10px;bottom:4px;opacity:.72;font:10px/1.4 var(--body);max-width:60vw;text-align:right;z-index:2}
 #gl .cesium-widget-credits img{max-height:14px;vertical-align:middle}
 #gl .cesium-credit-lightbox-overlay{z-index:9999}
@@ -1459,6 +1502,7 @@ button.primary{background:var(--lamp)!important;color:var(--on-tint)!important;f
   <div class="dk-main">
     <button id="bLog"><svg viewBox="0 0 16 16"><path d="M3 2h8.5A1.5 1.5 0 0 1 13 3.5V14H4.5A1.5 1.5 0 0 1 3 12.5z"/><path d="M3 12.5A1.5 1.5 0 0 1 4.5 11H13M6 5h4M6 7.500h4"/></svg>飞行日志</button>
     <button id="bPassport"><svg viewBox="0 0 16 16"><rect x="3" y="1.5" width="10" height="13" rx="1.5"/><circle cx="8" cy="7" r="2.5"/><path d="M6 11.5h4"/></svg>护照</button>
+    <button id="bHangar"><svg viewBox="0 0 16 16"><path d="M1.5 13.500V7L8 2.500 14.500 7v6.500z"/><path d="M8 6.200v5.800M4.600 9.700 8 8.300l3.400 1.400M6.600 12 8 11.300 9.400 12"/></svg><span></span></button>
     <button id="bMem"><svg viewBox="0 0 16 16"><path d="M8 3.5V8l3 2"/><path d="M2.6 5.2A6 6 0 1 1 2 8"/><path d="M2 2.5v3h3"/></svg><span></span></button>
     <button id="bMemMode" aria-pressed="false"><svg viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="9" rx="1.5"/><path d="M6.5 5.8v3.4L9.5 7.5z"/></svg><span></span></button>
     <button id="bDna"><svg viewBox="0 0 16 16"><path d="M4 1.5c0 4 8 4 8 6.5s-8 2.5-8 6.5M12 1.5c0 4-8 4-8 6.5s8 2.5 8 6.5M5.2 4h5.6M5.2 12h5.6"/></svg><span></span></button>
@@ -1790,7 +1834,8 @@ function bindInput(cv){
   });
   const up=e=>{
     if(!down) return; const t=Math.max(travel,Math.hypot(e.clientX-down[0],e.clientY-down[1])); down=null; drag=false;
-    if(t<6){ const c=pick(e.clientX,e.clientY); if(c) openCity(c); else if(selected) closeCity(); }
+    if(t<6){ const q=G.planeOn&&G.planeScr, PL=playLeg(); if(q&&PL&&PL.type&&typeof hgOpen==="function"&&Math.hypot(q[0]-e.clientX,(q[1]-e.clientY)*1.6)<PLPX()*.42){ hgOpen(PL); return; }   /* 点飞机：进机库看细节 */
+      const c=pick(e.clientX,e.clientY); if(c) openCity(c); else if(selected) closeCity(); }
   };
   cv.addEventListener("pointerup",up);
   cv.addEventListener("pointercancel",()=>{down=null;drag=false;});
@@ -3387,245 +3432,238 @@ function buildPlane3D(F,col,type,code,reg){
   shadow.renderOrder=-1;
   return {grp,shadow,strobes:[st1,st2,st3],beacons:[b1,b2],len:L*U3};
 }
-/* ================= 真实机型模型（FlightGear 开源模型整理，GPL；见 models/README.md） =================
-   每个机型一个 models/<id>.bin.gz：位置、部件号、涂装坐标。涂装在着色器里按部件和机身坐标实时画：
-   航司配色（原创样式，不含航司标志）、客舱窗、舱门、驾驶舱窗、注册号、尾翼上的航司两字代码。 */
-const ACM_FILES={a320:1,a321:1,a21n:1,b738:1,b772:1,b77w:1,b788:1,b789:1,a333:1,a359:1};
-function modelId(type){
-  const t=(type||"").toUpperCase().replace(/\s+/g,"");
-  if(!t||/C919|ARJ|C909|E19|E17|CRJ|ATR|DASH|Q400/.test(t)) return null;
-  if(/A321.*NEO|A21N/.test(t)) return "a21n";
-  if(/A321/.test(t)) return "a321";
-  if(/A320|A319|A318|A20N|A19N/.test(t)) return "a320";
-  if(/A33|A339|A338/.test(t)) return "a333";
+/* ================= 高清机型（v2） =================
+   外形、面板线、舱门、舷窗来自 FlightGear 社区的开源机型（GPL，出处见 models/README.md），整理成 models/hd/*.bin.gz + *.webp。
+   涂装是本站原创的：每家航司一套配色和图案，画在侧视画布上投到机身和尾翼；不含任何航司标志。 */
+const HD_V="hd3";
+const HDM={a320:1,a320v:1,a320vf:1,a20np:1,a321:1,a321v:1,a321f:1,a321vf:1,a21n:1,a21np:1,c919:1,b737:1,b738:1,b38m:1,b39m:1,b772:1,b77w:1,b788:1,b789:1,a332:1,a333:1,a359:1};
+/* 按注册号核对过的具体型号（JetPhotos / Airfleets / Planefinder / AirHistory），比行程里写的 “A321”“B737” 更准 */
+const REGV={B1390:"b38m",B1783:"b738",B206S:"b738",B5258:"b737",N17516:"b39m",HALDF:"a21np",B32KC:"a21n",B32KW:"a20np",B1696:"a320v",B6642:"a321vf",TCLBC:"a321v",TCJMP:"a321vf",B6363:"a321f",B1638:"a321",BLCH:"a320vf",ZKOXH:"a320v",ZKOXF:"a320v"};
+const REGA={B1638:"CA"};      /* 行程里记成深航，按注册号是国航的飞机 */
+const planeAl=(al,reg)=>REGA[(reg||"").toUpperCase().replace(/-/g,"")]||al;
+function modelId(type,al,reg){
+  const t=(type||"").toUpperCase().replace(/\s+/g,""), r=(reg||"").toUpperCase().replace(/-/g,"");
+  if(REGV[r]) return REGV[r];
+  if(/C919/.test(t)) return "c919";
+  if(/A321|A21N/.test(t)){ const neo=/NEO|A21N/.test(t)||(al==="CX"&&/^BHP/.test(r)); return neo?(al==="W6"?"a21np":"a21n"):/^(TK|CZ|3U)$/.test(al||"")?"a321v":"a321"; }
+  if(/A33/.test(t)) return /A330-?2|A332/.test(t)?"a332":"a333";
   if(/A35/.test(t)) return "a359";
-  if(/777-?300|77W|773/.test(t)) return "b77w";
-  if(/777|772|77L/.test(t)) return "b772";
-  if(/787-?(9|10)|789|78X/.test(t)) return "b789";
-  if(/787|788/.test(t)) return "b788";
-  if(/737|738|739|7M8|7M9|B38M|B39M/.test(t)) return "b738";
-  return null;
+  if(/777|77W|773|772|77L/.test(t)) return /777-?2|772|77L/.test(t)?"b772":"b77w";
+  if(/787|788|789|78X/.test(t)) return /787-?(9|10)|789|78X/.test(t)?"b789":"b788";
+  if(/737|738|739|7M8|7M9|B38M|B39M/.test(t)) return /MAX-?9|7M9|B39M|737-?9$/.test(t)?"b39m":/MAX|7M|8200|B3[89]M|737-?8$/.test(t)?"b38m":/737-?7/.test(t)?"b737":"b738";
+  if(/NEO|A20N/.test(t)) return "a20np";
+  return /^(NZ|UO|CX|KA|CZ|ZH)$/.test(al||"")?"a320v":"a320";      /* A320 系列；没填机型的也先用它 */
 }
-const ACM=new Map();      /* id → {g,hdr}（已经下载好的） */
-const ACM_P=new Map();    /* id → Promise */
+const LOWT=()=>W<=860||(navigator.deviceMemory||8)<4;
+const ACM=new Map(), ACM_P=new Map(), HDT=new Map();
+const HD4=/^(a320|b788|b789)$/;       /* 这几张有 4K 版：地球上用 2K，进机库才换 4K */
+function hdTex(n,hi){
+  const k=n+(HD4.test(n)&&(!hi||LOWT())?"_2k":""); if(HDT.has(k)) return HDT.get(k);
+  const p=new Promise((res,rej)=>new THREE.TextureLoader().load("models/hd/"+k+".webp",t=>{ t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=8; res(t); },undefined,rej));
+  p.catch(()=>HDT.delete(k)); HDT.set(k,p); return p;
+}
 function loadModel(id){
-  if(!id||!ACM_FILES[id]) return Promise.reject(new Error("no model"));
+  if(!id||!HDM[id]) return Promise.reject(new Error("no model"));
   if(ACM_P.has(id)) return ACM_P.get(id);
-  const p=fetch("models/"+id+".bin.gz").then(r=>{ if(!r.ok) throw new Error("HTTP "+r.status); return r.arrayBuffer(); })
-    .then(async ab=>{
-      const u=new Uint8Array(ab,0,2);
-      if(u[0]===0x1f&&u[1]===0x8b){
-        if(!window.DecompressionStream) throw new Error("no DecompressionStream");
-        ab=await new Response(new Blob([ab]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
-      }
-      const M=parseModel(ab); ACM.set(id,M); return M;
-    });
-  p.catch(e=>console.warn("[独行航迹] 机型模型 "+id+" 没能加载，用简化模型",e));
+  const p=fetch("models/hd/"+id+".bin.gz").then(r=>{ if(!r.ok) throw new Error("HTTP "+r.status); return r.arrayBuffer(); }).then(async ab=>{
+    const u=new Uint8Array(ab,0,2);
+    if(u[0]===0x1f&&u[1]===0x8b){ if(!window.DecompressionStream) throw new Error("no DecompressionStream"); ab=await new Response(new Blob([ab]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer(); }
+    const M=parseModel(ab), names=[...new Set(M.hdr.groups.map(g=>g[0]).filter(Boolean))], ts=await Promise.all(names.map(hdTex));
+    M.tex={}; names.forEach((n,i)=>M.tex[n]=ts[i]); ACM.set(id,M); return M;
+  });
+  p.catch(e=>{ console.warn("[独行航迹] 机型模型 "+id+" 没能加载，用简化模型",e); ACM_P.delete(id); });
   ACM_P.set(id,p); return p;
 }
 function parseModel(ab){
-  const dv=new DataView(ab);
-  if(String.fromCharCode(dv.getUint8(0),dv.getUint8(1),dv.getUint8(2),dv.getUint8(3))!=="SFM1") throw new Error("bad model");
-  const hl=dv.getUint32(4,true), hdr=JSON.parse(new TextDecoder().decode(new Uint8Array(ab,8,hl)).trim());
-  let o=8+hl; const nv=hdr.nv, ni=hdr.ni;
-  const qp=new Int16Array(ab,o,nv*3); o+=nv*6;
-  const pt=new Uint8Array(ab,o,nv); o+=nv; o+=(4-nv%4)%4;
-  const ql=new Int16Array(ab,o,nv*2); o+=nv*4;
-  const idx=hdr.i32?new Uint32Array(ab.slice(o,o+ni*4)):new Uint16Array(ab,o,ni);
-  const pos=new Float32Array(nv*3), lo=hdr.lo, hi=hdr.hi;
-  for(let k=0;k<3;k++){ const a=lo[k], s=(hi[k]-lo[k])/65534; for(let i=0;i<nv;i++) pos[i*3+k]=a+(qp[i*3+k]+32767)*s; }
-  const lv=new Float32Array(nv*2); for(let i=0;i<nv*2;i++) lv[i]=ql[i]/10000;
-  const part=new Float32Array(nv); for(let i=0;i<nv;i++) part[i]=pt[i];
-  const g=new THREE.BufferGeometry();
-  g.setAttribute("position",new THREE.BufferAttribute(pos,3));
-  g.setAttribute("part",new THREE.BufferAttribute(part,1));
-  g.setAttribute("lv",new THREE.BufferAttribute(lv,2));
-  g.setIndex(new THREE.BufferAttribute(idx,1));
-  g.computeVertexNormals(); g.computeBoundingSphere(); g.userData.shared=true;
-  return {g,hdr};
+  const dv=new DataView(ab); if(dv.getUint32(0,true)!==0x324d4653) throw new Error("bad model");
+  const hl=dv.getUint32(4,true), h=JSON.parse(new TextDecoder().decode(new Uint8Array(ab,8,hl)).trim()), nv=h.nv, ni=h.ni; let o=8+hl;
+  const take=(T,n)=>{ const a=new T(ab,o,n); o+=a.byteLength; o+=(4-o%4)%4; return a; };
+  const qp=take(Int16Array,nv*3), qn=take(Int8Array,nv*3), pt=take(Uint8Array,nv), qu=take(Uint16Array,nv*2), ql=take(Int16Array,nv*2), ao=take(Uint8Array,nv), ix=take(h.i32?Uint32Array:Uint16Array,ni);
+  const pos=new Float32Array(nv*3), uv=new Float32Array(nv*2), lv=new Float32Array(nv*2);
+  for(let k=0;k<3;k++){ const a=h.lo[k], s=(h.hi[k]-a)/65534; for(let i=0;i<nv;i++) pos[i*3+k]=a+(qp[i*3+k]+32767)*s; }
+  for(let k=0;k<2;k++){ const a=h.ulo[k], s=(h.uhi[k]-a)/65535; for(let i=0;i<nv;i++) uv[i*2+k]=a+qu[i*2+k]*s; }
+  for(let i=0;i<nv*2;i++) lv[i]=ql[i]/10000;
+  const g=new THREE.BufferGeometry(), A=(n,a,s,z)=>g.setAttribute(n,new THREE.BufferAttribute(a,s,z));
+  A("position",pos,3); A("normal",new Int8Array(qn),3,true); A("uv",uv,2); A("lv",lv,2); A("part",Float32Array.from(pt),1); A("ao",new Uint8Array(ao),1,true);
+  g.setIndex(new THREE.BufferAttribute(ix.slice(),1)); h.groups.forEach((q,i)=>g.addGroup(q[1],q[2],i)); g.computeBoundingSphere(); g.userData.shared=true;
+  return {g,hdr:h};
 }
-/* 涂装着色器：part 0 机身 1 机翼 2 平尾 3 垂尾 4 发动机短舱 5 金属 6 风扇 7 吊挂 8 小翼 9 驾驶舱玻璃 10 暗色（窗洞衬板） */
+/* ---------- 涂装：侧视画布，单位是米 ---------- */
+const LV2={CX:["facet"],CA:["ribbon"],MU:["stripe"],HU:["rays"],CZ:["wave"],ZH:["chev"],"3U":["aurora"],MF:["dots",{belly:.25}],UO:["dots",{belly:1}],NZ:["facet"],FR:["rays",{belly:1}],RR:["rays",{belly:1}],W6:["stripe",{belly:1}],BA:["facet",{belly:.8}],KQ:["chev"],QR:["dots",{body:"#eceae7"}],TK:["ribbon"],UA:["aurora",{belly:.5}]};
+const LV2S={CA:"#e3b04b",TK:"#f2f4f7",NZ:"#8d939c",KQ:"#1b1b1d"};
+const mixHex=(a,b,t)=>{ const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)), A=p(a), B=p(b); return "#"+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,"0")).join(""); };
+function rnd(seed){ let s=seed>>>0||1; return ()=>((s=Math.imul(s^s>>>15,s|1),s^=s+Math.imul(s^s>>>7,s|61),((s^s>>>14)>>>0)/4294967296)); }
+function sideArt(h,lv,code){
+  const low=LOWT(), CW=low?2048:4096, CH=CW/4, c=document.createElement("canvas"); c.width=CW; c.height=CH; const x=c.getContext("2d");
+  const L=h.L, x0=-L/2-1.5, x1=L/2+1.5, y0=h.lo[1]-.5, y1=h.hi[1]+.5, sx=CW/(x1-x0), sy=CH/(y1-y0), X=m=>(m-x0)*sx, Y=m=>(y1-m)*sy, box=[x0,y0,x1,y1];
+  const [pat,opt]=(LV2[code]||["ribbon"]), o=opt||{}, P=lv.p, S=LV2S[code]||lv.s, P2=mixHex(P,"#000000",.28), P3=mixHex(P,"#ffffff",.3), P4=mixHex(P,"#ffffff",.62), R=h.R, f=h.fin, tl=-L/2;
+  const W0=o.body||"#fbfbf9"; x.fillStyle=W0; x.fillRect(0,0,CW,CH);
+  const path=pts=>{ x.beginPath(); pts.forEach((p,i)=>p.length>2?x.bezierCurveTo(X(p[0]),Y(p[1]),X(p[2]),Y(p[3]),X(p[4]),Y(p[5])):i?x.lineTo(X(p[0]),Y(p[1])):x.moveTo(X(p[0]),Y(p[1]))); };
+  /* C919：四块大风挡连成一整条深色 */
+  if(h.id==="c919"&&h.cock&&h.cock.length){ x.fillStyle="#0b0e14"; path(h.cock); x.closePath(); x.fill(); x.strokeStyle="#0b0e14"; x.lineWidth=.1*sy; x.lineJoin="round"; x.stroke(); }
+  /* 机腹浅灰，过渡柔和 */
+  { const g=x.createLinearGradient(0,Y(-.35*R),0,Y(-1.0*R)); g.addColorStop(0,"rgba(196,203,212,0)"); g.addColorStop(1,"rgba(196,203,212,.95)"); x.fillStyle=g; x.fillRect(0,Y(-.35*R),CW,CH); }
+  /* 机腹色带：从机头下方一路抬到机尾 */
+  if(o.belly){ const k=o.belly; path([[L/2-h.nose*.35,y0],[L/2-h.nose*.35,-R*.78],[L*.3,-R*(.62-.1*k),L*.05,-R*.6,-L*.18,-R*(.5-.12*k)],[-L*.32,-R*(.3-.3*k),-L*.4,R*.25*k,tl-1,R*(.55+.3*k)],[tl-1,y0]]); x.closePath();
+    const g=x.createLinearGradient(X(L/2),0,X(tl),0); g.addColorStop(0,P2); g.addColorStop(.5,P); g.addColorStop(1,P); x.fillStyle=g; x.fill();
+    x.strokeStyle=S; x.lineWidth=.16*sy; path([[L/2-h.nose*.35,-R*.78+.14],[L*.3,-R*(.62-.1*k)+.16,L*.05,-R*.6+.16,-L*.18,-R*(.5-.12*k)+.16],[-L*.32,-R*(.3-.3*k)+.16,-L*.4,R*.25*k+.16,tl-1,R*(.55+.3*k)+.16]]); x.stroke(); }
+  /* 尾部涂装区：从机身后段斜着升到垂尾，前缘是一条曲线 */
+  const fx=(v,a)=>{ if(!f.v) return tl; for(let i=1;i<f.v.length;i++) if(f.v[i]>=v){ const q=(v-f.v[i-1])/(f.v[i]-f.v[i-1]||1); return a[i-1]+(a[i]-a[i-1])*q; } return a[a.length-1]; };
+  const le0=fx(0,f.le||[]), te1=fx(1,f.te||[]), top=f.y1||6, fy0=f.y0||R, fh=top-fy0;
+  const zone=(d,e)=>{ path([[le0+L*.05+d,fy0+fh*1.3],[le0+L*.05+d,fy0+.05],[le0+L*.03+d,R*.2,le0-L*.02+d*.8,-R*.6,le0-L*.1+d*.6-(e||0),y0]]); x.lineTo(X(tl-3),Y(y0)); x.lineTo(X(tl-3),Y(top+3)); x.closePath(); };
+  /* 垂尾坐标：u 从前缘到后缘，v 从根部到翼尖；v<0 顺着机身往下斜 */
+  const te0=fx(0,f.te||[]), fp=(u,v)=>{ const a=v>=0?fx(Math.min(1,v),f.le||[]):le0+v*fh*.75, b=v>=0?fx(Math.min(1,v),f.te||[]):te0+v*fh*.75; return [a+(b-a)*u,fy0+fh*v]; };
+  const seed=[...(code||"zz")].reduce((a,q)=>a*31+q.charCodeAt(0),7), rand=rnd(seed*2654435761);
+  const base=(a,b,cc)=>{ const g=x.createLinearGradient(X(le0+L*.05),Y(fy0-R),X(te1),Y(top)); g.addColorStop(0,a); g.addColorStop(.55,b); g.addColorStop(1,cc); return g; };
+  x.save();
+  if(pat==="facet"){           /* 折面：三角拼成的渐变 */
+    zone(0); x.save(); x.clip(); x.fillStyle=base(P3,P,P2); x.fillRect(0,0,CW,CH);
+    const st=Math.max(1.5,R*.72), nx=Math.ceil((le0+L*.1-tl)/st)+3, ny=Math.ceil((top-y0)/st)+2, pt=[];
+    for(let j=0;j<=ny;j++){ pt[j]=[]; for(let i=0;i<=nx;i++) pt[j][i]=[tl-st+i*st+(j%2)*st*.5+(rand()-.5)*st*.5,y0+j*st*.92+(rand()-.5)*st*.5]; }
+    for(let j=0;j<ny;j++) for(let i=0;i<nx;i++) for(const T of [[pt[j][i],pt[j][i+1],pt[j+1][i]],[pt[j][i+1],pt[j+1][i+1],pt[j+1][i]]]){
+      const q=rand(), cy=(T[0][1]+T[1][1]+T[2][1])/3, cx=(T[0][0]+T[1][0]+T[2][0])/3, fr=Math.max(0,Math.min(1,(cx-tl)/(le0+L*.05-tl)));
+      path(T); x.closePath(); x.fillStyle=q<.1?mixHex(S,P,.25):mixHex(P2,P4,Math.min(1,Math.max(0,q*.44+fr*.26-.02))); x.globalAlpha=.92; x.fill(); x.strokeStyle=x.fillStyle; x.lineWidth=1.2; x.stroke(); }
+    x.restore(); x.globalAlpha=.9; for(let k=0;k<26;k++){ const a=rand(), s=(.25+.7*(1-a))*R*.55, cx=le0+L*(.045+.12*a), cy=-R+rand()*R*1.9, r=rand()*6; path([0,2.1,4.2].map(q=>[cx+Math.cos(q+r)*s*.6,cy+Math.sin(q+r)*s*.6])); x.closePath(); x.fillStyle=rand()<.25?S:mixHex(P,P4,rand()*.8); x.globalAlpha=.85*(1-a); x.fill(); } x.globalAlpha=1;
+  }else if(pat==="dots"){      /* 半调网点：机尾实色，向前散成圆点 */
+    zone(-L*.035); x.fillStyle=base(P,P,P2); x.fill(); const st=R*.27;
+    for(let j=0;j*st*.866<top-y0+1;j++) for(let i=0;i<90;i++){ const cx=tl-1+i*st+(j%2)*st/2, cy=y0+j*st*.866, edge=le0+L*.015-(fy0-cy)*(cy<fy0?.55:0)*1.0, d=(cx-edge)/(L*.17); if(d>1||cy>fy0+fh*.98&&d>-.2) continue; const r=st*.62*Math.pow(1-Math.max(0,d),1.25); if(r<.02) continue; x.beginPath(); x.ellipse(X(cx),Y(cy),r*sx,r*sy,0,0,7); x.fillStyle=d>.12&&(i*7+j*13)%9===0?S:P; x.fill(); }
+    zone(-L*.04); x.save(); x.clip(); for(let j=0;j<60;j++) for(let i=0;i<60;i++){ const cx=tl-1+i*st*1.2+(j%2)*st*.6, cy=y0+j*st*1.04, d=Math.max(0,(cy-R*.4)/(top-R)); x.beginPath(); x.ellipse(X(cx),Y(cy),st*.36*d*sx,st*.36*d*sy,0,0,7); x.fillStyle=mixHex(P,"#ffffff",.16); x.fill(); } x.restore();
+  }else if(pat==="ribbon"){    /* 绸带：几条宽窄不同的曲面带从机腹甩上垂尾 */
+    zone(-L*.03,L*.03); x.fillStyle=base(P,P,P2); x.fill(); zone(-L*.03,L*.03); x.save(); x.clip();
+    [[-.08,.10,.30,mixHex(P,"#ffffff",.22),.0],[.16,.10,.34,P2,.5],[.34,.13,.30,S,1.0],[.56,.05,.30,mixHex(P,"#ffffff",.34),1.35],[.70,.22,.26,mixHex(P,"#000000",.42),1.7]].forEach(([c0,w,am,cc,ph])=>{
+      const A=[],B=[]; for(let i=0;i<=40;i++){ const v=1.12-i/40*2.5, sw=Math.sin(v*2.5+ph)*am*.42, wd=w*(1+.55*Math.sin(v*3.1+ph*1.7)); A.push(fp(c0+sw,v)); B.push(fp(c0+sw+Math.max(.012,wd),v)); }
+      path(A.concat(B.reverse())); x.closePath(); x.fillStyle=cc; x.fill(); path(A.slice().reverse().reverse()); x.strokeStyle="rgba(255,255,255,.22)"; x.lineWidth=.05*sy; x.stroke(); });
+    x.restore(); x.lineWidth=.34*sy; x.strokeStyle=S; path([[le0+L*.045,fy0+.4],[le0+L*.03,R*.1,le0-L*.0,-R*.6,le0-L*.05,y0]]); x.stroke();
+    x.lineWidth=.13*sy; x.strokeStyle=P; path([[le0+L*.066,fy0+.4],[le0+L*.05,R*.1,le0+L*.02,-R*.6,le0-L*.03,y0]]); x.stroke();
+  }else if(pat==="rays"){      /* 放射：从尾翼根部前下方打开的扇面 */
+    zone(0); x.save(); x.clip(); x.fillStyle=base(P,P,P2); x.fillRect(0,0,CW,CH); const ox=le0+L*.03, oy=-R*1.4, n=11;
+    for(let k=0;k<n;k++){ const a0=1.62+k*.142, a1=a0+.05+.006*k, r=L*.6; path([[ox,oy],[ox+Math.cos(a0)*r,oy+Math.sin(a0)*r],[ox+Math.cos(a1)*r,oy+Math.sin(a1)*r]]); x.closePath(); x.fillStyle=k%4===1?S:k%2?P2:mixHex(P,"#ffffff",.17); x.fill(); } x.restore();
+    x.lineWidth=.3*sy; x.strokeStyle=S; path([[le0+L*.058,fy0+.4],[le0+L*.04,R*.2,le0-L*.01,-R*.6,le0-L*.09,y0]]); x.stroke();
+  }else if(pat==="wave"){      /* 层叠的浪：越往上颜色越浅，浪头描一道细边 */
+    zone(-L*.02); x.save(); x.clip(); x.fillStyle=mixHex(P,"#ffffff",.5); x.fillRect(0,0,CW,CH); const n=8, wl=R*1.75;
+    for(let k=n;k>=0;k--){ const yb=fy0-R*1.7+(k/n)*(fh*.92+R*1.7), am=R*(.17+.02*k), ph=k*2.1; const W1=[]; for(let i=0;i<=120;i++){ const m=tl-3+i/120*(le0+L*.2-tl+3), q=m/wl*3.14+ph; W1.push([m,yb+(Math.sin(q)+.32*Math.sin(2*q+.9))*am+(m-tl)*-.08]); }
+      path(W1); x.lineTo(X(le0+L*.2),Y(y0)); x.lineTo(X(tl-3),Y(y0)); x.closePath(); x.fillStyle=k===3?S:mixHex(P2,mixHex(P,"#ffffff",.42),k/n); x.fill(); path(W1); x.strokeStyle=k===3||k===4?"rgba(255,255,255,.85)":"rgba(255,255,255,.28)"; x.lineWidth=.06*sy; x.stroke(); } x.restore();
+    x.lineWidth=.22*sy; x.strokeStyle=S; path([[le0+L*.035,fy0+.4],[le0+L*.018,R*.2,le0-L*.03,-R*.6,le0-L*.1,y0]]); x.stroke();
+  }else if(pat==="chev"){      /* 人字折线，越往前越窄 */
+    const n=6; for(let k=0;k<n;k++){ const d=L*(.085-.052*k)-(k>1?0:0), w=L*(.008+.0085*k); path([[le0+d+L*.03,fy0+fh*1.4],[le0+d-L*.0,R*.1],[le0+d-L*.075,y0],[le0+d-L*.075-w*(k===n-1?20:1),y0],[le0+d-w*(k===n-1?20:1),R*.1],[le0+d+L*.03-w*(k===n-1?20:1),fy0+fh*1.4]]); x.closePath(); x.fillStyle=[S,P,mixHex(P,"#ffffff",.25),S,P,P][k]; x.fill(); }
+    zone(-L*.17); x.save(); x.clip(); x.fillStyle=base(P,P,P2); x.fillRect(0,0,CW,CH); for(let k=0;k<4;k++){ const d=-L*(.2+k*.04); path([[le0+d+L*.03,fy0+fh*1.4],[le0+d,R*.1],[le0+d-L*.075,y0],[le0+d-L*.075-L*.011,y0],[le0+d-L*.011,R*.1],[le0+d+L*.019,fy0+fh*1.4]]); x.closePath(); x.fillStyle=k%2?S:P2; x.fill(); } x.restore();
+  }else if(pat==="aurora"){    /* 极光：两种颜色竖向渐变加柔光带 */
+    { const c1=mixHex(S,P,.2), g2=x.createLinearGradient(X(le0-L*.02),0,X(le0+L*.17),0); g2.addColorStop(0,c1); g2.addColorStop(.35,c1+"cc"); g2.addColorStop(1,mixHex(S,"#ffffff",.2)+"00"); x.save(); x.beginPath(); x.rect(X(le0-L*.1),Y(fy0+.35),L*.3*sx,CH); x.clip(); x.fillStyle=g2; x.fillRect(X(le0-L*.1),Y(fy0+.35),L*.3*sx,CH); x.restore(); }
+    zone(0); x.save(); x.clip(); const g=x.createLinearGradient(0,Y(-R),0,Y(top)); g.addColorStop(0,S); g.addColorStop(.42,mixHex(S,P,.55)); g.addColorStop(.75,P); g.addColorStop(1,P2); x.fillStyle=g; x.fillRect(0,0,CW,CH);
+    for(let k=0;k<6;k++){ const d=k*L*.036, a=x.createLinearGradient(0,Y(-R),0,Y(top)); a.addColorStop(0,"rgba(255,255,255,0)"); a.addColorStop(.5,"rgba(255,255,255,"+(.26-.03*k)+")"); a.addColorStop(1,"rgba(255,255,255,0)"); x.fillStyle=a; path([[le0+L*.05-d,y0],[le0+L*.03-d,R,le0-L*.04-d,fy0+fh*.4,le0-L*.06-d,top+1],[le0-L*.073-d,top+1],[le0-L*.05-d,fy0+fh*.4,le0+L*.005-d,R,le0+L*.035-d,y0]]); x.closePath(); x.fill(); } x.restore();
+  }else{                       /* 斜纹，越往前越细 */
+    zone(-L*.06); x.fillStyle=base(P,P,P2); x.fill();
+    for(let k=0;k<5;k++){ const d=L*(.012+k*.028), w=L*(.02-.0036*k); path([[le0+d-L*.03+L*.05,fy0+fh*1.4],[le0+d-L*.1,y0],[le0+d-L*.1+w,y0],[le0+d+L*.02+w,fy0+fh*1.4]]); x.closePath(); x.fillStyle=k===1?S:mixHex(P,"#ffffff",k*.12); x.fill(); }
+    zone(-L*.07); x.save(); x.clip(); for(let k=0;k<3;k++){ const d=-L*(.09+k*.05); path([[le0+d+L*.02,fy0+fh*1.4],[le0+d-L*.1,y0],[le0+d-L*.1+L*.018,y0],[le0+d+L*.02+L*.018,fy0+fh*1.4]]); x.closePath(); x.fillStyle=k===0?S:P2; x.fill(); } x.restore();
+  }
+  x.restore();
+  const t=new THREE.CanvasTexture(c); t.anisotropy=8; t.userData={box}; return t;
+}
+/* ---------- 材质：标准 PBR + 自己的上色函数 ----------
+   part：0 机身 1 机翼 2 平尾 3 垂尾 4 短舱 5 金属 6 风扇 7 吊挂 8 小翼 9 玻璃 10 暗色 11 抛光前缘 / 进气道唇口 */
 const LIV_GLSL=`
-varying float vPart; varying vec2 vLv; varying vec3 vMP;
-uniform vec3 uP,uS,uRegCol,uCodeCol; uniform float uSt,uEng;
-uniform vec4 uGeo,uWin,uWin2,uDoorA,uDoorB,uRegBox,uCodeBox; uniform vec2 uDoorS;
-uniform vec2 uCk0,uCk1,uCk2,uCk3,uCk4,uCk5,uCkPost;
-uniform sampler2D uReg,uCode;
-const vec3 WHT=vec3(.955,.955,.948);
-float aaS(float e,float x){ float w=max(fwidth(x),1e-5)*.8; return smoothstep(e-w,e+w,x); }
-float bnd(float a,float b,float x){ return aaS(a,x)*(1.-aaS(b,x)); }
-float sdBox(vec2 p,vec2 h,float r){ vec2 q=abs(p)-h+r; return length(max(q,0.))+min(max(q.x,q.y),0.)-r; }
-float fill(float sd){ float w=max(fwidth(sd),1e-5)*.8; return 1.-smoothstep(-w,w,sd); }
-void pe(vec2 vi,vec2 vj,vec2 p,inout float d,inout float s){
-  vec2 e=vj-vi, w=p-vi, b=w-e*clamp(dot(w,e)/dot(e,e),0.,1.); d=min(d,dot(b,b));
-  bvec3 c=bvec3(p.y>=vi.y,p.y<vj.y,e.x*w.y>e.y*w.x); if(all(c)||all(not(c))) s*=-1.;
-}
-float sdCk(vec2 p){ float d=dot(p-uCk0,p-uCk0), s=1.;
-  pe(uCk0,uCk5,p,d,s); pe(uCk1,uCk0,p,d,s); pe(uCk2,uCk1,p,d,s); pe(uCk3,uCk2,p,d,s); pe(uCk4,uCk3,p,d,s); pe(uCk5,uCk4,p,d,s);
-  return s*sqrt(d); }
+varying float vPart,vAo; varying vec2 vLv,vTx; varying vec3 vMP;
+uniform sampler2D uDet,uArt,uReg,uCode; uniform float uHas,uEng,uLines; uniform vec3 uP,uS,uRegCol,uCodeCol; uniform vec4 uBox,uRegBox,uCodeBox;
+vec3 toLin(vec3 c){ return pow(max(c,0.),vec3(2.2)); }
 float lum(vec3 c){ return dot(c,vec3(.299,.587,.114)); }
-float doorD(float x){ float m=1e3;
-  if(uDoorA.x>0.) m=min(m,abs(x-uDoorA.x)); if(uDoorA.y>0.) m=min(m,abs(x-uDoorA.y)); if(uDoorA.z>0.) m=min(m,abs(x-uDoorA.z)); if(uDoorA.w>0.) m=min(m,abs(x-uDoorA.w));
-  if(uDoorB.x>0.) m=min(m,abs(x-uDoorB.x)); if(uDoorB.y>0.) m=min(m,abs(x-uDoorB.y)); if(uDoorB.z>0.) m=min(m,abs(x-uDoorB.z)); if(uDoorB.w>0.) m=min(m,abs(x-uDoorB.w));
-  return m; }
-float doorRing(float dc,float d,float y){ if(dc<=0.) return 0.; float sd=abs(sdBox(vec2(d-dc,y),uDoorS*.5,.14))-.016; return fill(sd); }
-vec3 bodyCol(float d,float fs,float ry,float side,out float paintMask){
-  float L=uGeo.x, nose=uGeo.y, t0=uGeo.z, xr=d/L; vec3 c=WHT; paintMask=0.;
-  c=mix(c,vec3(.865,.88,.9),1.-aaS(-.6,fs));
-  int st=int(uSt+.5);
-  if(st==4){
-    float e=-.87+.55*smoothstep(0.,.28,xr)+.15*smoothstep(.25,1.,xr);
-    float m=(1.-aaS(e,fs))*aaS(nose*.55,d); c=mix(c,uP,m); paintMask=max(paintMask,m);
-    float sx=smoothstep(.55,1.,xr), e2=-.40+.74*sx*sx, e3=e2+.06+.1*sx;
-    float m2=bnd(e2,e3,fs)*aaS(.55*L,d); c=mix(c,uS,m2);
-  }else if(st==5){
-    float e=-1.08+2.16*smoothstep(.6,.9,xr);
-    float m=(1.-aaS(e,fs))*aaS(.6*L,d); c=mix(c,uP,m); paintMask=max(paintMask,m);
-    c=mix(c,uS,bnd(e,e+.075,fs)*aaS(.58*L,d));
-  }else if(st==2){
-    float m=smoothstep(.78,.86,xr)*smoothstep(.18,.92,fs); c=mix(c,uP,m); paintMask=max(paintMask,m);
-  }else{
-    float t=clamp((xr-.72)/.28,0.,1.), e=1.01-.4*pow(t,1.5);
-    float m=aaS(e,fs)*aaS(.72*L,d); c=mix(c,uP,m); paintMask=max(paintMask,m);
-    if(st!=1) c=mix(c,uS,bnd(-.132,-.104,fs)*aaS(nose,d)*(1.-aaS(t0+2.5,d)));
-  }
-  /* 驾驶舱窗（模型没有玻璃时才画） */
-  if(uWin2.w>.5&&d<nose*1.05){ float f=d/nose, m=fill(sdCk(vec2(f,fs)));
-    if(uCkPost.x>0.) m*=1.-bnd(uCkPost.x-.007,uCkPost.x+.007,f); if(uCkPost.y>0.) m*=1.-bnd(uCkPost.y-.007,uCkPost.y+.007,f);
-    c=mix(c,vec3(.05,.065,.1),m); }
-  /* 客舱窗（机身没开窗洞时才画） */
-  if(uWin2.z>.5&&d>uWin2.x&&d<uWin2.y){
-    float k=floor((d-uWin2.x)/uWin.x), cx=uWin2.x+(k+.5)*uWin.x;
-    if(doorD(cx)>uDoorS.x*.95){ float sd=sdBox(vec2(d-cx,(fs-uWin.w)*ry),vec2(uWin.y,uWin.z)*.5,min(uWin.y,uWin.z)*.46); c=mix(c,vec3(.12,.15,.24),fill(sd)); }
-  }
-  /* 舱门轮廓 */
-  float yd=(fs-uWin.w)*ry+uDoorS.y*.12, dm=0.;
-  dm=max(dm,doorRing(uDoorA.x,d,yd)); dm=max(dm,doorRing(uDoorA.y,d,yd)); dm=max(dm,doorRing(uDoorA.z,d,yd)); dm=max(dm,doorRing(uDoorA.w,d,yd));
-  dm=max(dm,doorRing(uDoorB.x,d,yd)); dm=max(dm,doorRing(uDoorB.y,d,yd)); dm=max(dm,doorRing(uDoorB.z,d,yd)); dm=max(dm,doorRing(uDoorB.w,d,yd));
-  c=mix(c,c*.62,dm*.75);
-  /* 注册号：右侧从机尾往机头读，左侧反过来，贴上去都是正的 */
-  if(uRegBox.y>0.){
-    float dx=(d-uRegBox.x)/uRegBox.y, dy=(fs-uRegBox.z)*ry/uRegBox.w;
-    if(abs(dx)<1.&&abs(dy)<1.){
-      vec4 tx=texture2D(uReg,vec2(side>0.?(1.-dx)*.5:(1.+dx)*.5,(1.+dy)*.5));
-      vec3 tc=lum(c)<.42?vec3(.97):uRegCol; c=mix(c,tc,tx.a);
-    }
-  }
-  return c;
-}
-vec3 finCol(float u,float v,float side){
-  int st=int(uSt+.5); vec3 c=uP;
-  if(st==1){ c=WHT; float tp=mix(.92,.77,u), bt=mix(.51,.41,u); c=mix(c,uP,bnd(bt,tp,v)); c=mix(c,uS,bnd(bt-.035,bt-.008,v)); }
-  else if(st==3){ float t=(v-.5)-.45*(u-.5); c=mix(c,WHT,bnd(-.02,.1,t)); c=mix(c,uS,bnd(-.12,-.035,t)); }
-  else if(st==2){ c=mix(uS,uP,smoothstep(.02,.32,v)); c=mix(c,vec3(1.),.14*bnd(-.03,.03,(v-.2)-u*.85)); }
-  else { float tp=mix(.08,.26,u), bt=mix(.023,.195,u); c=mix(c,uS,bnd(bt,tp,v)); if(st==5) c=mix(c,vec3(1.),.08*aaS(.73,v)); }
-  c*=1.-.2*bnd(.685,.7,u);
-  if(uCodeBox.y>0.){
-    float du=(vMP.x-uCodeBox.x)/uCodeBox.y, dv=(vMP.y-uCodeBox.z)/uCodeBox.w;
-    if(abs(du)<1.&&abs(dv)<1.){ vec4 tx=texture2D(uCode,vec2(side>0.?(1.+du)*.5:(1.-du)*.5,(1.+dv)*.5)); c=mix(c,uCodeCol,tx.a*.92); }
-  }
-  return c;
-}
+float ln(float x,float w){ float a=max(fwidth(x),1e-5); return 1.-smoothstep(w,w+a*1.4,abs(x)); }
+vec4 deco(sampler2D t,vec4 b,float side){ if(b.y<=0.) return vec4(0.); vec2 d=vec2((vMP.x-b.x)/b.y,(vMP.y-b.z)/b.w); if(abs(d.x)>1.||abs(d.y)>1.) return vec4(0.); return texture2D(t,vec2(side>0.?(1.+d.x)*.5:(1.-d.x)*.5,(1.+d.y)*.5)); }
 vec3 livery(out vec2 rm){
-  float p=floor(vPart+.5), side=vMP.z>=0.?1.:-1.; vec3 c; rm=vec2(.5,.15); float pm;
-  if((p<.5||(p>8.5&&p<9.5))&&!gl_FrontFacing){ rm=vec2(.85,0.); return vec3(.03,.035,.05); }   /* 从窗洞看进机舱：暗的 */
-  if(p<.5){ c=bodyCol(uGeo.x*.5-vMP.x,vLv.x,max(vLv.y,.05),side,pm); rm=vec2(.3,.08); }
-  else if(p<2.5){ c=vec3(.73,.76,.8); rm=vec2(.5,.28); }
-  else if(p<3.5){ c=finCol(clamp(vLv.x,0.,1.),vLv.y,side); rm=vec2(.3,.08); }
-  else if(p<4.5){ c=uEng>.5?uP:WHT; if(vLv.x<.035){ c=vec3(.82,.84,.87); rm=vec2(.22,.9); } else rm=vec2(.3,.1); }
-  else if(p<5.5){ c=vec3(.66,.68,.72); rm=vec2(.32,.85); }
-  else if(p<6.5){ c=vec3(.17,.18,.21); rm=vec2(.45,.6); }
-  else if(p<7.5){ c=vec3(.84,.86,.89); rm=vec2(.4,.15); }
-  else if(p<8.5){ c=uP; rm=vec2(.3,.08); }
-  else if(p<9.5){ c=vec3(.025,.035,.06); rm=vec2(.26,.22); }
-  else { c=vec3(.06,.07,.1); rm=vec2(.7,.1); }
+  float p=floor(vPart+.5), side=vMP.z>=0.?1.:-1.; rm=vec2(.5,.1);
+  vec3 det=uHas>.5?texture2D(uDet,vTx).rgb:vec3(1.); vec3 dl=toLin(det);
+  vec3 art=toLin(texture2D(uArt,vec2((vMP.x-uBox.x)/(uBox.z-uBox.x),(vMP.y-uBox.y)/(uBox.w-uBox.y))).rgb), c;
+  if(p<.5){ c=art; rm=vec2(.27,.0);
+    if(uLines>.5){ float r=max(vLv.y,.3); c*=1.-.10*ln(fract(vMP.x/2.4)*2.4-1.2,.006); c*=1.-.08*(ln((vLv.x-.55)*r,.006)+ln((vLv.x+.42)*r,.006)); }
+    vec4 t=deco(uReg,uRegBox,side); c=mix(c,lum(c)<.2?vec3(.93):uRegCol,t.a*step(abs(vLv.x),1.));
+    t=deco(uCode,uCodeBox,side); c=mix(c,uCodeCol,t.a*step(abs(vLv.x),1.));
+    c*=pow(dl,vec3(1.7)); if(lum(det)<.72) rm=vec2(.1,.0); }
+  else if(p<2.5){ c=vec3(.47,.495,.53)*mix(vec3(1.),dl,.9); rm=vec2(.42,.12); }
+  else if(p<3.5){ c=art*mix(vec3(1.),dl,.8); rm=vec2(.27,0.); }
+  else if(p<4.5){ c=(uEng>.5?uP:vec3(.9,.905,.91))*dl; rm=vec2(.26,.02); }
+  else if(p<5.5){ c=uHas>.5?dl*.8:vec3(.42,.42,.43); rm=vec2(.34,.82); }
+  else if(p<6.5){ c=vec3(.05); rm=vec2(.5,.4); }
+  else if(p<7.5){ c=vec3(.72,.735,.75)*mix(vec3(1.),dl,.7); rm=vec2(.4,.08); }
+  else if(p<8.5){ c=mix(mix(uP,vec3(.85),.0),uS,smoothstep(.72,.78,vLv.x)*(1.-smoothstep(.84,.9,vLv.x))); rm=vec2(.27,0.); }
+  else if(p<9.5){ c=vec3(.006,.009,.016); rm=vec2(.07,.0); }
+  else if(p<10.5){ c=vec3(.02,.022,.028); rm=vec2(.6,.1); }
+  else { c=vec3(.62,.64,.67)*(uHas>.5?mix(vec3(1.),dl,.35):vec3(1.)); rm=vec2(.2,.88); }
   return c;
-}
-`;
-const LIV_ST={fin:0,accent:1,gradient:2,band:3,belly:4,sweep:5};
-/* 驾驶舱窗轮廓：横坐标 = 距机头 / 机头段长度，纵坐标 = 截面上的相对高度（1 = 机背，0 = 最宽处）；post = 窗框位置 */
-const CKPOLY={"787":{p:[[.40,.9],[.47,.95],[.74,.72],[.76,.4],[.48,.33],[.41,.58]],post:[.555,0]},
-  "737":{p:[[.33,.978],[.43,.985],[.72,.643],[.74,.276],[.44,.225],[.34,.53]],post:[.45,.6]},
-  def:{p:[[.34,.978],[.43,.985],[.75,.695],[.77,.309],[.45,.242],[.35,.5]],post:[.46,.62]}};
-function textTex(txt,font,italic){
-  const c=document.createElement("canvas"), x=c.getContext("2d"), fs=96;
-  x.font=(italic?"italic ":"")+"800 "+fs+"px Arial,Helvetica,sans-serif";
-  const w=Math.ceil(x.measureText(txt).width)+24;
-  c.width=Math.min(1024,Math.max(64,w)); c.height=128;
-  x.font=(italic?"italic ":"")+"800 "+fs+"px Arial,Helvetica,sans-serif"; x.fillStyle="#fff"; x.textAlign="center"; x.textBaseline="middle";
-  x.fillText(txt,c.width/2,c.height/2+4);
+}`;
+function textTex(txt,font){
+  const c=document.createElement("canvas"), x=c.getContext("2d"), f=font||"700 104px Arial,Helvetica,sans-serif"; x.font=f; const w=Math.ceil(x.measureText(txt).width)+20; c.width=Math.min(1024,Math.max(64,w)); c.height=128; x.font=f; x.fillStyle="#fff"; x.textAlign="center"; x.textBaseline="middle"; x.fillText(txt,c.width/2,c.height/2+6);
   const t=new THREE.CanvasTexture(c); t.anisotropy=8; t.userData={aspect:c.width/c.height}; return t;
 }
-/* 尾翼代码的位置：先按米算字的大小，再换成垂尾的弦向 / 展向坐标 */
-function codeBox(h,t,st){
-  const f=h.fin; if(!t||!f||!f.v||!f.v.length) return new THREE.Vector4(0,0,0,1);
-  const span=Math.max(.5,f.y1-f.y0), vc=st==="band"?.8:st==="accent"?.66:.58, ip=(xs,ys,x)=>{ for(let i=1;i<xs.length;i++) if(xs[i]>=x){ const q=(x-xs[i-1])/(xs[i]-xs[i-1]||1); return ys[i-1]+(ys[i]-ys[i-1])*q; } return ys[ys.length-1]; };
-  const le=ip(f.v,f.le,vc), te=ip(f.v,f.te,vc), chord=Math.max(.5,le-te);
-  let bh=span*(st==="band"?.26:.36), bw=bh*t.userData.aspect; if(bw>chord*.82){ bh*=chord*.82/bw; bw=chord*.82; }
-  return new THREE.Vector4(te+chord*.5,bw/2,f.y0+span*vc,bh/2);   /* 单位：米（模型坐标） */
+const linC=h=>new THREE.Color(h).convertSRGBToLinear();
+function liveryMats(M,lv,reg,code){
+  const h=M.hdr, L=h.L, R=h.R, art=sideArt(h,lv,code), regT=reg?textTex(reg.toUpperCase()):null, codeT=code?textTex(code.toUpperCase(),"italic 800 108px Arial,Helvetica,sans-serif"):null;
+  const rh=h.narrow?.95:1.25, rw=regT?rh*.5*regT.userData.aspect:0, ch=h.narrow?1.35:1.9, cw=codeT?ch*.5*codeT.userData.aspect:0;
+  const one=art, S2=LV2S[code]||lv.s, sh={uArt:{value:art},uReg:{value:regT||one},uCode:{value:codeT||one},uEng:{value:lv.eng?1:0},uLines:{value:/^(b738|b38m|a359|b772|b77w)$/.test(h.id)?1:0},uP:{value:linC(lv.p)},uS:{value:linC(S2)},uRegCol:{value:linC("#232a3a")},uCodeCol:{value:linC(lv.p)},
+    uBox:{value:new THREE.Vector4(...art.userData.box)},uRegBox:{value:new THREE.Vector4(-L*(/^(facet|dots)$/.test((LV2[code]||[])[0])?.205:.255),rw,R*.56,rh*.5)},uCodeBox:{value:new THREE.Vector4(L/2-h.nose-(h.narrow?3.1:4.6),cw,R*.63,ch*.5)}};
+  const mats=h.groups.map(([tn])=>{
+    const U=Object.assign({uDet:{value:tn&&M.tex[tn]||one},uHas:{value:tn&&M.tex[tn]?1:0}},sh);
+    const m=new THREE.MeshStandardMaterial({color:0xffffff,metalness:.1,roughness:.35,envMapIntensity:.62,side:THREE.DoubleSide,shadowSide:THREE.DoubleSide}); m.extensions={derivatives:true};
+    m.onBeforeCompile=q=>{ Object.assign(q.uniforms,U);
+      q.vertexShader=q.vertexShader.replace("#include <common>","#include <common>\nattribute float part,ao; attribute vec2 lv; varying float vPart,vAo; varying vec2 vLv,vTx; varying vec3 vMP;").replace("#include <begin_vertex>","#include <begin_vertex>\nvPart=part; vAo=ao; vLv=lv; vTx=uv; vMP=position;");
+      q.fragmentShader=q.fragmentShader.replace("#include <common>","#include <common>\n"+LIV_GLSL).replace("vec4 diffuseColor = vec4( diffuse, opacity );","vec2 lvRM; vec4 diffuseColor = vec4( livery(lvRM), opacity );")
+        .replace("#include <roughnessmap_fragment>","#include <roughnessmap_fragment>\nroughnessFactor = lvRM.x;").replace("#include <metalnessmap_fragment>","#include <metalnessmap_fragment>\nmetalnessFactor = lvRM.y;")
+        .replace("#include <aomap_fragment>","#include <aomap_fragment>\n{ float aoF=mix(.18,1.,vAo); reflectedLight.indirectDiffuse*=aoF; reflectedLight.indirectSpecular*=aoF*mix(.5,1.,vAo); reflectedLight.directDiffuse*=mix(.6,1.,vAo); }"); };
+    m.customProgramCacheKey=()=>"sfl-livery-3"; m.userData.U=U; m.userData.dn=tn; return m; });
+  mats[0]&&(mats[0].userData.texs=[art,regT,codeT].filter(Boolean)); return mats;
 }
-function liveryMat(M,lv,reg,code){
-  const h=M.hdr, L=h.L;
-  const regT=reg?textTex(reg.toUpperCase()):null, codeT=code?textTex(code.toUpperCase(),0,true):null;
-  const rh=h.wide?1.3:.95, rw=regT?rh*.5*regT.userData.aspect:0;
-  const regD=h.tail0+(L-h.tail0)*.22;
-  const CK=CKPOLY[h.ck]||CKPOLY.def, ck=CK.p.map(([f,y])=>new THREE.Vector2(f,y));
-  const dd=(h.doors||[]).concat([0,0,0,0,0,0,0,0]);
-  const pC=new THREE.Color(lv.p), sC=new THREE.Color(lv.s);
-  const lumP=.299*pC.r+.587*pC.g+.114*pC.b, lumS=.299*sC.r+.587*sC.g+.114*sC.b;
-  const codeCol=lumP<.45?(lumS>.6?sC.clone():new THREE.Color(.97,.97,.97)):(lumS<.35?sC.clone():new THREE.Color(.1,.12,.18));
-  const U={uP:{value:pC},uS:{value:sC},uSt:{value:LIV_ST[lv.st]||0},uEng:{value:lv.eng?1:0},
-    uGeo:{value:new THREE.Vector4(L,h.nose,h.tail0,h.R)},
-    uWin:{value:new THREE.Vector4(h.pitch,h.ww,h.wh,h.winFs)},
-    uWin2:{value:new THREE.Vector4(h.nose+1.4,h.tail0+1.2,h.holes?0:1,h.glassNose?0:1)},
-    uDoorA:{value:new THREE.Vector4(dd[0],dd[1],dd[2],dd[3])},uDoorB:{value:new THREE.Vector4(dd[4],dd[5],dd[6],dd[7])},
-    uDoorS:{value:new THREE.Vector2(h.dw,h.dh)},
-    uCk0:{value:ck[0]},uCk1:{value:ck[1]},uCk2:{value:ck[2]},uCk3:{value:ck[3]},uCk4:{value:ck[4]},uCk5:{value:ck[5]},uCkPost:{value:new THREE.Vector2(CK.post[0],CK.post[1])},
-    uReg:{value:regT||codeT||fanTex()},uRegBox:{value:new THREE.Vector4(regD,rw,.55,rh*.5)},uRegCol:{value:new THREE.Color(.16,.19,.26)},
-    uCode:{value:codeT||regT||fanTex()},uCodeBox:{value:codeBox(h,codeT,lv.st)},uCodeCol:{value:codeCol}};
-  if(!regT) U.uRegBox.value.y=0;
-  const m=new THREE.MeshStandardMaterial({color:0xffffff,metalness:.1,roughness:.35,envMapIntensity:.95,side:THREE.DoubleSide});
-  m.extensions={derivatives:true};
-  m.onBeforeCompile=sh=>{
-    Object.assign(sh.uniforms,U);
-    sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nattribute float part; attribute vec2 lv; varying float vPart; varying vec2 vLv; varying vec3 vMP;")
-      .replace("#include <begin_vertex>","#include <begin_vertex>\nvPart=part; vLv=lv; vMP=position;");
-    sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\n"+LIV_GLSL)
-      .replace("vec4 diffuseColor = vec4( diffuse, opacity );","vec2 lvRM; vec4 diffuseColor = vec4( livery(lvRM), opacity );")
-      .replace("#include <roughnessmap_fragment>","#include <roughnessmap_fragment>\nroughnessFactor = lvRM.x;")
-      .replace("#include <metalnessmap_fragment>","#include <metalnessmap_fragment>\nmetalnessFactor = lvRM.y;");
-  };
-  m.customProgramCacheKey=()=>"sfl-livery-1";
-  m.userData.texs=[regT,codeT].filter(Boolean);
-  return m;
+/* 风扇：真的叶片，会转；整流锥上有螺旋线 */
+function spiralTex(){ if(spiralTex.t) return spiralTex.t; const c=document.createElement("canvas"); c.width=c.height=128; const x=c.getContext("2d"); x.fillStyle="#17191e"; x.fillRect(0,0,128,128); x.strokeStyle="#f3f4f6"; x.lineWidth=7; x.lineCap="round"; x.beginPath(); for(let a=0;a<7.2;a+=.08){ const v=20+a*13, u=a/6.283*128; const px=(u%128); if(a===0||px<3) x.moveTo(px,v); else x.lineTo(px,v); } x.stroke(); spiralTex.t=new THREE.CanvasTexture(c); spiralTex.t.wrapS=THREE.RepeatWrapping; return spiralTex.t; }
+function fanMesh(r,n){
+  const g=new THREE.Group(), pos=[], idx=[], K=9; for(let b=0;b<n;b++){ const a0=b/n*Math.PI*2, base=pos.length/3; for(let i=0;i<=K;i++){ const q=i/K, rr=r*(.26+.735*q), tw=.35+.85*q, ch=r*(.30+.10*Math.sin(q*3))*(n>28?.62:1), sw=.10*Math.sin(q*Math.PI)-.12*q*q; for(const s of[-.5,.5]){ const ax=-s*ch*Math.cos(tw), t=s*ch*Math.sin(tw)/rr, a=a0+t+sw; pos.push(ax-.12*r,Math.cos(a)*rr,Math.sin(a)*rr); } } for(let i=0;i<K;i++){ const o=base+i*2; idx.push(o,o+1,o+2,o+1,o+3,o+2); } }
+  const bg=new THREE.BufferGeometry(); bg.setAttribute("position",new THREE.Float32BufferAttribute(pos,3)); bg.setIndex(idx); bg.computeVertexNormals();
+  g.add(new THREE.Mesh(bg,new THREE.MeshStandardMaterial({color:linC("#5d646f"),metalness:.75,roughness:.32,side:THREE.DoubleSide})));
+  const sp=[]; for(let i=0;i<=14;i++){ const q=i/14; sp.push(new THREE.Vector2(Math.max(.0005,r*.27*Math.pow(Math.sin(q*Math.PI/2),.8)),-r*.52*q)); }
+  const lg=new THREE.LatheGeometry(sp,40); lg.rotateZ(-Math.PI/2); lg.translate(r*.36,0,0); g.add(new THREE.Mesh(lg,new THREE.MeshStandardMaterial({map:spiralTex(),roughness:.35,metalness:.2,side:THREE.DoubleSide})));
+  const back=new THREE.Mesh(new THREE.CircleGeometry(r*1.0,48),new THREE.MeshStandardMaterial({color:linC("#0c0e12"),roughness:.9,metalness:.1})); back.rotation.y=Math.PI/2; back.position.x=-r*.42; g.add(back);
+  return g;
 }
-function glowSprite(color,size){
-  const m=new THREE.SpriteMaterial({map:glowTex(),color,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true});
-  const sp=new THREE.Sprite(m); sp.scale.setScalar(size*U3); return sp;
-}
+function glowSprite(color,size){ const m=new THREE.SpriteMaterial({map:glowTex(),color,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}); const sp=new THREE.Sprite(m); sp.scale.setScalar(size*U3); return sp; }
 function buildPlaneReal(M,F,col,type,code,reg){
-  const h=M.hdr, lv=livOf(code,col), grp=new THREE.Group();
-  const mat=liveryMat(M,lv,reg,code), mesh=new THREE.Mesh(M.g,mat); mesh.scale.setScalar(U3); grp.add(mesh);
+  code=planeAl(code,reg);
+  const h=M.hdr, lv=livOf(code,col), grp=new THREE.Group(), body=new THREE.Group(); body.scale.setScalar(U3); grp.add(body);
+  const mesh=new THREE.Mesh(M.g,liveryMats(M,lv,reg,code)); mesh.castShadow=mesh.receiveShadow=true; body.add(mesh);
+  const fans=h.fans.map(f=>{ const m=fanMesh(f[3],h.blades); m.position.set(f[0],f[1],f[2]); body.add(m); return m; });
   const Lp=h.lights, at=(sp,p)=>{ sp.position.set(p[0]*U3,p[1]*U3,p[2]*U3); grp.add(sp); return sp; };
-  at(glowSprite(0xff3030,1.3),Lp.navL); at(glowSprite(0x30ff70,1.3),Lp.navR);
-  const st1=at(glowSprite(0xffffff,5),Lp.strR), st2=at(glowSprite(0xffffff,5),Lp.strL), st3=at(glowSprite(0xffffff,3.5),Lp.tail);
-  const b1=at(glowSprite(0xff2a2a,1.8),Lp.bcnT), b2=at(glowSprite(0xff2a2a,1.8),Lp.bcnB);
-  /* 地面投影：沿用俯视剪影 */
+  at(glowSprite(0xff3030,.7),Lp.navL); at(glowSprite(0x30ff70,.7),Lp.navR);
+  const st1=at(glowSprite(0xffffff,1.25),Lp.strR), st2=at(glowSprite(0xffffff,1.25),Lp.strL), st3=at(glowSprite(0xffffff,1.4),Lp.tail), b1=at(glowSprite(0xff2a2a,1.3),Lp.bcnT), b2=at(glowSprite(0xff2a2a,1.3),Lp.bcnB);
   const sc=document.createElement("canvas"); sc.width=sc.height=256; const sx=sc.getContext("2d"), Sh=planeShapes(F,256/2.4);
   sx.translate(128,128); sx.filter="blur(5px)"; sx.fillStyle="#000"; sx.fill(Sh.wing); sx.fill(Sh.body); sx.fill(Sh.stab);
   const k=(h.L*U3)/F.L, qg=new THREE.PlaneGeometry(2.4*k,2.4*k); qg.rotateX(-Math.PI/2);
-  const shadow=new THREE.Mesh(qg,new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sc),transparent:true,opacity:.42,depthTest:false,depthWrite:false}));
-  shadow.renderOrder=-1;
-  return {grp,shadow,strobes:[st1,st2,st3],beacons:[b1,b2],len:h.L*U3,real:true};
+  const shadow=new THREE.Mesh(qg,new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sc),transparent:true,opacity:.42,depthTest:false,depthWrite:false})); shadow.renderOrder=-1;
+  return {grp,shadow,strobes:[st1,st2,st3],beacons:[b1,b2],fans,len:h.L*U3,real:true};
 }
-/* 回放时提前下载接下来几班要用的机型 */
-function preloadModels(i){
-  for(let j=i;j<Math.min(ACTIVE.length,i+3);j++){ const id=modelId(ACTIVE[j]&&ACTIVE[j].type); if(id&&!ACM_P.has(id)) loadModel(id).catch(()=>{}); }
+/* 简化模型只在高清模型下载好之前顶一下：颜色换算到同一套色彩空间 */
+function toSRGBScene(P){ const seen=new Set(); P.grp.traverse(o=>{ const m=o.material; if(!m||seen.has(m)||o.isSprite) return; seen.add(m); if(m.color) m.color.convertSRGBToLinear(); if(m.map&&m.map!==glowTex.t) m.map.encoding=THREE.sRGBEncoding; }); return P; }
+/* ---------- 光：一个小小的天空当环境贴图，加一盏带阴影的主光 ---------- */
+function studioEnv(rp){
+  const s=new THREE.Scene(), g=new THREE.SphereGeometry(10,48,32), col=[], p=g.attributes.position, A=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+  for(let i=0;i<p.count;i++){ const y=p.getY(i)/10, c=y>0?A([1.05,1.12,1.2],[.18,.36,.78],Math.pow(y,.55)):A([.62,.70,.80],[.10,.14,.22],Math.pow(-y,.6)); col.push(...c); }
+  g.setAttribute("color",new THREE.Float32BufferAttribute(col,3)); s.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide})));
+  const add=(x,y,z,w,hh,v)=>{ const m=new THREE.Mesh(new THREE.PlaneGeometry(w,hh),new THREE.MeshBasicMaterial({color:new THREE.Color(v,v*.97,v*.9),side:THREE.DoubleSide})); m.position.set(x,y,z); m.lookAt(0,0,0); s.add(m); };
+  add(3,7,4,3.2,3.2,9); add(-4,6,-4,4,1.6,4); add(0,2.2,8.5,9,.8,1.8);
+  const pm=new THREE.PMREMGenerator(rp), t=pm.fromScene(s,.02).texture; pm.dispose(); return t;
+}
+/* 高光柔和收住：0.7 以下保持原色，往上慢慢压，白机身不会糊成一片 */
+THREE.ShaderChunk.tonemapping_pars_fragment=THREE.ShaderChunk.tonemapping_pars_fragment.replace("vec3 CustomToneMapping( vec3 color ) { return color; }","vec3 CustomToneMapping( vec3 color ) { color*=toneMappingExposure; const float k=.62; vec3 h=k+(1.-k)*(1.-exp(-(color-k)/(1.-k))); return mix(color,h,step(vec3(k),color)); }");
+function studioSetup(rp,scene){
+  rp.outputEncoding=THREE.sRGBEncoding; rp.toneMapping=THREE.CustomToneMapping; rp.toneMappingExposure=1; rp.shadowMap.enabled=true; rp.shadowMap.type=THREE.PCFSoftShadowMap;
+  scene.environment=studioEnv(rp); const key=new THREE.DirectionalLight(0xfff3e0,1.02); key.castShadow=true; const c=key.shadow.camera; c.left=c.bottom=-1.25; c.right=c.top=1.25; c.near=.2; c.far=6; key.shadow.mapSize.set(LOWT()?1024:2048,LOWT()?1024:2048); key.shadow.bias=-.0006; key.shadow.normalBias=.0025;
+  const rim=new THREE.DirectionalLight(0x9fc0ff,.28); scene.add(key,key.target,rim,rim.target); return {key,rim};
+}
+function preloadModels(i){ for(let j=i;j<Math.min(ACTIVE.length,i+3);j++){ const L=ACTIVE[j], id=L&&modelId(L.type,L.al,L.reg); if(id&&!ACM_P.has(id)) loadModel(id).catch(()=>{}); } }
+/* 不再用到的细节贴图从显存里放掉（图还在内存里，下次用会自动再传上去） */
+function trimTex(){
+  const used=new Set(), see=P=>P&&P.grp.traverse(o=>[].concat(o.material||[]).forEach(m=>{ if(m.userData&&m.userData.U) used.add(m.userData.U.uDet.value); }));
+  if(G.planes) G.planes.forEach(see); if(typeof HG!=="undefined") HG.built.forEach(see);
+  ACM.forEach(M=>Object.values(M.tex).forEach(t=>{ if(!used.has(t)) t.dispose(); }));
 }
 function disposePlane(P){
   if(!P) return;
-  P.grp.traverse(o=>{ if(o.geometry&&!(o.geometry.userData&&o.geometry.userData.shared)) o.geometry.dispose(); const m=o.material;
-    if(m){ if(m.map&&m.map!==fanTex.t&&m.map!==glowTex.t) m.map.dispose(); (m.userData&&m.userData.texs||[]).forEach(t=>t.dispose()); m.dispose(); } });
+  P.grp.traverse(o=>{ if(o.geometry&&!(o.geometry.userData&&o.geometry.userData.shared)) o.geometry.dispose(); [].concat(o.material||[]).forEach(m=>{ if(m.map&&m.map!==fanTex.t&&m.map!==glowTex.t&&m.map!==spiralTex.t) m.map.dispose(); (m.userData&&m.userData.texs||[]).forEach(t=>t.dispose()); m.dispose(); }); });
   if(P.shadow){ P.shadow.geometry.dispose(); if(P.shadow.material.map) P.shadow.material.map.dispose(); P.shadow.material.dispose(); }
 }
 
@@ -3638,20 +3676,26 @@ function blinkLights(P,now){
 const _a=[0,0,0];
 const _gvE=[0,0,0];
 function gv(g,r,out){const E=CZ.ecef(g[0],g[1],(r-1)*6378137,_gvE);return out.set(E[0]/6378137,E[2]/6378137,-E[1]/6378137);}
+/* 飞机在自己的小场景里画（原点 = 飞机，1 单位 = 40 米），把 Cesium 的镜头换算过去。
+   这样灯光、阴影、精度都和飞机在地球上的哪里、镜头多远无关。 */
+function planeScene(){
+  if(G.st) return G.st; const L=studioSetup(G.rp,G.pscene); [...G.pscene.children].forEach(o=>{ if(o.isLight&&o!==L.key&&o!==L.rim) G.pscene.remove(o); });
+  G.camL=new THREE.PerspectiveCamera(30,1,.01,400); G.b=[new THREE.Matrix4(),new THREE.Matrix4(),new THREE.Quaternion(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()];
+  return G.st=L;
+}
 function renderPlane(){
   if(!G.rp) return;
   const PL=playLeg();
   if(!PL){ if(G.planeOn){G.rp.clear();G.planeOn=false;G.planeScr=null;} return; }
-  const F=fam(PL.type), col=(AIRLINES[PL.al]||{}).c||"#888888", key=(PL.type||F.k)+"|"+PL.al+"|"+(PL.reg||"");
+  const F=fam(PL.type), col=(AIRLINES[PL.al]||{}).c||"#888888", key=(PL.type||F.k)+"|"+PL.al+"|"+(PL.reg||""), st=planeScene();
   if(G.planeKey!==key){
     if(G.cur){G.pscene.remove(G.cur.grp,G.cur.shadow); if(G.cur.dead) disposePlane(G.cur);}
-    planeEnv();
     if(!G.planes.has(key)){
-      if(G.planes.size>=4){const [k0,old]=G.planes.entries().next().value; G.planes.delete(k0); disposePlane(old);}
-      const mid=modelId(PL.type), M=mid&&ACM.get(mid); let Pn=null;
+      if(G.planes.size>=3){const [k0,old]=G.planes.entries().next().value; G.planes.delete(k0); disposePlane(old); trimTex();}
+      const mid=modelId(PL.type,PL.al,PL.reg), M=ACM.get(mid); let Pn=null;
       if(M){ try{ Pn=buildPlaneReal(M,F,col,PL.type,PL.al,PL.reg); }catch(e){ console.warn("[独行航迹] 机型模型出错，用简化模型",e); } }
-      if(!Pn){ Pn=buildPlane3D(F,col,PL.type,PL.al,PL.reg);
-        if(mid&&!M){ Pn.wait=mid; loadModel(mid).then(()=>{ for(const [k,v] of [...G.planes]) if(v.wait===mid){ G.planes.delete(k); if(v===G.cur) v.dead=true; else disposePlane(v); } G.planeKey=""; touch(); }).catch(()=>{}); } }
+      if(!Pn){ Pn=toSRGBScene(buildPlane3D(F,col,PL.type,PL.al,PL.reg));
+        if(!M){ Pn.wait=mid; loadModel(mid).then(()=>{ for(const [k,v] of [...G.planes]) if(v.wait===mid){ G.planes.delete(k); if(v===G.cur) v.dead=true; else disposePlane(v); } G.planeKey=""; touch(); }).catch(()=>{}); } }
       G.planes.set(key,Pn);
     }
     if(play.i>=0) preloadModels(play.i);
@@ -3661,22 +3705,22 @@ function renderPlane(){
   const t=play.t, t0=Math.max(0,t-.004), t1=Math.min(1,t+.004);
   const P=gv(PL.interp(t),1+PL.alt(t),G.v1), A=gv(PL.interp(t0),1+PL.alt(t0),G.v2), B=gv(PL.interp(t1),1+PL.alt(t1),G.v3);
   const f=G.f.subVectors(B,A).normalize(), n=G.u.copy(P).normalize(), z=G.z.crossVectors(f,n).normalize(), up=n.crossVectors(z,f);
-  const {grp,shadow}=G.cur;
-  grp.quaternion.setFromRotationMatrix(G.m4.makeBasis(f,up,z)); grp.position.copy(P);
-  const dist=G.cam.position.distanceTo(P), sc=PLPX()*dist*2*TANF/H; grp.scale.setScalar(sc);
-  G.cam.near=Math.max(1e-8,dist*.02); G.cam.far=dist*60; G.cam.updateProjectionMatrix();
-  /* 投影贴在正下方的地面上 */
-  const gn=A.copy(P).normalize(), fg=B.copy(f).addScaledVector(gn,-f.dot(gn)).normalize(), zg=z.crossVectors(fg,gn);
-  shadow.quaternion.setFromRotationMatrix(G.m4.makeBasis(fg,gn,zg)); gv(PL.interp(t),1.00002,shadow.position); shadow.scale.setScalar(sc);
+  const {grp,shadow}=G.cur, [R,Ri,q,cp,v,w]=G.b, C=G.cam, dist=C.position.distanceTo(P), sc=PLPX()*dist*2*TANF/H;
+  R.makeBasis(f,up,z); Ri.copy(R).transpose();
+  /* 镜头 → 飞机坐标系 */
+  const cl=G.camL; cl.position.copy(C.position).sub(P).applyMatrix4(Ri).divideScalar(sc); q.setFromRotationMatrix(Ri); cl.quaternion.copy(C.quaternion).premultiply(q);
+  const dl=dist/sc; cl.fov=C.fov; cl.aspect=C.aspect; cl.near=Math.max(.01,dl*.02); cl.far=dl*60; cl.updateProjectionMatrix(); cl.updateMatrixWorld();
+  /* 正下方地面上的影子 */
+  const gn=A.copy(P).normalize(), fg=B.copy(f).addScaledVector(gn,-f.dot(gn)).normalize(), zg=v.crossVectors(fg,gn);
+  G.m4.makeBasis(fg,gn,zg).premultiply(Ri); shadow.quaternion.setFromRotationMatrix(G.m4); gv(PL.interp(t),1.00002,shadow.position); shadow.position.sub(P).applyMatrix4(Ri).divideScalar(sc);
   const g0=PL.interp(t), scr=czPJ(g0[0],g0[1],PL.alt(t)); G.planeScr=scr; grp.visible=shadow.visible=!!scr;
-  /* 主光跟着镜头，飞机永远亮着的一面朝观众 */
-  const C=G.cam;
-  G.key.position.copy(P).addScaledVector(gn,3).addScaledVector(C.up,1.2).add(up.copy(C.position).sub(P).normalize().multiplyScalar(2)); G.key.target.position.copy(P);
-  G.fill.position.copy(P).addScaledVector(gn,-2); G.fill.target.position.copy(P);
-  blinkLights(G.cur,performance.now());
-  G.rp.render(G.pscene,C); G.planeOn=true;
+  /* 主光：从上方偏镜头一侧打过来，朝观众的一面总是亮的，机翼会在机身上投下影子 */
+  w.copy(cl.position).normalize(); st.key.position.set(w.x*1.1+.5,2.1,w.z*1.3+(w.z>=0?.7:-.7)).normalize().multiplyScalar(3); st.key.target.position.set(0,0,0);
+  st.rim.position.set(-w.x*2,.6,-w.z*2);
+  const now=performance.now(); blinkLights(G.cur,now); if(G.cur.fans) G.cur.fans.forEach(o=>o.rotation.x=now*.011);
+  G.rp.render(G.pscene,cl); G.planeOn=true;
 }
-const PLPX=()=>W<=860?84:138;
+const PLPX=()=>W<=860?124:230;
 
 /* ================= 状态 ================= */
 let selected=null, hovered=null, hotLeg=-1, cardLeg=-1;
@@ -3931,7 +3975,7 @@ let frameN=0;
 function frame(now){
   requestAnimationFrame(frame);
   const dt=Math.min(64,now-lastT); lastT=now; frameN++;
-  if(typeof SOL!=="undefined"&&SOL.on) return;
+  if((typeof SOL!=="undefined"&&SOL.on)||(typeof HG!=="undefined"&&HG.on)) return;
   if(COVERS.some(e=>e.classList.contains("open"))&&!play.on) return;
   update(now,dt);
   if(window.detTick) detTick(now);
@@ -4058,6 +4102,7 @@ function openCard(i){
   $("cDur").textContent=L.dur?hmShort(L.dur):"—";
   $("cKm").textContent=fmt(L.km)+" km";
   $("cProf").innerHTML=profileSVG(L,{ink:"rgba(255,255,255,.92)",body:"rgba(255,255,255,.16)"});
+  if(typeof hgCard==="function") hgCard(L);
   $("cTypeBig").textContent=typeName(L.type); $("cTypeSub").textContent=(L.reg||T("regNone"))+" · "+aln(L.al);
   $("cType").textContent=L.type||"—"; $("cReg").textContent=L.reg||"—"; $("cSeat").textContent=L.seat||"—";
   $("cNote").hidden=!L.note; $("cNote").textContent=noteTx(L.note);
@@ -4285,6 +4330,7 @@ function startLegLabel(){
   const i=play.i, L=ACTIVE[i]; if(!L) return;
   const cap=$("cap"); cap.textContent="";
   const pv=document.createElement("span"); pv.className="mini"; pv.innerHTML=profileSVG(L,{ink:"#c7cbe0",body:"#1b2350"}); cap.appendChild(pv);
+  if(L.type&&typeof hgThumb==="function"&&HG_TH.has(hgFile(L))) pv.innerHTML='<img alt="" src="models/hd/t/'+hgFile(L)+'.webp">';
   const b=document.createElement("b"); b.textContent=L.date.replace(/-/g,".")+" · "+L.fl;
   const s=document.createElement("span"); s.textContent=cn(L.a)+" → "+cn(L.b);
   const it=document.createElement("i"); it.textContent=(i+1)+" / "+ACTIVE.length+" · "+fmt(L.km)+" km"+(L.type?" · "+L.type:"");
@@ -5358,7 +5404,7 @@ function setText(el,txt,where){
 function applyStatic(){
   document.documentElement.lang=LANG; document.title=T("title");
   if(window.czLang&&window.CZ&&CZ.lang!==LANG){ if(CZ.lang) czLang(); CZ.lang=LANG; }
-  try{ if(typeof solLang==="function") solLang(); }catch(e){}
+  try{ if(typeof solLang==="function") solLang(); if(typeof hgLang==="function") hgLang(); }catch(e){}
   STATIC.forEach(([sel,k,w])=>{
     let el=document.querySelector(sel);
     if(w==="prev") el=el&&el.previousElementSibling; else if(w==="h3") el=el&&el.previousElementSibling&&el.previousElementSibling.firstElementChild;
@@ -5803,6 +5849,180 @@ function hidePullHint(){ const el=$("solPull"); if(el) el.classList.remove("on")
 addEventListener("resize",()=>{ if(SOL.on) solResize(); });
 
 { const _sb=$("bSolar"); if(_sb) _sb.addEventListener("click",()=>solEnter()); try{ solLang(); }catch(e){} }
+
+/* ================= 机库：坐过的每一架飞机，能转着看细节 =================
+   缩略图是用同一套模型预先画好的（models/hd/t/）；新加的航班没有预制图时，在浏览器里现画。 */
+const HG={on:false,items:[],i:-1,c:{th:.78,ph:1.33,d:1.3,x:0,y:0,z:0},g:null,vel:[0,0],last:0,P:null,built:new Map(),idle:0,view:"all",tok:0};
+const HG_TH=new Set(["a20np_3U_B32KW","a21n_BA_x","a21n_CX_BHPD","a21n_CX_BHPH","a21n_CX_BHPI","a21n_CX_BHPS","a21n_MU_B32KC","a21np_W6_HALDF","a320v_CZ_B1696","a320v_NZ_ZKOXF","a320v_NZ_ZKOXH","a320vf_UO_BLCH","a321_CA_B1638","a321f_CA_B6363","a321v_TK_TCLBC","a321vf_MU_B6642","a321vf_TK_TCJMP","a332_MU_B5908","a333_CA_x","a333_CX_BHLM","a333_CX_BHLS","a333_CX_BLAL","a333_CX_BLAP","a333_CX_BLAQ","a333_CX_BLBA","a333_CX_BLBD","a333_MU_B303F","a333_ZH_B303N","a359_CX_BLRI","a359_CX_BLRP","a359_CX_BLRT","b38m_FR_9HQBJ","b38m_HU_B1390","b39m_UA_N17516","b737_MU_B5258","b738_HU_B1783","b738_MF_B5529","b738_MU_B206S","b738_RR_SPRZL","b772_UA_N769UA","b77w_MU_B2023","b77w_QR_A7BAM","b77w_QR_A7BOA","b77w_UA_N2136U","b77w_UA_N2332U","b77w_UA_x","b788_KQ_5YKZE","b788_KQ_x","b788_QR_A7BCJ","b789_MU_B227T","c919_MU_x"]);
+/* 机型 → [名称, 发动机, 机长, 翼展]（米） */
+const HGM={
+  a320:["Airbus A320","CFM56-5B",37.57,35.8],a320v:["Airbus A320","IAE V2500",37.57,35.8],a320vf:["Airbus A320","IAE V2500",37.57,34.1],a20np:["Airbus A320neo","Pratt & Whitney PW1100G",37.57,35.8],
+  a321:["Airbus A321","CFM56-5B",44.51,35.8],a321v:["Airbus A321","IAE V2500",44.51,35.8],a321f:["Airbus A321","CFM56-5B",44.51,34.1],a321vf:["Airbus A321","IAE V2500",44.51,34.1],
+  a21n:["Airbus A321neo","CFM LEAP-1A",44.51,35.8],a21np:["Airbus A321neo","Pratt & Whitney PW1100G",44.51,35.8],c919:["COMAC C919","CFM LEAP-1C",38.9,35.8],
+  b737:["Boeing 737-700","CFM56-7B",33.6,35.8],b738:["Boeing 737-800","CFM56-7B",39.5,35.8],b38m:["Boeing 737 MAX 8","CFM LEAP-1B",39.5,35.9],b39m:["Boeing 737 MAX 9","CFM LEAP-1B",42.2,35.9],
+  b772:["Boeing 777-200","",63.7,60.9],b77w:["Boeing 777-300ER","GE90-115B",73.9,64.8],b788:["Boeing 787-8","GEnx-1B",56.7,60.1],b789:["Boeing 787-9","GEnx-1B",62.8,60.1],
+  a332:["Airbus A330-200","Rolls-Royce Trent 700",58.8,60.3],a333:["Airbus A330-300","Rolls-Royce Trent 700",63.7,60.3],a359:["Airbus A350-900","Rolls-Royce Trent XWB",66.8,64.8]};
+/* 10 种语言，顺序同 LANGS */
+const HG_T={
+  btn:["机库","機庫","Hangar","Hangar","Hangar","Hangar","Hangar","Ангар","格納庫","격납고"],
+  sub:["你坐过的 {n} 架飞机 · {t} 种机型","你搭過的 {n} 架飛機 · {t} 種機型","{n} aircraft you have flown on · {t} types","{n} aviones en los que has volado · {t} modelos","{n} avions empruntés · {t} types","{n} Flugzeuge, mit denen du geflogen bist · {t} Typen","{n} aviões em que você voou · {t} modelos","Самолётов, на которых вы летали: {n} · типов: {t}","搭乗した機体 {n} 機 · {t} 機種","탑승한 항공기 {n}대 · 기종 {t}개"],
+  all:["全机","全機","Full","Entero","Entier","Gesamt","Inteiro","Целиком","全体","전체"],
+  nose:["机头","機頭","Nose","Morro","Nez","Bug","Nariz","Нос","機首","기수"],
+  eng:["发动机","發動機","Engine","Motor","Moteur","Triebwerk","Motor","Двигатель","エンジン","엔진"],
+  tail:["尾翼","尾翼","Tail","Cola","Dérive","Leitwerk","Cauda","Хвост","尾翼","꼬리"],
+  top:["俯视","俯視","Top","Arriba","Dessus","Oben","Topo","Сверху","上面","위"],
+  reg:["注册号","註冊號","Registration","Matrícula","Immatriculation","Kennzeichen","Matrícula","Рег. номер","機体記号","등록기호"],
+  len:["机长","機長","Length","Longitud","Longueur","Länge","Comprimento","Длина","全長","전장"],
+  span:["翼展","翼展","Wingspan","Envergadura","Envergure","Spannweite","Envergadura","Размах","翼幅","날개폭"],
+  fl:["坐过的航班","搭過的航班","Your flights on it","Tus vuelos","Vos vols","Deine Flüge","Seus voos","Ваши рейсы","搭乗した便","탑승한 항공편"],
+  hint:["拖动旋转 · 滚轮缩放 · ← → 换一架","拖曳旋轉 · 滾輪縮放 · ← → 換一架","Drag to rotate · scroll to zoom · ← → to switch","Arrastra para girar · rueda para acercar · ← → cambiar","Glisser pour tourner · molette pour zoomer · ← → changer","Ziehen zum Drehen · Mausrad zum Zoomen · ← → wechseln","Arraste para girar · role para ampliar · ← → trocar","Тяните, чтобы повернуть · колесо — масштаб · ← → сменить","ドラッグで回転 · ホイールで拡大 · ← → で切替","드래그 회전 · 휠 확대 · ← → 전환"],
+  cred:["模型改自 FlightGear 社区的开源机型（GPL）· 涂装是本站自己画的配色，不是航司标志","模型改自 FlightGear 社群的開源機型（GPL）· 塗裝是本站自己畫的配色，不是航司標誌","Models adapted from FlightGear community aircraft (GPL) · liveries are this site's own artwork, not airline logos","Modelos adaptados de aeronaves de la comunidad FlightGear (GPL) · decoración propia, no logotipos","Modèles adaptés de la communauté FlightGear (GPL) · livrées dessinées pour ce site, pas de logos","Modelle nach FlightGear-Community-Flugzeugen (GPL) · eigene Lackierungen, keine Airline-Logos","Modelos adaptados da comunidade FlightGear (GPL) · pinturas próprias, não são logotipos","Модели на основе самолётов сообщества FlightGear (GPL) · раскраска своя, не логотипы","モデルは FlightGear コミュニティの機体（GPL）を改変 · 塗装は当サイト独自で、航空会社のロゴではありません","모델: FlightGear 커뮤니티 기체(GPL) 개작 · 도장은 자체 제작이며 항공사 로고가 아닙니다"],
+  share:["行程里记的是{a}；按注册号查，这架飞机属于{b}","行程裡記的是{a}；按註冊號查，這架飛機屬於{b}","Logged as {a}; the registration belongs to {b}","Registrado como {a}; la matrícula pertenece a {b}","Noté {a} ; l’immatriculation appartient à {b}","Eingetragen als {a}; das Kennzeichen gehört {b}","Registrado como {a}; a matrícula pertence à {b}","В журнале — {a}; по регистрации самолёт принадлежит {b}","記録は{a}ですが、この登録記号の機体は{b}の所属です","기록은 {a}이지만 등록기호상 {b} 소속 기체입니다"],
+  c919:["C919 没有公开的精细模型，这架是用 A320 的机身改的","C919 沒有公開的精細模型，這架是用 A320 的機身改的","No detailed public C919 model exists; this one is adapted from the A320 airframe","No hay un modelo público detallado del C919; este parte del A320","Pas de modèle public détaillé du C919 ; adapté de l’A320","Kein detailliertes öffentliches C919-Modell; aus der A320 abgeleitet","Não há modelo público detalhado do C919; adaptado do A320","Подробной открытой модели C919 нет; сделано на основе A320","C919 の詳細な公開モデルがないため、A320 を改変","C919의 상세 공개 모델이 없어 A320을 개조함"],
+  look:["3D 看这架飞机","3D 看這架飛機","View in 3D","Ver en 3D","Voir en 3D","In 3D ansehen","Ver em 3D","Смотреть в 3D","3D で見る","3D로 보기"],
+  load:["正在推出机库…","正在推出機庫…","Rolling it out…","Preparando…","Sortie du hangar…","Wird herausgerollt…","Preparando…","Выкатываем…","準備中…","준비 중…"]};
+const hT=(k,v)=>{ let s=HG_T[k][LI()]||HG_T[k][2]; if(v) for(const q in v) s=s.replace("{"+q+"}",v[q]); return s; };
+const hgFile=L=>modelId(L.type,L.al,L.reg)+"_"+planeAl(L.al,L.reg)+"_"+((L.reg||"").toUpperCase().replace(/[^A-Z0-9]/g,"")||"x");
+const HG_SHOT=new Map();
+/* 缩略图地址：有预制的用预制的，没有就现画一张（返回 Promise） */
+function hgThumb(L){ const k=hgFile(L); if(HG_TH.has(k)) return Promise.resolve("models/hd/t/"+k+".webp"); if(!HG_SHOT.has(k)) HG_SHOT.set(k,planeShot(L,840,264).then(c=>c.toDataURL("image/webp",.86))); return HG_SHOT.get(k); }
+let shotQ=Promise.resolve();
+function planeShot(L,w,h){
+  return shotQ=shotQ.catch(()=>{}).then(async()=>{
+    const id=modelId(L.type,L.al,L.reg), M=await loadModel(id), cv=document.createElement("canvas"); cv.width=w; cv.height=h;
+    const r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,preserveDrawingBuffer:true}); r.setPixelRatio(1); r.setSize(w,h,false); r.setClearColor(0,0);
+    const sc=new THREE.Scene(), st=studioSetup(r,sc), P=buildPlaneReal(M,fam(L.type),(AIRLINES[L.al]||{}).c||"#888888",L.type,L.al,L.reg); sc.add(P.grp);
+    P.grp.traverse(o=>{ if(o.isSprite) o.visible=false; });
+    const cam=new THREE.PerspectiveCamera(12,w/h,.05,60), dir=new THREE.Vector3(.36,.15,1).normalize(), tg=new THREE.Vector3(), pos=M.g.attributes.position, v=new THREE.Vector3(); let D=P.len*4.6;
+    for(let k=0;k<4;k++){          /* 量一下投影后的范围，让飞机正好占满画面 */
+      cam.position.copy(tg).addScaledVector(dir,D); cam.lookAt(tg); cam.updateMatrixWorld(); cam.updateProjectionMatrix(); let a=9,b=-9,c=9,d=-9;
+      for(let i=0;i<pos.count;i+=5){ v.set(pos.getX(i)*U3,pos.getY(i)*U3,pos.getZ(i)*U3).project(cam); a=Math.min(a,v.x); b=Math.max(b,v.x); c=Math.min(c,v.y); d=Math.max(d,v.y); }
+      const t=Math.tan(6*D2R)*D, right=new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld,0), up=new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld,1);
+      tg.addScaledVector(right,(a+b)/2*t*cam.aspect).addScaledVector(up,(c+d)/2*t); D*=Math.max((b-a)/2,(d-c)/2)/.965; }
+    cam.position.copy(tg).addScaledVector(dir,D); cam.lookAt(tg);
+    st.key.position.set(1.0,2.1,1.6).normalize().multiplyScalar(3); st.rim.position.set(-1,.6,-2); r.render(sc,cam);
+    const out=document.createElement("canvas"); out.width=w; out.height=h; out.getContext("2d").drawImage(cv,0,0);
+    disposePlane(P); r.dispose(); r.forceContextLoss&&r.forceContextLoss(); return out; });
+}
+/* 航班卡：那张线稿换成这架飞机的实样，点开进机库 */
+function hgCard(L){
+  const box=$("cProf"); if(!L.type||!window.THREE) return;
+  const tok=box.dataset.k=hgFile(L)+Math.random();
+  hgThumb(L).then(u=>{ if(box.dataset.k!==tok) return; box.innerHTML='<button type="button" class="ac3"><img alt=""><span><svg viewBox="0 0 16 16"><path d="M8 1.6 13.6 4.8v6.4L8 14.4 2.4 11.200V4.800zM2.400 4.800 8 8l5.600-3.200M8 8v6.400"/></svg><b></b></span></button>';
+    const b=box.firstChild; b.querySelector("img").src=u; b.querySelector("b").textContent=hT("look"); b.title=hT("look"); b.onclick=()=>hgOpen(L); }).catch(()=>{});
+}
+function hgList(){
+  const m=new Map();
+  LEGS.forEach(L=>{ if(!L.type) return; const k=hgFile(L); if(!m.has(k)) m.set(k,{k,L,id:modelId(L.type,L.al,L.reg),al:planeAl(L.al,L.reg),legs:[]}); m.get(k).legs.push(L); });
+  return [...m.values()];
+}
+function hgInit(){
+  if(HG.r) return true; if(!window.THREE) return false;
+  const w=document.createElement("div"); w.id="hangar"; w.setAttribute("role","dialog"); w.setAttribute("aria-modal","true");
+  w.innerHTML=`<canvas id="hgGL"></canvas><header class="hg-t"><h2></h2><p></p></header><button class="hg-x" type="button">×</button>
+    <section class="hg-i"><div class="hg-k"><span class="al"></span><b></b></div><h3></h3><dl></dl><div class="hg-n" hidden></div><h4></h4><ul></ul></section>
+    <div class="hg-v" role="group"></div><button class="hg-a l" type="button" aria-label="←">‹</button><button class="hg-a r" type="button" aria-label="→">›</button><div class="hg-load" hidden></div>
+    <div class="hg-s"></div><p class="hg-h"></p><p class="hg-c"></p>`;
+  document.body.appendChild(w);
+  const cv=w.querySelector("#hgGL"); let r; try{ r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true}); }catch(e){ w.remove(); return false; }
+  r.setClearColor(0,0); HG.r=r; HG.w=w; HG.cv=cv; HG.sc=new THREE.Scene(); HG.st=studioSetup(r,HG.sc); HG.cam=new THREE.PerspectiveCamera(28,1,.004,60);
+  const q=s=>w.querySelector(s); HG.q=q; q(".hg-x").onclick=()=>hgClose(); q(".hg-a.l").onclick=()=>hgStep(-1); q(".hg-a.r").onclick=()=>hgStep(1);
+  /* 拖动、缩放 */
+  const P=new Map(); let pinch=0;
+  cv.addEventListener("pointerdown",e=>{ cv.setPointerCapture(e.pointerId); P.set(e.pointerId,[e.clientX,e.clientY]); HG.vel=[0,0]; HG.g=null; HG.idle=performance.now(); if(P.size===2){ const [a,b]=[...P.values()]; pinch=Math.hypot(a[0]-b[0],a[1]-b[1]); } });
+  cv.addEventListener("pointermove",e=>{ if(!P.has(e.pointerId)) return; const p=P.get(e.pointerId), dx=e.clientX-p[0], dy=e.clientY-p[1]; P.set(e.pointerId,[e.clientX,e.clientY]); HG.idle=performance.now();
+    if(P.size===2){ const [a,b]=[...P.values()], d=Math.hypot(a[0]-b[0],a[1]-b[1]); if(pinch) hgZoom(pinch/d); pinch=d; return; }
+    const k=.0062*Math.min(1,.35+HG.c.d*.6); hgTurn(-dx*k,-dy*k); HG.vel=[-dx*k,-dy*k]; });
+  const up=e=>{ P.delete(e.pointerId); pinch=0; }; cv.addEventListener("pointerup",up); cv.addEventListener("pointercancel",up);
+  cv.addEventListener("wheel",e=>{ e.preventDefault(); HG.idle=performance.now(); hgZoom(Math.exp(e.deltaY*.0011)); },{passive:false});
+  cv.addEventListener("dblclick",()=>hgView("all"));
+  addEventListener("keydown",e=>{ if(!HG.on) return; if(e.key==="Escape"){ e.stopImmediatePropagation(); hgClose(); } else if(e.key==="ArrowLeft"||e.key==="ArrowRight"){ e.stopImmediatePropagation(); e.preventDefault(); hgStep(e.key==="ArrowLeft"?-1:1); } else if(e.key===" ") e.stopImmediatePropagation(); },true);
+  addEventListener("resize",()=>{ if(HG.on) hgResize(); });
+  hgTexts(); return true;
+}
+const hgTurn=(a,b)=>{ HG.c.th+=a; HG.c.ph=Math.max(.05,Math.min(2.6,HG.c.ph+b)); };
+const hgZoom=f=>{ HG.g=null; HG.c.d=Math.max(.05,Math.min(3.2,HG.c.d*f)); };
+const hgFit=()=>Math.max(1,.95/(innerWidth/innerHeight));      /* 竖屏手机要退远一点才装得下 */
+function hgResize(){
+  const W0=innerWidth,H0=innerHeight,m=W0<=760; HG.r.setPixelRatio(Math.min(2,devicePixelRatio||1)); HG.r.setSize(W0,H0,false); HG.cam.aspect=W0/H0;
+  if(m) HG.cam.setViewOffset(W0,H0,0,Math.round(H0*.10),W0,H0); else HG.cam.setViewOffset(W0,H0,-Math.round(Math.min(170,W0*.11)),46,W0,H0); HG.cam.updateProjectionMatrix();
+}
+function hgGoal(v){
+  const h=HG.P&&HG.P.h, L=h?h.L:40, f=h&&h.fans.find(q=>q[2]>0), F=hgFit(), wide=h&&!h.narrow;
+  if(v==="nose") return {th:.98,ph:1.40,d:.34*Math.sqrt(F),x:.415,y:.012,z:0};
+  if(v==="eng"&&f) return {th:.92,ph:1.47,d:(wide?.30:.27)*Math.sqrt(F),x:f[0]/L-.012,y:f[1]/L,z:f[2]/L};
+  if(v==="tail") return {th:-.66,ph:1.30,d:.60*Math.sqrt(F),x:-.36,y:.075,z:0};
+  if(v==="top") return {th:0,ph:.10,d:1.62*F,x:0,y:0,z:0};
+  return {th:.80,ph:1.30,d:1.34*F,x:0,y:.01,z:0};
+}
+function hgView(v,now){
+  HG.view=v; HG.q(".hg-v").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===v));
+  const t=hgGoal(v), c=HG.c; HG.vel=[0,0]; HG.idle=performance.now();
+  t.th=c.th+angDiff(t.th/D2R,c.th/D2R)*D2R; if(now||REDUCED){ Object.assign(c,t); HG.g=null; return; }
+  HG.g={a:{...c},b:t,t0:performance.now(),dur:1000};
+}
+function hgTexts(){
+  if(!HG.w) return; const q=HG.q; q(".hg-t h2").textContent=hT("btn"); q(".hg-h").textContent=hT("hint"); q(".hg-c").textContent=hT("cred"); q(".hg-load").textContent=hT("load"); q(".hg-x").setAttribute("aria-label",T("close"));
+  const n=HG.items.length; q(".hg-t p").textContent=n?hT("sub",{n,t:new Set(HG.items.map(x=>HGM[x.id][0])).size}):"";
+  q(".hg-v").innerHTML=["all","nose","eng","tail","top"].map(v=>`<button type="button" data-v="${v}" aria-pressed="${v===HG.view}">${esc(hT(v))}</button>`).join("");
+  q(".hg-v").querySelectorAll("button").forEach(b=>b.onclick=()=>hgView(b.dataset.v)); if(HG.i>=0) hgInfo();
+}
+function hgLang(){ const b=$("bHangar"); if(b) b.lastElementChild.textContent=hT("btn"); hgTexts(); }
+function hgInfo(){
+  const it=HG.items[HG.i], q=HG.q; if(!it) return; const m=HGM[it.id], reg=it.L.reg||"";
+  const al=q(".hg-k .al"); al.textContent=it.al; al.style.setProperty("--c",(AIRLINES[it.al]||{}).c||"#444"); q(".hg-k b").textContent=aln(it.al); q(".hg-i h3").textContent=m[0];
+  q(".hg-i dl").innerHTML=[[hT("reg"),reg||"—"],m[1]&&[hT("eng"),m[1]],[hT("len"),m[2].toFixed(1)+" m"],[hT("span"),m[3].toFixed(1)+" m"]].filter(Boolean).map(([a,b])=>`<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join("");
+  const nt=[]; if(it.al!==it.L.al) nt.push(hT("share",{a:aln(it.L.al),b:aln(it.al)})); if(it.id==="c919") nt.push(hT("c919")); const n=q(".hg-n"); n.hidden=!nt.length; n.textContent=nt.join(" ");
+  q(".hg-i h4").textContent=hT("fl"); const ul=q(".hg-i ul"); ul.textContent="";
+  it.legs.forEach(L=>{ const li=document.createElement("li"), b=document.createElement("button"); b.type="button"; b.innerHTML="<b></b><span></span><i></i>"; b.children[0].textContent=L.fl; b.children[1].textContent=cn(L.a)+" → "+cn(L.b); b.children[2].textContent=L.date.replace(/-/g,"."); b.onclick=()=>{ hgClose(); openCard(L.i); }; li.appendChild(b); ul.appendChild(li); });
+}
+function hgStrip(){
+  const s=HG.q(".hg-s"); s.textContent="";
+  HG.items.forEach((it,i)=>{ const b=document.createElement("button"); b.type="button"; b.innerHTML='<img alt="" loading="lazy" width="150" height="47"><b></b><span></span>'; const im=b.firstChild;
+    if(HG_TH.has(it.k)) im.src="models/hd/t/"+it.k+".webp"; else hgThumb(it.L).then(u=>im.src=u).catch(()=>{});
+    b.children[1].textContent=HGM[it.id][0].replace(/^(Airbus|Boeing|COMAC) /,""); b.children[2].textContent=it.al+(it.L.reg?" · "+it.L.reg:""); b.onclick=()=>hgShow(i); s.appendChild(b); });
+}
+async function hgShow(i){
+  const n=HG.items.length; if(!n) return; HG.i=i=(i+n)%n; const it=HG.items[i], tok=++HG.tok, first=!HG.P;
+  hgInfo(); const s=HG.q(".hg-s"); [...s.children].forEach((b,j)=>b.setAttribute("aria-current",j===i)); const cur=s.children[i]; if(cur) s.scrollTo({left:cur.offsetLeft-(s.clientWidth-cur.offsetWidth)/2,behavior:REDUCED||first?"auto":"smooth"});
+  let P=HG.built.get(it.k);
+  if(!P){
+    const wait=setTimeout(()=>{ if(tok===HG.tok) HG.q(".hg-load").hidden=false; },260); HG.cv.classList.add("out");
+    try{ const M=await loadModel(it.id); if(tok!==HG.tok){ clearTimeout(wait); return; } if(!first) await new Promise(r=>setTimeout(r,170));
+      P=buildPlaneReal(M,fam(it.L.type),(AIRLINES[it.L.al]||{}).c||"#888888",it.L.type,it.L.al,it.L.reg); P.h=M.hdr;
+      P.strobes.concat(P.beacons).forEach(o=>o.scale.multiplyScalar(.42)); P.grp.children.forEach(o=>{ if(o.isSprite&&!P.strobes.includes(o)&&!P.beacons.includes(o)) o.scale.multiplyScalar(.4); });
+    }catch(e){ clearTimeout(wait); if(tok===HG.tok) HG.q(".hg-load").hidden=false; return; }
+    clearTimeout(wait); HG.built.set(it.k,P); const PP=P;
+    P.grp.traverse(o=>[].concat(o.material||[]).forEach(m=>{ if(m.userData.dn&&HD4.test(m.userData.dn)&&!LOWT()) hdTex(m.userData.dn,true).then(t=>{ if(HG.built.get(it.k)===PP) m.userData.U.uDet.value=t; }).catch(()=>{}); }));
+    if(HG.built.size>4) for(const [k,o] of HG.built) if(k!==it.k&&o!==HG.P){ HG.built.delete(k); disposePlane(o); trimTex(); break; }
+  }
+  if(tok!==HG.tok) return;
+  if(HG.P) HG.sc.remove(HG.P.grp,HG.P.shadow); HG.P=P; P.shadow.position.set(0,-P.len*.34,0); P.shadow.rotation.set(0,0,0); P.shadow.material.opacity=.20; HG.sc.add(P.grp,P.shadow);
+  HG.q(".hg-load").hidden=true; HG.cv.classList.remove("out"); hgView(HG.view,first);
+  [1,-1].forEach(d=>{ const x=HG.items[(i+d+n)%n]; if(x) loadModel(x.id).catch(()=>{}); });      /* 左右两架先下载好 */
+}
+const hgStep=d=>hgShow(HG.i+d);
+function hgOpen(L){
+  if(HG.on||(typeof REC!=="undefined"&&REC)) return; if(!hgInit()) return; if(play.on) pausePlay();
+  HG.items=hgList(); if(!HG.items.length) return; HG.on=true; HG.view="all"; hgTexts(); hgStrip(); hgResize(); HG.w.classList.add("on");
+  let i=L?HG.items.findIndex(x=>x.k===hgFile(L)):HG.i; if(i<0) i=HG.items.length-1; if(HG.P){ HG.sc.remove(HG.P.grp,HG.P.shadow); HG.P=null; }
+  Object.assign(HG.c,hgGoal("all")); HG.c.th=1.5; HG.i=-1; hgShow(i).then(()=>{ if(HG.P){ HG.c.th=1.45; HG.c.d*=1.12; hgView("all"); } }); HG.last=performance.now(); requestAnimationFrame(hgFrame);
+}
+function hgClose(){ if(!HG.on) return; HG.on=false; HG.tok++; HG.w.classList.remove("on"); lastInput=performance.now(); touch();
+  setTimeout(()=>{ if(HG.on) return; for(const o of HG.built.values()) disposePlane(o); HG.built.clear(); if(HG.P){ HG.sc.remove(HG.P.grp,HG.P.shadow); HG.P=null; }
+    ["a320","b788","b789"].forEach(n=>HDT.has(n)&&HDT.get(n).then(t=>t.dispose()).catch(()=>{})); trimTex(); },700); }
+function hgFrame(now){
+  if(!HG.on) return; requestAnimationFrame(hgFrame); const dt=Math.min(64,now-HG.last), c=HG.c; HG.last=now; if(!HG.P) return;
+  if(HG.g){ const g=HG.g, q=Math.min(1,(now-g.t0)/g.dur), e=q<.5?4*q*q*q:1-Math.pow(-2*q+2,3)/2; for(const k of["th","ph","x","y","z"]) c[k]=g.a[k]+(g.b[k]-g.a[k])*e; c.d=Math.exp(Math.log(g.a.d)+(Math.log(g.b.d)-Math.log(g.a.d))*e); if(q>=1){ HG.g=null; HG.idle=now; } }
+  else{ if(Math.abs(HG.vel[0])+Math.abs(HG.vel[1])>1e-4&&now-HG.idle>16){ hgTurn(HG.vel[0],HG.vel[1]); HG.vel[0]*=.93; HG.vel[1]*=.93; }
+    if(!REDUCED&&HG.view==="all"&&now-HG.idle>1800) c.th+=dt*.00013*Math.min(1,(now-HG.idle-1800)/1200); }
+  const L=HG.P.len, sp=Math.sin(c.ph), cam=HG.cam, tx=c.x*L, ty=c.y*L, tz=c.z*L, d=c.d*L*1.55;
+  cam.position.set(tx+d*sp*Math.sin(c.th),ty+d*Math.cos(c.ph),tz+d*sp*Math.cos(c.th)); cam.up.set(0,1,0); cam.lookAt(tx,ty,tz); cam.near=Math.max(.003,d*.02); cam.far=d+12; cam.updateProjectionMatrix();
+  const w=cam.position.clone().normalize(); HG.st.key.position.set(w.x*1.1+.5,2.1,w.z*1.3+(w.z>=0?.7:-.7)).normalize().multiplyScalar(3); HG.st.rim.position.set(-w.x*2,.6,-w.z*2);
+  blinkLights(HG.P,now); HG.P.fans.forEach(o=>o.rotation.x=now*.0016); HG.P.shadow.visible=cam.position.y>-L*.3;
+  HG.r.render(HG.sc,cam);
+}
+{ const b=$("bHangar"); if(b) b.addEventListener("click",()=>hgOpen()); try{ hgLang(); }catch(e){} }
 
 GLOK=initGL(); resize(); applyEngine(); setProj(); setIcon(); rebuildStyle(); refreshVisitedLayer();
 requestAnimationFrame(frame);

@@ -4,7 +4,8 @@
 
 - **地球**：CesiumJS。远看是谷歌卫星图加实时昼夜，夜里的一面是 VIIRS 城市灯光；拉近到约 40 公里以内，换成谷歌写实 3D 城市（Photorealistic 3D Tiles），城市面板里的“飞进 3D 实景”会直接飞到城市上空。
 - **没有令牌或连不上 Cesium ion 时**：自动改用公开地图——卫星图是 Sentinel-2 无云拼图（10 米分辨率），地形图是 OpenTopoMap 等高线图，夜间 / 航图样式拉近后是 OpenStreetMap 街道级地图（夜间样式做成深色），再加 AWS 公开高程数据做的 3D 山地；这些也连不上时（例如在中国大陆）就用网站自带的 NASA 卫星图和高清图块。其他功能都照常。
-- **回放的飞机**：按每班的机型用真实外形的 3D 模型（A320 / A321 / A321neo / 737 / 777 / 787 / A330 / A350），刷上航司配色（原创近似配色，不含标志）、尾翼两字代码和这架飞机的注册号；C919 和没填机型的航班用简化模型。
+- **回放的飞机**：按每班的机型和注册号用真实外形的高清 3D 模型（A320 系列、737、777、787、A330、A350、C919，共 22 种构型，分得清 neo / ceo、不同发动机、鲨鳍小翼和老式翼尖），带舷窗、舱门、面板线和会转的风扇；涂装是原创图案（不含航司标志），加两字代码和这架飞机的注册号。
+- **机库**：坐过的每一架飞机都能放大、转着看（左侧菜单“机库”，或在航班卡片、回放时点飞机）。
 - **太阳系**：3D 地球拉到最远以后继续往外滚动（或点左下角“太阳系”），就飞出地球看到太阳和八大行星。行星位置按真实轨道实时计算，可以拖动、缩放、点星球看资料，点“回到地球”飞回来。
 - 飞行日志、护照、相册、奖章墙、登机牌、回放和“生成视频”都在同一个页面里。
 
@@ -19,8 +20,8 @@
 | `gallery/` | 照片：`编号.webp` 是大图，`编号_t.webp` 是缩略图 |
 | `tex/`、`hd/` | 本地地图贴图（没有 Cesium ion 时用） |
 | `sol/` | 太阳系的行星贴图 |
-| `tools/models/` | 把 FlightGear 模型转成 `models/*.bin.gz` 的脚本（Python） |
-| `models/` | 回放时的机型模型（A320 / A321 / A321neo / 737-800 / 777-200 / 777-300ER / 787-8 / 787-9 / A330-300 / A350-900，由 FlightGear 开源模型整理，GPL，见 `models/README.md`）；涂装、窗户、注册号在网页里实时画 |
+| `tools/models/` | 把 FlightGear 模型转成 `models/hd/*` 的脚本（Python） |
+| `models/` | 机型模型、细节贴图和每架飞机的缩略图（由 FlightGear 开源模型整理，GPL-2.0，见 `models/README.md`）；涂装和注册号在网页里实时画 |
 | `cesium/` | CesiumJS 1.148（Apache-2.0） |
 | `lib/` | d3、topojson、three.js |
 
@@ -56,6 +57,6 @@ python3 -m http.server 8080
 - 没有令牌时的公开地图：Sentinel-2 cloudless 2024 © EOX IT Services GmbH（含 Copernicus Sentinel 数据，CC BY-NC-SA 4.0）；地图数据和街道图 © OpenStreetMap 贡献者（ODbL，按 OSM 瓦片使用政策少量使用）；© OpenTopoMap（CC-BY-SA）；高程：Terrain Tiles（Mapzen / AWS Open Data，含 SRTM 等公开数据）。
 - 本地贴图：NASA Blue Marble、NASA VIIRS（GIBS），Natural Earth。
 - 太阳系：行星贴图来自 NASA（[NASA-3D-Resources](https://github.com/nasa/NASA-3D-Resources)，公有领域），水星、天王星、太阳和土星环是程序生成的；行星位置按 JPL「Approximate Positions of the Planets」的轨道根数计算；卫星数量是 2026 年的公开统计，以后还会变。
-- 机型模型：FlightGear 开源飞机模型（GPL-2.0 / GPL-3.0），作者和出处见 `models/README.md`；航司配色是原创的近似配色，不含任何航司标志。
+- 机型模型：FlightGear 社区开源飞机模型（GPL-2.0），作者和出处见 `models/README.md`；航司涂装是本站原创图案，不含任何航司标志。
 - CesiumJS：Apache License 2.0，见 `cesium/LICENSE-Cesium.md`。
 - 照片和文字：© 张子健，保留所有权利。
