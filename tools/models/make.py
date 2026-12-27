@@ -1,6 +1,6 @@
 import sys; sys.path.insert(0,'/home/claude/acx2')
 from build import *
-import mapbox_earcut as _ec
+import mapbox_earcut as _ec, tips
 os.makedirs(OUT,exist_ok=True)
 A="A320-family/Models/Fuselage/res/"; Z=T(z=.83109)
 def leapB(sg):   # 737 MAX：LEAP-1A 网格缩到 LEAP-1B 的尺寸，挂得更靠前、更高
@@ -18,8 +18,8 @@ A330R=[(r'gear(?!.*door)|wheel|light|sphere|noseradio|reverser\.[du][lr]\di|drag
 B737R=[(r'gear|wheel|tire|tyre|strut|axle|rim|link|ww$|gdmid|gdouter|\.int$|circle|doorlf\.001|doorrhrear|dorrhfront|vstable|group|^mg|^mlg|landing|light|bearing',None),(r'windows\.ext|rearwindows\.ext',GLASS),(r'windows\.frame',DARK),(r'^fan',FAN),
   (r'engnose$|engnose\.00[23]$|^no2engnose',LIP),(r'engcore|tailpipe|ductinner|apuex',METAL),(r'engnose|fancase|reverser',COWL),(r'pylon',PYLON),(r'vstab|rudder',FIN),(r'hstab|elevator',HSTAB),(r'winglet',WINGLET),(r'lhfairing|rhwtob|fuselage\.001|nacascoop',BODY),
   (r'ible|oble|slat',LIP),(r'wing|flap|aileron|fairing|panel|spoiler',WING),(r'.',BODY)]
-B777R=[(r'gear(?!door)(?!1$)|flare|wiperglace|sortiewc|spot|ctrlnd|plancher|sprite|verre|cubes[lr]|wheel|axle|tubing|brace|damper|support|hinge|light|lumiere|taxi|interieur|mur|cloison|sol|plafond|coca|fanta|bouteille|cafet|bar|galley|siege|seat|rideau|placar|^entry\d[lr][apg]$|porte auto|wctoil|toilet|cabin|carpet|entry\d*[lr]c|entry9|entry10|^fuselage\.006|cage|chrome1\.001|spot|hotesse|cockpit|steward|personel|cargo.*int|nurbs|strut|antenne?int|rod|lock|pivot|ferme|stair',None),
-  (r'glassehublot|window mix ext',GLASS),(r'^[rl]fan',FAN),(r'inlets|engchrome$',LIP),(r'engchrome1|engines\.001|cone|nozzle|core',METAL),(r'^engines|revers',COWL),(r'^wings\.00[23]|pylon',PYLON),(r'tail$|rudder|^tail',FIN),(r'hstab|elevator',HSTAB),
+B777R=[(r'^(green|red)nav$|gear(?!door)(?!1$)|flare|wiperglace|sortiewc|spot|ctrlnd|plancher|sprite|verre|cubes[lr]|wheel|axle|tubing|brace|damper|support|hinge|light|lumiere|taxi|interieur|mur|cloison|sol|plafond|coca|fanta|bouteille|cafet|bar|galley|siege|seat|rideau|placar|^entry\d[lr][apg]$|porte auto|wctoil|toilet|cabin|carpet|entry\d*[lr]c|entry9|entry10|^fuselage\.006|cage|chrome1\.001|spot|hotesse|cockpit|steward|personel|cargo.*int|nurbs|strut|antenne?int|rod|lock|pivot|ferme|stair',None),
+  (r'glassehublot|window mix ext',GLASS),(r'^[rl]fan',FAN),(r'inlets|engchrome$',LIP),(r'engchrome1|engines\.001|cone|nozzle|core',METAL),(r'^engines|revers|^moteur|^clapet',COWL),(r'^wings\.00[23]|pylon',PYLON),(r'tail$|rudder|^tail',FIN),(r'hstab|elevator',HSTAB),
   (r'wing|flap|slat|aileron|spoiler|^[lr]brake|ramdoor',WING),(r'.',BODY)]
 A350R=[(r'gear|wheel|light|arm\d|scissor|strut|tire|tyre|lamp|fan2_eng|^wing\.text|^cube\.004|^cube\.030|^fuselage\.000|^sensors|cabin|interior|seat',None),(r'windshield',GLASS),(r'^fan_eng|cone_eng',FAN),(r'engine_chrome',LIP),(r'engine\.00|nozzle|exhaust|core',METAL),(r'nacelle|reverser|cowl',COWL),(r'pylon|^cube\.0(05|06|11|14)',PYLON),
   (r'rudder|vstab|^fin',FIN),(r'hstab|elevator',HSTAB),(r'winglet',WINGLET),(r'wing|flap|slat|aileron|spoiler|canoe|fairing|track',WING),(r'.',BODY)]
@@ -43,6 +43,7 @@ SPEC={
  'a321vf':dict(files=[(A+'A320-216.ac',Z)]+eng('IAEV2500'),rules=NOSL+A320R,tex=A32TEX,fan=22,plug='a321'),
  'c919':dict(files=[(A+'A320-216.ac',Z)]+eng('CFMLEAP1A'),rules=NOFE+A320R,tex=A32TEX,fan=18,plug='c919'),
  'b738':dict(files=F7,rules=[(r'winglet\.001',None)]+B737R,tex=B73TEX,fan=24),
+ 'b738s':dict(files=F7,rules=[(r'winglet\.001',None)]+B737R,tex=B73TEX,fan=24),
  'b38m':dict(files=F7+[(A+'CFMLEAP1A.ac',None)],rules=B737R,tex=dict(B73TEX,**A32TEX),fan=18,maxeng=True),
  'b39m':dict(files=F7+[(A+'CFMLEAP1A.ac',None)],rules=B737R,tex=dict(B73TEX,**A32TEX),fan=18,maxeng=True,plug='b39m'),
  'b737':dict(files=F7,rules=[(r'winglet\.001',None)]+B737R,tex=B73TEX,fan=24,plug='b737'),
@@ -54,7 +55,7 @@ SPEC={
  'a332':dict(files=[(R3+'a330-200-main.ac',I),(R3+'trent772b-60.ac',I)],rules=A330R,tex={'223_blank':'a330_243','243_blank':'a330_243','323_blank':'a330_343','343_blank':'a330_343','wings_main':'a330_wing','wings_tail':'a330_tail'},fan=26,sub=2),
  'a359':dict(files=[('/home/claude/fg/A350XWB/Models/A350XWB-900.ac',I)],rules=A350R,tex={'a350xwb':'a350','wings':'a350_wing'},fan=22),
 }
-META={'a320':('airbus',1),'a320v':('airbus',1),'a321':('airbus',1),'a21n':('airbus',1),'a21np':('airbus',1),'c919':('c919',1),'b738':('737',1),'b38m':('737',1),'b39m':('737',1),'b737':('737',1),'a20np':('airbus',1),'a20n':('airbus',1),'a320vf':('airbus',1),'a321f':('airbus',1),'a321vf':('airbus',1),'a321v':('airbus',1),'b772':('boeing',0),'b77w':('boeing',0),'b788':('787',0),'b789':('787',0),'a333':('airbus',0),'a332':('airbus',0),'a359':('a350',0)}
+META={'a320':('airbus',1),'a320v':('airbus',1),'a321':('airbus',1),'a21n':('airbus',1),'a21np':('airbus',1),'c919':('c919',1),'b738':('737',1),'b738s':('737',1),'b38m':('737',1),'b39m':('737',1),'b737':('737',1),'a20np':('airbus',1),'a20n':('airbus',1),'a320vf':('airbus',1),'a321f':('airbus',1),'a321vf':('airbus',1),'a321v':('airbus',1),'b772':('boeing',0),'b77w':('boeing',0),'b788':('787',0),'b789':('787',0),'a333':('airbus',0),'a332':('airbus',0),'a359':('a350',0)}
 def gather(mid,sp,verbose=False):
     P=[];U=[];pt=[];tx=[];nm=[];names=[];TX=[]
     for f,M in sp['files']:
@@ -71,8 +72,6 @@ def gather(mid,sp,verbose=False):
             V=o['V']
             if mid=='a359' and re.search(r'^(left|right)\.main\.door$',o['name']):
                 sg=1 if V[:,2].mean()>0 else -1; h=np.array([0,-.52,sg*5.85]); q=V-h; V=np.c_[q[:,0],-np.abs(q[:,2])*1.0,sg*q[:,1]]+h
-            if mid=='c919' and p==WINGLET:     # C919 的翼尖是往外斜、矮一截的，不是 A320 那种高鲨鳍
-                sg=1 if V[:,2].mean()>0 else -1; y0_=V[:,1].min(); q=V[:,1]-y0_; V=np.c_[V[:,0]-q*.18,y0_+q*.52,V[:,2]+sg*q*.42]
             if is_a:    # LEAP 短舱搬到 737 MAX 的位置
                 if p==WING or p==BODY: continue
                 sg=1 if V[:,2].mean()>0 else -1; k=.90; c=np.array([4.6,-2.26,sg*5.755]); V=(V-c)*k+np.array([4.55,-1.18,sg*4.83])
@@ -83,6 +82,7 @@ def gather(mid,sp,verbose=False):
         cen=P.mean(1); rm&=(np.abs(cen[:,2])>3.9)&(np.abs(cen[:,2])<6.4)&(cen[:,1]<.15)&~((pt==LIP)&(cen[:,1]>-.95)&(cen[:,0]<5.3)&(np.ptp(P[:,:,2],axis=1)>.0)&np.array([names[i].startswith(('ible','oble','slat','ibl','rhoble')) for i in nm]))
         rm|=np.isin(tx,[i for i,t in enumerate(TX) if t in(None,'b737')])&np.isin(pt,[COWL,METAL,FAN])&(np.abs(cen[:,2])>2.4)
         k=~rm; P,U,pt,tx,nm=P[k],U[k],pt[k],tx[k],nm[k]
+    P,U,pt,tx,nm=tips.apply(mid,P,U,pt,tx,nm,names,cut,WING,LIP,WINGLET,PYLON)
     return P,U,pt,tx,nm,names,TX
 def plugs(P,U,ex,xs,sp_='A'):
     """加长机身：等直段原样复制再插进去（A321：前 8 框、后 5 框）。只动机身，机翼和发动机留在原位。
@@ -114,6 +114,10 @@ def build(mid,quiet=False):
         m=(pt==FAN)&(P.mean(1)[:,2]*sg>0)
         if m.any():
             q=P[m].reshape(-1,3); r=max(np.ptp(q[:,1]),np.ptp(q[:,2]))/2; fans.append([float(q[:,0].max()-.35*r) ,float((q[:,1].max()+q[:,1].min())/2),float((q[:,2].max()+q[:,2].min())/2),float(r)])
+    if mid in('b772','b77w'):      # 777 的进气道外壳整个被算成了金属唇口：在离前缘 0.42 米处切开，外表面改回发动机外壳
+        c0=P.mean(1); e=(pt==LIP)&(np.abs(np.abs(c0[:,2])-abs(fans[0][2]))<2.3)&(np.abs(c0[:,1]-fans[0][1])<2.3)&(c0[:,0]>fans[0][0]-6); fr=P[e][:,:,0].max(); (P1,U1,x1),(P2,U2,x2)=cut(P[e],U[e],[pt[e],tx[e],nm[e]],fr-.42)
+        c2=P2.mean(1); f=np.array(fans); k2=(c2[:,2]>0).astype(int); rr=np.hypot(c2[:,1]-f[k2,1],c2[:,2]-f[k2,2]); B=np.linspace(fr-6,fr,31); w=np.clip(np.digitize(c2[:,0],B)-1,0,29); ro=np.array([np.percentile(rr[w==b_],90) if (w==b_).any() else 9 for b_ in range(30)]); x2[0]=np.where(rr>ro[w]*.93,COWL,LIP)
+        P=np.concatenate([P[~e],P1,P2]); U=np.concatenate([U[~e],U1,U2]); pt,tx,nm=[np.concatenate([a_[~e],b_,d_]) for a_,b_,d_ in zip((pt,tx,nm),x1,x2)]
     k=pt!=FAN; cx=P.mean(1)
     for f in fans: k&=~((np.hypot(cx[:,1]-f[1],cx[:,2]-f[2])<f[3]*.93)&(cx[:,0]>f[0]-.2*f[3])&(cx[:,0]<f[0]+1.1*f[3]))     # 风扇前面的假风扇圆盘
     P,U,pt,tx,nm=P[k],U[k],pt[k],tx[k],nm[k]
@@ -210,13 +214,18 @@ def build(mid,quiet=False):
         for b0,b1 in zip(B[:-1],B[1:]):
             s=fs[(v>=b0)&(v<=b1)]
             if len(s)>20: le.append(float(np.percentile(s[:,0],99.6))); te.append(float(np.percentile(s[:,0],.4))); bc.append(float((b0+b1)/2))
-        fi=dict(y0=round(y0,3),y1=round(y1,3),v=[round(a,3) for a in bc],le=[round(a,3) for a in le],te=[round(a,3) for a in te]); vv=np.clip((V[mf,1]-y0)/(y1-y0),-.3,1); LE=np.interp(vv,bc,le); TE=np.interp(vv,bc,te); lv[mf,0]=np.clip((LE-V[mf,0])/np.maximum(LE-TE,.05),0,1); lv[mf,1]=vv
+        hb=np.histogram(fs[:,0],np.arange(-L/2-1,L/2,.2)); k=int(np.searchsorted(hb[1],np.interp(.35,bc,le)))-1      # 整流条最前端：从垂尾往前数，断开了就停（前面的天线不算）
+        while k+2<len(hb[0]) and hb[0][k+1:k+3].sum()>0: k+=1
+        xd=float(hb[1][k+1])
+        fi=dict(xd=round(xd,3),y0=round(y0,3),y1=round(y1,3),v=[round(a,3) for a in bc],le=[round(a,3) for a in le],te=[round(a,3) for a in te]); vv=np.clip((V[mf,1]-y0)/(y1-y0),-.3,1); LE=np.interp(vv,bc,le); TE=np.interp(vv,bc,te); lv[mf,0]=np.clip((LE-V[mf,0])/np.maximum(LE-TE,.05),0,1); lv[mf,1]=vv
     mw=vp==WINGLET
-    if mw.any(): lv[mw,0]=(V[mw,1]-V[mw,1].min())/max(np.ptp(V[mw,1]),.05)
+    if mw.any(): jk=mid if mid in tips.JOINT else 'fence' if sp['rules'][0][0]=='sharklet' else 'sharklet'; lv[mw,0],lv[mw,1]=tips.coords(V,mw,tips.JOINT[jk][0]-ym,jk=='fence')
     for sg in(1,-1):
         s=np.isin(vp,[COWL,LIP,METAL])&(V[:,2]*sg>0)&(V[:,1]<q[:,0].max()); 
         cw=(vp==COWL)&(V[:,2]*sg>0)
-        if cw.any(): xa,xb=V[cw,0].max(),V[cw,0].min(); lv[cw,0]=(xa-V[cw,0])/max(xa-xb,.1); lv[cw,1]=0
+        if cw.any():
+            xa,xb=V[cw,0].max(),V[cw,0].min(); lv[cw,0]=(xa-V[cw,0])/max(xa-xb,.1); g_=[f for f in fans if f[2]*sg>0] or [[0,V[cw,1].mean(),V[cw,2].mean(),1]]; ry,rz=V[cw,1]-g_[0][1],V[cw,2]-g_[0][2]
+            lv[cw,1]=((ry*VN[cw,1]+rz*VN[cw,2])/np.maximum(np.hypot(ry,rz),.01)>-.25)      # 1 = 外表面，0 = 进气道和喷口的内壁（不上涂装）
     W=V[np.isin(vp,[WING,WINGLET,LIP])]; lt={}
     for sg,n in((1,'R'),(-1,'L')):
         s=W[W[:,2]*sg>0]; z=np.abs(s[:,2]).max(); t=s[np.abs(s[:,2])>z-.5]; lt['nav'+n]=[float(t[:,0].max()),float(t[np.argmax(t[:,0]),1]),float(sg*z)]; lt['str'+n]=[float(t[:,0].min()),float(t[np.argmin(t[:,0]),1]),float(sg*z)]

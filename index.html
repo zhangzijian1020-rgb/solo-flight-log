@@ -1957,6 +1957,7 @@ function fades(h){
   (L.night||[]).forEach(l=>{ if(l.show!==lit){ l.show=lit; CZ.dirty=true; } setP(l,"nightAlpha",nf); });
   const dn=styleId==="sat"&&lit?1-.82*nf:1;
   (L.day||[]).forEach(l=>setP(l,"nightAlpha",dn));
+  if(L.capFar){ const a=smooth(1.1e6,2.3e6,h), cut=a>.995; setP(L.capFar,"alpha",a); if(L.cut!==cut){ L.cut=cut; L.merc.cutoutRectangle=cut?C.Rectangle.fromDegrees(-180,-90,180,-64.5):undefined; CZ.dirty=true; } }
   if(L.close) setP(L.close,"alpha",1-smooth(3e5,1.6e6,h));
   if(L.labels) setP(L.labels,"alpha",1-smooth(1.4e6,3.6e6,h));
   if(L.vis) setP(L.vis,"alpha",(L.vis._base||1)*smooth(1.2e5,7e5,h));
@@ -1974,11 +1975,21 @@ function fades(h){
 }
 
 /* 把一张等距圆柱投影的画布直接当成整张地球的贴图 */
-function canvasProvider(cv){
-  return { tilingScheme:new C.GeographicTilingScheme({numberOfLevelZeroTilesX:1,numberOfLevelZeroTilesY:1}), rectangle:C.Rectangle.MAX_VALUE,
+function canvasProvider(cv,rc){
+  return { tilingScheme:new C.GeographicTilingScheme({rectangle:rc||C.Rectangle.MAX_VALUE,numberOfLevelZeroTilesX:1,numberOfLevelZeroTilesY:1}), rectangle:rc||C.Rectangle.MAX_VALUE,
     tileWidth:cv.width, tileHeight:cv.height, minimumLevel:0, maximumLevel:0, tileDiscardPolicy:undefined, errorEvent:new C.Event(),
     credit:undefined, proxy:undefined, hasAlphaChannel:true, ready:true, readyPromise:Promise.resolve(true),
     getTileCredits(){ return undefined; }, requestImage(){ return Promise.resolve(cv); }, pickFeatures(){ return undefined; } };
+}
+/* 两极的盖板：谷歌和 Sentinel 的瓦片都是墨卡托投影，只画到南北纬 85°，南极大陆还带着一块块拼接的色差。
+   所以两极用本站自己的整张底图盖住，边缘在海面上慢慢过渡。lo~hi 是纬度范围，f0→f1 之间从透明变到不透明。 */
+function capLayer(src,lo,hi,f0,f1,sea){
+  const k=src.height/180, w=src.width, h=Math.round((hi-lo)*k), cv=document.createElement("canvas"); cv.width=w; cv.height=h; const x=cv.getContext("2d");
+  x.drawImage(src,0,(90-hi)*k,w,h,0,0,w,h);
+  if(sea){ const d=x.getImageData(0,0,w,h), a=d.data; for(let i=0;i<a.length;i+=4){ const l=.3*a[i]+.59*a[i+1]+.11*a[i+2]; if(l<95){ const q=(1-l/95)*.86; a[i]+=(29-a[i])*q; a[i+1]+=(48-a[i+1])*q; a[i+2]+=(98-a[i+2])*q; } } x.putImageData(d,0,0); }      /* 海的蓝色调到和谷歌的接近 */
+  const Y=la=>(hi-la)*k, g=x.createLinearGradient(0,Y(f0),0,Y(f1)); for(let i=0;i<=8;i++){ const t=i/8; g.addColorStop(t,"rgba(0,0,0,"+(t*t*(3-2*t)).toFixed(3)+")"); }
+  x.globalCompositeOperation="destination-in"; x.fillStyle=g; x.fillRect(0,0,w,h);
+  return new C.ImageryLayer(canvasProvider(cv,C.Rectangle.fromDegrees(-180,lo,180,hi)));
 }
 const HDZ=[
     ["r_cal","d",5,-133.998046875,29.056640625,-106.998046875,42.556640625],
@@ -2199,6 +2210,11 @@ window.czApplyStyle=function(c,S,nim){
     else if(id==="night") L.close=add(gLayer("roadNight",{alpha:0},"road",{brightness:.42,saturation:.25,contrast:1.15}));
     else if(id==="chart") L.close=add(gLayer("roadChart",{alpha:0},"road",{saturation:.45,brightness:1.03}));
     else if(id==="lights") L.close=add(gLayer("sat",{alpha:0,brightness:.5,saturation:.55}));
+  }
+  /* 两极盖板：大块的远看用，小块的一直在 */
+  if((id==="sat"&&(ion||s2))||(id==="terrain"&&ion)){
+    const sea=id==="sat"; L.merc=L.day[L.day.length-1];
+    L.capFar=add(capLayer(c,-90,-56,-57.5,-64,sea)); L.day.push(L.capFar); L.day.push(add(capLayer(c,-90,-80,-81,-83,sea))); L.day.push(add(capLayer(c,77,90,78,84,sea)));
   }
   /* 2) 夜里的城市灯光（只在开着“实时昼夜”时出现在背光面） */
   if(S.nightSrc){
@@ -2591,9 +2607,7 @@ TRIPS.forEach((tr,ci)=>tr.legs.forEach(r=>{
   const est=dep0.startsWith("~"), dep=dep0.replace("~","");
   const L={a,b,ci,y:tr.y,date,fl,al:x.op||airCode(fl),type,reg,seat,img,via:x.via||"",note:x.note||"",
     uid:x.uid||"",imgAsset:x.imgAsset||"",user:!!x.user,apA:(x.ap||[])[0]||a,apB:(x.ap||[])[1]||b,dep,est,dur,km,line:{type:"LineString",coordinates:pts},seed:Math.random()};
-  L.interp=t=>{const k=t*km;let s=segs[segs.length-1];for(const g of segs){if(k<=g.at+g.d){s=g;break;}}return s.ip(Math.max(0,Math.min(1,(k-s.at)/s.d)));};
-  L.alt=t=>{const k=t*km;let s=segs[segs.length-1];for(const g of segs){if(k<=g.at+g.d){s=g;break;}}
-    return Math.min(.11,.012+s.d/EARTH*.045)*Math.sin(Math.PI*Math.max(0,Math.min(1,(k-s.at)/s.d)));};
+  flightPath(L,pts,segs,km);
   const flyMin=dur||Math.round(km/780*60+35);
   L.t0=toUTC(Date.parse(date+"T"+(dep||"12:00")+":00Z"),CITIES[a].tz);
   L.t1=L.t0+flyMin*6e4;
@@ -2601,7 +2615,7 @@ TRIPS.forEach((tr,ci)=>tr.legs.forEach(r=>{
   LEGS.push(L);
 }));
 LEGS.forEach((L,i)=>{
-  L.i=i; L.n=Math.max(12,Math.min(72,Math.round(L.km/110))); L.smp=[];
+  L.i=i; L.n=Math.max(40,Math.min(110,Math.round(L.km/60))); L.smp=[];
   for(let j=0;j<=L.n;j++){const t=j/L.n,g=L.interp(t),l=g[0]*Math.PI/180,p=g[1]*Math.PI/180,c=Math.cos(p);L.smp.push({g,x:c*Math.cos(l),y:Math.sin(p),z:-c*Math.sin(l),a:L.alt(t)});}
 });
 CODES.length=0; LEGS.forEach(L=>[L.a,L.b].forEach(c=>{if(!CODES.includes(c))CODES.push(c);}));
@@ -2881,7 +2895,7 @@ function sunPos(){
 const STYLES={
   night:{zh:"夜航",relief:.012,shade:5,kind:"vector",route:"#ffb85c",hot:"#fff3dc",nightDim:.5,rim:[.3,.42,1],
     pal:{o1:"#142a4d",o2:"#0b1630",land:"#2b3242",visited:"#d9a35e",va:.3,border:"rgba(0,0,0,.5)",coast:"rgba(160,185,235,.26)",grat:"rgba(160,185,235,.06)"}},
-  sat:{zh:"卫星",relief:.02,shade:9,kind:"image",src:"tex/day.webp",nightSrc:"tex/night.webp",route:"#ffc76a",hot:"#ffffff",casing:1,nightDim:.35,rim:[.35,.55,1],dim:.06,
+  sat:{zh:"卫星",relief:.02,shade:9,kind:"image",src:"tex/day.webp",nightSrc:"tex/nightside.webp",route:"#ffc76a",hot:"#ffffff",casing:1,nightDim:.35,rim:[.35,.55,1],dim:.06,
     border:"rgba(255,255,255,.22)",vfill:"rgba(255,184,92,.13)",vstroke:"rgba(255,205,130,.8)"},
   terrain:{zh:"地形",relief:.03,shade:14,kind:"terrain",route:"#e8452c",hot:"#ffffff",casing:1,nightDim:.45,rim:[.4,.55,.95],dim:.1,
     border:"rgba(60,50,40,.42)",vfill:"rgba(232,69,44,.10)",vstroke:"rgba(190,45,25,.75)"},
@@ -2990,6 +3004,7 @@ function flatImg(px){
   }
   return flatCache.c;
 }
+function dusk(x,path,al){ if(!al) return; const [sl,sp]=sunPos(), n=14, k=1-Math.pow(1-al,1/n); x.fillStyle="rgba(3,5,18,"+k.toFixed(4)+")"; for(let i=0;i<n;i++){ x.beginPath(); path(d3.geoCircle().center([sl+180,-sp]).radius(98-i*2).precision(4)()); x.fill(); } }
 function drawBase(lo){
   const x=xBase; x.clearRect(0,0,W,H);
   if(view.mode==="flat"){
@@ -3002,7 +3017,7 @@ function drawBase(lo){
       for(let X=x0;X<left+ww;X+=ww) x.drawImage(img,X,top,ww+1,hh);
       if(window.detFlat) detFlat(x,x0,top,ww,hh,left);
     }else{x.fillStyle=COL.ocean; x.fillRect(left,top,ww,hh);}
-    if(night){const [sl,sp]=sunPos();x.beginPath();path(d3.geoCircle().center([sl+180,-sp]).radius(90).precision(2)());x.fillStyle="rgba(3,5,18,"+(.42*(STYLES[styleId].nightDim<1?1:0))+")";x.fill();}
+    if(night) dusk(x,path,STYLES[styleId].nightDim<1?.42:0);
     x.restore();
     x.strokeStyle="rgba(150,175,255,.25)"; x.lineWidth=1; x.strokeRect(left,top,ww,hh);
     baseIsLo=false; return;
@@ -3019,7 +3034,7 @@ function drawBase(lo){
   x.beginPath(); path({type:"FeatureCollection",features:GEO.feats.filter(f=>visitedIds.has(f.id))}); x.fillStyle=P.visited; x.globalAlpha=P.va; x.fill(); x.globalAlpha=1;
   x.beginPath(); path(GEO.borders); x.strokeStyle=P.border; x.lineWidth=.7; x.stroke();
   x.beginPath(); path(GEO.land); x.strokeStyle=P.coast; x.lineWidth=.6; x.stroke();
-  if(night){const [sl,sp]=sunPos();x.beginPath();path(d3.geoCircle().center([sl+180,-sp]).radius(90).precision(2)());x.fillStyle="rgba(3,5,18,.42)";x.fill();}
+  if(night) dusk(x,path,.42);
   const sh=x.createRadialGradient(cx,cy,radius*.55,cx,cy,radius);
   sh.addColorStop(0,"rgba(0,0,0,0)"); sh.addColorStop(1,"rgba(4,6,22,.55)");
   x.fillStyle=sh; x.beginPath(); x.arc(cx,cy,radius,0,7); x.fill();
@@ -3432,13 +3447,358 @@ function buildPlane3D(F,col,type,code,reg){
   shadow.renderOrder=-1;
   return {grp,shadow,strobes:[st1,st2,st3],beacons:[b1,b2],len:L*U3};
 }
+/* ================= 一班飞机怎么飞 =================
+   航迹：大圆航线，两头各加一个离场 / 进近的转弯，像真实的飞行轨迹。
+   高度：贴着地面滑出 → 爬升 → 平飞 → 更长的下降 → 贴着地面落地，两头的坡度都是零。
+   姿态：和画面上的坡度分开算。地球上的高度是放大过的，直接照坡度摆机头会像往下栽；
+         真飞机下降时机头几乎是平的，接地前还要轻轻抬起来，这里照真的来。
+   注意：flightPath 在脚本很靠前的地方就会用到，里面不能引用后面才定义的常量。 */
+function flightPath(L,pts,segs,km){
+  const RD=Math.PI/180, RE=6371, ss=x=>{ x=Math.max(0,Math.min(1,x)); return x*x*(3-2*x); }, h32=s=>{ let h=2166136261; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return h>>>0; };
+  const S=segs.map((s,i)=>{ const d=s.d, q=h32(L.date+L.fl+i), k=Math.exp(-d/900), u=1/6371;
+    return {d,at:s.at,ip:s.ip,c:Math.min(.25+.09*k,1500/d),e:Math.min(.33+.10*k,2300/d),H:Math.max(.0016,Math.min(.05,.072*d*u)),
+      w:Math.min(75,.020*d)*u,r0:Math.min(.30,1300/d),r1:Math.min(.32,1600/d),s0:q&1?1:-1,s1:q&2?1:-1}; });
+  const seg=t=>{ const k=Math.max(0,Math.min(1,t))*km; let s=S[S.length-1]; for(const g of S) if(k<=g.at+g.d){ s=g; break; } return [s,Math.max(0,Math.min(1,(k-s.at)/s.d))]; };
+  const gg=x=>x<=0||x>=1?0:x*(1-x)*(1-x)*(1-x)/.10547, g2=x=>x>=1?0:-6*(1-x)*(1-2*x)/6;      /* 转弯：横向偏移和它的二阶导（决定坡度） */
+  const off=(s,f)=>s.w*(s.s0*gg(f/s.r0)+s.s1*gg((1-f)/s.r1));
+  const A=(s,f)=>s.H*ss(f/s.c)*ss((1-f)/s.e);
+  L.interp=t=>{ const [s,f]=seg(t), g=s.ip(f), o=off(s,f); if(Math.abs(o)<1e-6) return g;
+    const a=s.ip(Math.max(0,f-.004)), b=s.ip(Math.min(1,f+.004)), cl=Math.cos(g[1]*RD), dx=(((b[0]-a[0]+540)%360)-180)*cl, dy=b[1]-a[1], n=Math.hypot(dx,dy)||1;
+    return [g[0]+dy/n*o/RD/Math.max(.05,cl),g[1]-dx/n*o/RD]; };      /* 往航向右侧为正 */
+  L.alt=t=>{ const [s,f]=seg(t); return A(s,f); };
+  L.fr=t=>{ const [s,f]=seg(t); return [f,s.d,s.c,s.e]; };
+  /* 俯仰和坡度（度）：爬升抬头，平飞微微抬头，下降几乎放平，接地前拉平 */
+  L.att=t=>{ const [s,f]=seg(t), e=.004, g=Math.atan((A(s,Math.min(1,f+e))-A(s,Math.max(0,f-e)))*RE/(2*e*s.d))/RD, k=Math.min(1,900/s.d);
+    let p=(g>0?Math.min(11.5,g*.62):Math.max(-3.6,g*.26))+1.4*ss(f/.03)*ss((1-f)/.02);
+    p+=5.5*ss(f/(.02*k+.004))*(1-ss((f-.05*k)/(.10*k+.01))); p+=6.4*ss((f-1+.075*k+.006)/(.045*k+.003))*(1-ss((f-1+.014*k+.002)/(.014*k+.002)));
+    const air=ss(f/.035)*ss((1-f)/.045); return [p,air*17*(s.s0*g2(f/s.r0)+s.s1*g2((1-f)/s.r1))]; };
+  /* 快慢：起步慢、落地慢，中间快；总时长不变 */
+  const v=t=>{ const [,f]=seg(t); return Math.min(.20+.80*ss(f/.17),.24+.76*ss((1-f)/.24)); }; let K=0; for(let i=0;i<200;i++) K+=1/v((i+.5)/200)/200;
+  L.rate=t=>t>=1?0:K*v(t);
+}
+/* ---------- 镜头 ---------- */
+/* 临界阻尼：起步和停下都是缓的，换机位时不会一顿 */
+function sdamp(o,k,cur,to,tau,dt){ const w=2/tau, x=w*dt, ex=1/(1+x+.48*x*x+.235*x*x*x), d=cur-to, q=((o[k]||0)+w*d)*dt; o[k]=((o[k]||0)-w*q)*ex; return to+(d+q)*ex; }
+const FSH={chase:{o:16,t:64,m:1,l:1},side:{o:82,t:68,m:1.10,l:.55},wing:{o:36,t:71,m:1.30,l:.8},front:{o:158,t:65,m:1.10,l:.1},orbit:{o:44,t:59,m:.96,l:.35,spin:1},top:{o:0,t:0,m:.74,l:0,abs:1}};
+/* 自动机位：起飞一个、平飞一个、落地一个，按班次轮换；很短的航班只用一两个 */
+const FDIR=[["side","orbit","chase"],["chase","side","front"],["wing","orbit","side"],["front","side","wing"],["chase","wing","orbit"],["orbit","chase","side"]];
+const FC={v:{}};
+function flightShot(){
+  const PL=playLeg(), real=play.dur/Math.max(.25,speed), d=FDIR[play.i%FDIR.length], t=play.t; if(!PL) return d[0];
+  const [f,,c,e]=PL.fr(t); return real<3000?d[0]:real<5200?(t<.52?d[0]:d[2]):f<c+.04?d[0]:f<1-e*.86?d[1]:d[2];
+}
+/* 起飞城市离当前画面很远时：镜头先飞过去，飞机等着它 */
+function flightBegin(L){
+  FC.v={}; FC.j=0; FC.cut=0; FC.cu=900; if(!is3D()||REDUCED) return; const g=L.interp(0), a=d3.geoDistance([view.lon,view.lat],g)/D2R; if(a<5) return;
+  FC.cu=0; FC.j=(750+Math.min(1500,a*15))/Math.sqrt(Math.max(1,speed)); FC.ip=d3.geoInterpolate([view.lon,view.lat],g); FC.lk=Math.log(view.k); FC.dip=Math.min(1.1,a/45); play.hold=Math.max(play.hold,FC.j*.92);
+}
+function flightCam(PL,now,dt){
+  if(FC.cut){ FC.cut=0; FC.j=0; FC.v={}; FC.cu=900; } FC.cu=Math.max(0,(FC.cu||0)-dt);      /* 暂停过、自己转过地球：缓缓跟回飞机 */
+  const s=Math.min(.05,dt/1000), sp=Math.sqrt(Math.max(1,speed)), t=play.t, [f,d,c,e]=PL.fr(t), sm=(a,b,x)=>{ x=Math.max(0,Math.min(1,(x-a)/(b-a))); return x*x*(3-2*x); };
+  const cm=camShot(), S=FSH[cm]||FSH.chase, sg=(PL.i*7+3)%5<2?-1:1, near=1+.30*(1-sm(0,c*1.1,f))+.32*sm(1-e*.8,1,f);
+  if(cm!==lastShot){ lastShot=cm; shotN++; camTag(cm); }
+  const kt=Math.max(2.1,Math.min(12,7600/d))*S.m*near, hd=heading(PL,t), tb=S.abs?S.o:hd+S.o*sg+(S.spin?now*.010*sg:0), tt=S.abs?S.t:Math.min(77,S.t+7*(1-sm(0,c,f))+5*sm(1-e*.7,1,f));
+  /* 画面中心放在飞机前方一点，看得见它要去的方向；快落地时收回来 */
+  const lead=Math.min(.14,1250/(view.k*d))*S.l*(1-sm(.70,.97,t)), g=PL.interp(Math.min(1,t+lead)), jp=play.el<FC.j, jq=jp?play.el/FC.j:1, je=jq<.5?4*jq*jq*jq:1-Math.pow(-2*jq+2,3)/2, jump=FC.cu/900, e1=1-Math.exp(-dt/(120+420*jump)/sp);
+  const cc=jp?FC.ip(je):d3.geoInterpolate([view.lon,view.lat],g)(e1); view.lon=cc[0]; view.lat=cc[1]; view.alt+=(PL.alt(t)*.92-view.alt)*e1;
+  const T=(S.abs?.7:.62)/sp; view.bearing=sdamp(FC.v,"b",view.bearing,view.bearing+angDiff(tb,view.bearing),T,s); view.tilt=sdamp(FC.v,"t",view.tilt,tt,T*1.1,s); if(jp) view.k=Math.exp(FC.lk+(Math.log(kt)-FC.lk)*je-FC.dip*4*je*(1-je)); else view.k=Math.exp(sdamp(FC.v,"k",Math.log(view.k),Math.log(kt),T*1.25,s));
+}
+/* ---------- 画面：帷幕、前方航线、尾迹、起飞和落地的波纹 ---------- */
+function ringPath(x,g,deg){ x.beginPath(); let pen=false; const c=Math.max(.05,Math.cos(g[1]*D2R)); for(let i=0;i<=36;i++){ const a=i/36*Math.PI*2, p=PJ([g[0]+Math.cos(a)*deg/c,g[1]+Math.sin(a)*deg],0); if(!p){ pen=false; continue; } if(pen) x.lineTo(p[0],p[1]); else x.moveTo(p[0],p[1]); pen=true; } }
+function flightFx(x,PL,now,RC){
+  const t=Math.min(1,play.t), [f,d]=PL.fr(t), px=57.3/(.40*Math.min(W,H)*view.k), P=q=>{ const g=PL.interp(q); return PJ(g,PL.alt(q)); }, G0=q=>PJ(PL.interp(q),0), sm=(a,b,v)=>{ v=Math.max(0,Math.min(1,(v-a)/(b-a))); return v*v*(3-2*v); };
+  x.save(); x.lineCap="round"; x.lineJoin="round";
+  /* 航线到地面之间的帷幕：一眼看出飞得多高 */
+  { const n=34, a0=Math.max(0,t-.62); let a=null, b=null; x.fillStyle=RC; for(let i=0;i<=n;i++){ const q=a0+(t-a0)*i/n, u=P(q), v=G0(q); if(u&&v&&a&&b){ x.globalAlpha=(.03+.15*Math.pow(i/n,1.6))*(1-.85*sm(.86,1,i/n)); x.beginPath(); x.moveTo(a[0],a[1]); x.lineTo(u[0],u[1]); x.lineTo(v[0],v[1]); x.lineTo(b[0],b[1]); x.closePath(); x.fill(); } a=u; b=v; } }
+  /* 还没飞的那一段：细虚线 */
+  if(t<.985){ x.beginPath(); let pen=false; for(let i=0;i<=60;i++){ const p=P(t+(1-t)*i/60); if(!p){ pen=false; continue; } if(pen) x.lineTo(p[0],p[1]); else x.moveTo(p[0],p[1]); pen=true; } x.setLineDash([1.5,8]); x.lineDashOffset=-now*.012; x.strokeStyle="#fff"; x.globalAlpha=.55; x.lineWidth=1.6; x.stroke(); x.setLineDash([]); }
+  /* 目的地：一道淡淡的光柱和呼吸的圆圈 */
+  const gb=PL.interp(1), ga=PL.interp(0), pb=PJ(gb,0), near=sm(.30,.62,f);
+  if(pb&&near>0){ const top=PJ(gb,.028/Math.sqrt(view.k)); if(top){ const g=x.createLinearGradient(pb[0],pb[1],top[0],top[1]); g.addColorStop(0,RC); g.addColorStop(1,"rgba(255,255,255,0)"); x.strokeStyle=g; x.globalAlpha=.75*near; x.lineWidth=2.2; x.beginPath(); x.moveTo(pb[0],pb[1]); x.lineTo(top[0],top[1]); x.stroke(); }
+    const q=(now%2200)/2200; ringPath(x,gb,(12+34*q)*px); x.strokeStyle=RC; x.globalAlpha=.7*near*(1-q); x.lineWidth=1.6; x.stroke(); }
+  /* 起飞、落地时地面上的波纹 */
+  const rip=(g,ms)=>{ for(let i=0;i<3;i++){ const q=(ms-i*230)/1300; if(q<=0||q>=1) continue; ringPath(x,g,(8+105*(1-Math.pow(1-q,2.2)))*px); x.strokeStyle="#fff"; x.globalAlpha=.75*Math.pow(1-q,1.6); x.lineWidth=2.6*(1-q)+.6; x.stroke(); } };
+  if(play.el-FC.j<2200) rip(ga,(play.el-FC.j*.92)*Math.max(1,speed)-120); if(play.t>=1) rip(gb,(play.settle||0)+260);
+  /* 尾迹：两道，越往后越宽越淡；高度越高越明显 */
+  const len=Math.min(.30,2300/(view.k*d)), hi=.35+.65*sm(0,.8,PL.alt(t)/Math.max(1e-6,PL.alt(.5))), sp=PLPX()*.085; let p1=P(t);
+  if(p1){ const N=26, pt=[]; for(let i=0;i<=N;i++){ const q=t-len*Math.pow(i/N,1.15); if(q<0) break; const p=P(q); if(!p) break; pt.push(p); }
+    if(pt.length>3){ const z=pt[pt.length-1], g=x.createLinearGradient(p1[0],p1[1],z[0]+.01,z[1]); g.addColorStop(0,"rgba(255,255,255,0)"); g.addColorStop(.10,"rgba(255,255,255,"+(.60*hi).toFixed(3)+")"); g.addColorStop(.5,"rgba(255,255,255,"+(.24*hi).toFixed(3)+")"); g.addColorStop(1,"rgba(255,255,255,0)"); x.fillStyle=g; x.globalAlpha=1;
+      for(const s of [-1,1]){ const A=[], B=[]; for(let i=1;i<pt.length;i++){ const a=pt[i-1], b=pt[Math.min(pt.length-1,i+1)], dx=b[0]-a[0], dy=b[1]-a[1], n=Math.hypot(dx,dy)||1, k=sp*Math.min(1,i/3)*s*.9, h=.5+2.7*i/N, nx=-dy/n, ny=dx/n; A.push([pt[i][0]+nx*(k+h),pt[i][1]+ny*(k+h)]); B.push([pt[i][0]+nx*(k-h),pt[i][1]+ny*(k-h)]); }
+        x.beginPath(); A.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1])); for(let i=B.length-1;i>=0;i--) x.lineTo(B[i][0],B[i][1]); x.closePath(); x.fill(); } }
+    /* 刚飞过的一段亮一点 */
+    const g=x.createLinearGradient(p1[0],p1[1],(pt[pt.length-1]||p1)[0]+.01,(pt[pt.length-1]||p1)[1]); g.addColorStop(0,"rgba(255,255,255,.95)"); g.addColorStop(1,"rgba(255,255,255,0)"); x.beginPath(); pt.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1])); x.strokeStyle=g; x.globalAlpha=.8; x.lineWidth=2.2; x.stroke(); }
+  x.restore();
+}
+
+/* ================= 涂装 v5：每家航司一套独立的原创图案 =================
+   画在“摊开”的机身上，单位是米：x 沿机身（机头为正），s 绕机身一圈的弧长。
+   s=0 是机身最宽处，s=Q 是机背正中，s=-Q 是机腹正中（Q=R·π/2），垂尾从 s=Q 往上接着量。
+   这样图案从机腹绕到机背、再爬上垂尾是连续的，不会在机背拉花。
+   颜色取各家的色系，图案都是本站自己画的，不含任何航司标志。
+   字段：e 发动机样式，w 小翼样式，b 机身底色，g 机腹灰，f 航司代码的字体，t 注册号位置（占机长的比例） */
+const LVX={
+  CX:{t:.19,n:"facet", e:2,w:3,s:"#9cc9bf"},             CA:{t:.112,n:"silk",  e:3,w:1,s:"#e2ae45"},
+  MU:{t:.165,n:"racer", e:6,w:0,s:"#d3172e",a:"#5f8fd6"}, HU:{t:.085,n:"sunray",e:1,w:0,s:"#f0b63c"},
+  CZ:{t:.19,n:"tide",  e:4,w:2,s:"#e1262f",a:"#7cc0ea"}, ZH:{t:.075,n:"terrace",e:2,w:1,p:"#a5131c",s:"#d9a441",a:"#f3dfae"},
+  "3U":{t:.06,n:"ridge",e:0,w:2,p:"#bd1620",s:"#f3b84a"},MF:{t:.2,n:"spray", e:5,w:2,p:"#1756a8",s:"#7cc4ee"},
+  UO:{t:.03,n:"skyline",e:1,w:1,p:"#5a2590",s:"#ff8a3c",a:"#d23c9a"},NZ:{t:.055,n:"contour",e:1,w:3,p:"#131417",s:"#c9ced4"},
+  FR:{t:.03,n:"diagonal",e:3,w:4,p:"#0b3a8c",s:"#f3c61f",a:"#3f7fd0"},RR:{t:.14,n:"harlequin",e:1,w:4,p:"#f2c200",s:"#17171b"},
+  W6:{t:.135,n:"pixel", e:5,w:1,p:"#c4007a",s:"#3a1d6e"}, BA:{t:.13,n:"pinstripe",e:1,w:3,p:"#14285c",s:"#c8202e",a:"#8fa9d6"},
+  KQ:{t:.13,n:"bead",  e:7,w:0,p:"#b3161d",s:"#17181a",a:"#1f7a4c"},QR:{t:.155,n:"lattice",e:1,w:0,b:"#ece9e4",p:"#5c0632",s:"#b08a99"},
+  TK:{t:.16,n:"kilim", e:3,w:2,p:"#c4101f",s:"#ffffff",a:"#7d0b16"},UA:{t:.12,n:"aurora",e:5,w:1,p:"#16306f",s:"#3f8fe0",a:"#7d5fd8"}
+};
+const mixHex=(a,b,t)=>{ const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)), A=p(a), B=p(b); return "#"+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,"0")).join(""); };
+const hexA=(h,a)=>h+Math.round(Math.max(0,Math.min(1,a))*255).toString(16).padStart(2,"0");
+function rnd(seed){ let s=seed>>>0||1; return ()=>((s=Math.imul(s^s>>>15,s|1),s^=s+Math.imul(s^s>>>7,s|61),((s^s>>>14)>>>0)/4294967296)); }
+/* 平滑的二维噪声：等高线、山脊、极光都用它 */
+function noise2(seed){ const h=(i,j)=>{ let q=Math.imul(i*374761393+j*668265263+seed,1274126177); q=Math.imul(q^q>>>13,1103515245); return ((q^q>>>16)>>>0)/4294967296; }, f=t=>t*t*(3-2*t);
+  return (x,y)=>{ const i=Math.floor(x), j=Math.floor(y), u=f(x-i), v=f(y-j); return (h(i,j)*(1-u)+h(i+1,j)*u)*(1-v)+(h(i,j+1)*(1-u)+h(i+1,j+1)*u)*v; }; }
+const lvOf=(code,lv)=>{ const o=LVX[code]||{n:"sweep",e:2,w:0}; return Object.assign({},o,{P:o.p||lv.p,S:o.s||lv.s,A:o.a||mixHex(o.p||lv.p,"#ffffff",.45)}); };
+/* 一块画布的作画环境：c 是画笔，坐标已经换成米，向上为正 */
+function artPen(cv,box,h,o,code){
+  const c=cv.getContext("2d"), L=h.L, R=h.R, Q=R*Math.PI/2, f=h.fin, tl=Math.min(-L/2,...(f.te||[0])), fh=(f.y1||6)-(f.y0||R);
+  c.setTransform(cv.width/(box[2]-box[0]),0,0,-cv.height/(box[3]-box[1]),-box[0]*cv.width/(box[2]-box[0]),box[3]*cv.height/(box[3]-box[1])); c.lineJoin="round";
+  const fx=(v,a)=>{ if(!f.v||!f.v.length) return tl; for(let i=1;i<f.v.length;i++) if(f.v[i]>=v){ const q=(v-f.v[i-1])/(f.v[i]-f.v[i-1]||1); return a[i-1]+(a[i]-a[i-1])*Math.max(0,q); } return a[a.length-1]; };
+  const lr=fx(0,f.le||[]), xd=f.xd||lr, a4=fx(.42,f.le||[]), a9=fx(.95,f.le||[]), ls=v=>a4+(a9-a4)/.53*(v-.42), le0=lr+Math.max(0,Math.min(1.15*R,.5*(xd-lr))), te0=fx(0,f.te||[]), le=v=>v>=0?fx(v,f.le):lr-v*fh*.62, te=v=>v>=0?fx(v,f.te):tl-.3;
+  const seed=[...(code||"zz")].reduce((a,q)=>a*31+q.charCodeAt(0),7);
+  const A={c,h,L,R,Q,tl,nx:L/2,le0,lr,te0,fh,fx:Math.max(lr+.35,xd+.12),top:Q+fh,m:R/2,le,te,box,P:o.P,S:o.S,A:o.A,rand:rnd(seed*2654435761),noise:noise2(seed*7919),
+    fin:(u,v)=>{ const a=v>=0?ls(v):ls(0)-v*fh*.62, b=te(v); return [a+(b-a)*u,Q+fh*v]; },
+    sOf:(x,y)=>{ const pr=h.prof, d=Math.max(0,L/2-x), i=Math.min(pr[0].length-2,Math.floor(d)), t=Math.min(1,d-i), hw=pr[1][i]+(pr[1][i+1]-pr[1][i])*t, tp=pr[0][i]+(pr[0][i+1]-pr[0][i])*t; return R*Math.asin(Math.max(-1,Math.min(1,(y-(tp-hw))/Math.max(.05,hw)))); },
+    nosed:x=>Q*.75*sst(L/2-h.nose*1.7,L/2-h.nose*.55,x),      /* 机腹色带到机头前要收掉 */
+    /* 注册号的位置要留白，散开的图案绕着走 */
+    clear:(x,q,r)=>Math.abs(x+L*(o.t||.215))<(h.narrow?2.05:2.75)+r&&Math.abs(q-R*.64)<(h.narrow?.62:.85)+r,
+    poly(p,fill){ c.beginPath(); p.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1])); c.closePath(); if(fill){ c.fillStyle=fill; c.fill(); } },
+    /* 过这些点的平滑曲线 */
+    curve(p,open){ c.beginPath(); c.moveTo(p[0][0],p[0][1]); for(let i=0;i<p.length-1;i++){ const a=p[Math.max(0,i-1)], b=p[i], d=p[i+1], e=p[Math.min(p.length-1,i+2)]; c.bezierCurveTo(b[0]+(d[0]-a[0])/6,b[1]+(d[1]-a[1])/6,d[0]-(e[0]-b[0])/6,d[1]-(e[1]-b[1])/6,d[0],d[1]); } if(!open) c.closePath(); },
+    line(p,col,w){ A.curve(p,true); c.strokeStyle=col; c.lineWidth=w; c.stroke(); },
+    grad(x0,y0,x1,y1,st){ const g=c.createLinearGradient(x0,y0,x1,y1); st.forEach(q=>g.addColorStop(q[0],q[1])); return g; },
+    /* 尾部整块：垂尾全部，加机身后段；d 往前挪多少米，k 是机腹比机背靠后多少（负数反过来） */
+    zone(d=0,k=1.2){ const a=A.fx, b=le0+.6*R+d; c.beginPath(); c.moveTo(a,A.top+1); c.lineTo(a,Q+.03); c.lineTo(b,Q+.03); c.bezierCurveTo(b-.05*R*k,Q*.45,b-.55*R*k,-Q*.35,b-1.25*R*k,-Q-.6); c.lineTo(tl-2,-Q-.6); c.lineTo(tl-2,A.top+1); c.closePath(); },
+    all(col){ c.fillStyle=col; c.fillRect(box[0],box[1],box[2]-box[0],box[3]-box[1]); },
+    /* 沿机腹的色带：上沿高度由 e(x) 给出 */
+    belly(e,fill){ c.beginPath(); c.moveTo(box[0],-Q-1); for(let i=0;i<=160;i++){ const x=box[0]+(box[2]-box[0])*i/160; c.lineTo(x,Math.min(Q-.02,e(x))-A.nosed(x)); } c.lineTo(box[2],-Q-1); c.closePath(); c.fillStyle=fill; c.fill(); } };
+  return A;
+}
+const sst=(a,b,t)=>{ t=Math.max(0,Math.min(1,(t-a)/(b-a))); return t*t*(3-2*t); };
+const LVP={
+/* 国泰：玉石切面。每一面按自己的朝向受光，往前散成碎片 */
+facet(A){ const {c,Q,R,m,tl,le0,top,P,S,rand}=A, st=1.02*m, x0=tl-st*2, nx=Math.ceil((le0+R*5-x0)/st)+1, ny=Math.ceil((top+Q+2)/(st*.9))+1, pt=[];
+  for(let j=0;j<=ny;j++){ pt[j]=[]; for(let i=0;i<=nx;i++) pt[j][i]=[x0+i*st+(j%2)*st*.5+(rand()-.5)*st*.62,-Q-.8+j*st*.9+(rand()-.5)*st*.62]; }
+  const D=mixHex(P,"#001a17",.55), M=mixHex(P,"#1fa08d",.45), H=mixHex(P,"#d7f2ea",.72);
+  for(let j=0;j<ny;j++) for(let i=0;i<nx;i++){ const a=pt[j][i], b=pt[j][i+1], d=pt[j+1][i], e=pt[j+1][i+1]; for(const T of (j%2?[[a,b,e],[a,e,d]]:[[a,b,d],[b,e,d]])){
+    const cx=(T[0][0]+T[1][0]+T[2][0])/3, cs=(T[0][1]+T[1][1]+T[2][1])/3, bd=le0+1.0*R-(cs<Q?(Q-cs)*.36:0), q=(bd-cx)/(R*2.6), r=rand(), r2=rand(), r3=rand(), fin=cs>Q-.2; if(fin&&cx>le0+1.2) continue;
+    if(!fin&&q<0&&r3>Math.pow(1+q,1.6)*.95) continue; const k=!fin&&q<0?.35+.6*Math.max(0,1+q):1; if(k<.4&&q<-1||!fin&&q<.1&&A.clear(cx,cs,st*.45*k)) continue;
+    const lit=.5+.5*Math.sin(r*6.28+cx*.35)*.9+.22*((cs+Q)/(top+Q)-.4), col=r2<.07?S:r2<.10?H:lit<.5?mixHex(D,P,Math.max(0,lit)*2):mixHex(P,M,Math.min(1,(lit-.5)*2)); const Z=T.map(p=>[cx+(p[0]-cx)*k,cs+(p[1]-cs)*k]);
+    A.poly(Z,col); if(k===1){ c.strokeStyle=col; c.lineWidth=.02; c.stroke(); c.beginPath(); c.moveTo(Z[0][0],Z[0][1]); c.lineTo(Z[1][0],Z[1][1]); c.strokeStyle="rgba(225,250,243,.30)"; c.lineWidth=.022*m; c.stroke(); } } } },
+/* 国航：绸带。几条会翻面的带子从机腹卷起来，甩上垂尾 */
+silk(A){ const {c,Q,R,L,m,le0,P,S,top,tl}=A; A.zone(.1*R,1.5); c.fillStyle=A.grad(le0,0,tl,top,[[0,mixHex(P,"#ffffff",.06)],[.6,P],[1,mixHex(P,"#30000a",.45)]]); c.fill();
+  const rib=(pts,w0,fr,ph,col,back)=>{ const N=130, at=t=>{ const q=t*(pts.length-1), i=Math.min(pts.length-2,Math.floor(q)), u=q-i, g=j=>pts[Math.max(0,Math.min(pts.length-1,j))]; return [0,1].map(k=>{ const a=g(i-1)[k], b=g(i)[k], d=g(i+1)[k], e=g(i+2)[k]; return .5*((2*b)+(-a+d)*u+(2*a-5*b+4*d-e)*u*u+(-a+3*b-3*d+e)*u*u*u); }); };
+    let pa=null, pb=null; for(let i=0;i<=N;i++){ const t=i/N, p=at(t), p2=at(Math.min(1,t+.004)), p1=at(Math.max(0,t-.004)), dx=p2[0]-p1[0], dy=p2[1]-p1[1], n=Math.hypot(dx,dy)||1, tw=Math.cos(t*fr+ph), w=w0*(.12+.88*Math.abs(tw))*Math.min(1,t*7)*.5, a=[p[0]-dy/n*w,p[1]+dx/n*w], b=[p[0]+dy/n*w,p[1]-dx/n*w];
+      if(pa){ const base=tw>0?col:back, sh=Math.abs(tw), q=sh>.82?mixHex(base,"#ffffff",(sh-.82)*1.6):mixHex(base,"#1a0006",(.82-sh)*.62); A.poly([pa,a,b,pb],q); c.strokeStyle=q; c.lineWidth=.03; c.stroke(); } pa=a; pb=b; } };
+  const F=A.fin, G2=mixHex(S,"#7a4a08",.35), D=mixHex(P,"#ff6a5c",.28);
+  rib([[L*.30,-Q*.98],[L*.05,-Q*.82],[-L*.16,-Q*.52],[le0+R*1.2,Q*.35],F(.10,.10),F(.30,.55),F(.35,1.15)],1.5*m,9.5,.4,D,mixHex(P,"#40000c",.3));
+  rib([[L*.20,-Q*.80],[-L*.02,-Q*.92],[-L*.20,-Q*.62],[le0+R*.2,Q*.10],F(.40,.05),F(.52,.50),F(.75,1.1)],1.15*m,11,2.2,S,G2);
+  rib([[L*.08,-Q*1.0],[-L*.12,-Q*.74],[-L*.26,Q*.02],[le0-R*.6,Q*.62],F(.62,.25),F(.62,.65),F(.52,1.15)],.62*m,14,1.1,"#fff3d8",S);
+  rib([[-L*.02,-Q*1.02],[-L*.20,-Q*.80],[le0-R*.5,-Q*.35],F(.75,-.12),F(.86,.30),F(.84,.75),F(.95,1.2)],1.3*m,8,3.0,mixHex(P,"#5a000f",.5),P);
+  A.line([[L*.44,-Q*.60],[L*.20,-Q*.66],[-L*.10,-Q*.52],[-L*.24,-Q*.12],[le0+R*1.35,Q*.62],[le0+R*.75,Q*.99]],S,.085*m); },
+/* 东航：弯折的平行条纹。沿机腹水平跑，到机尾整齐地折上垂尾 */
+racer(A){ const {c,Q,R,L,m,le0,P,S,top,tl,fh}=A, k=(A.le(.95)-A.le(.45))/(fh*.5), sl=k<0?k:-.8;      /* 折上去以后和垂尾前缘平行 */
+  const Dk=mixHex(P,"#050d2a",.35), at=(s,d)=>le0+R*.95+d+(s-Q)*sl*(s>Q?1:.72);
+  const bar=(d,w,s0,x1,col)=>{ const r=1.5*m, e=x=>x, a=[],b=[]; const mk=(dd,ss)=>{ const o=[]; o.push([at(top+2,dd),top+2]); o.push([at(Q,dd),Q]); for(let q=0;q<=12;q++){ const s=Q+(ss+r-Q)*q/12; o.push([at(s,dd),s]); } const xb=at(ss+r,dd); for(let q=1;q<=10;q++){ const t=q/10*Math.PI/2; o.push([xb+r*1.25*(1-Math.cos(t))*1.0,ss+r-r*Math.sin(t)]); } return o; };
+    const o1=mk(d,s0), o2=mk(d-w,s0-w*.82); c.beginPath(); o1.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1])); c.lineTo(x1,s0); c.lineTo(x1-w*.9,s0-w*.82); o2.reverse().forEach(p=>c.lineTo(p[0],p[1])); c.closePath(); c.fillStyle=col; c.fill(); };
+  c.save(); c.beginPath(); c.rect(tl-3,-Q-2,A.fx-tl+3,top+Q+4); c.rect(tl-3,-Q-2,L+6,2*Q+2.02); c.clip();
+  c.beginPath(); c.moveTo(at(top+2,-2.75*m),top+2); c.lineTo(at(Q,-2.75*m),Q); c.lineTo(at(-Q-1,-2.75*m),-Q-1); c.lineTo(tl-3,-Q-1); c.lineTo(tl-3,top+2); c.closePath(); c.fillStyle=A.grad(le0,Q,tl,top,[[0,P],[1,Dk]]); c.fill();
+  bar(0,.22*m,-Q*.40,L*.36,A.A); bar(-.42*m,.44*m,-Q*.53,L*.29,P); bar(-1.08*m,.30*m,-Q*.69,L*.22,S); bar(-1.60*m,.86*m,-Q*.80,L*.14,A.grad(L*.1,0,tl,0,[[0,mixHex(P,"#6f9be0",.4)],[.6,P],[1,Dk]]));
+  for(const [d,w,q] of [[-3.5,.16,A.A],[-4.0,.50,mixHex(P,"#6f9be0",.30)],[-4.85,.14,S]]){ const D=d*m, W=w*m; A.poly([[at(top+2,D),top+2],[at(Q,D),Q],[at(-Q-1,D),-Q-1],[at(-Q-1,D-W),-Q-1],[at(Q,D-W),Q],[at(top+2,D-W),top+2]],q); }
+  c.restore(); },
+/* 海航：日光。光束从机腹后下方扇形打开 */
+sunray(A){ const {c,Q,R,L,m,le0,P,S,top,tl,rand}=A, ox=le0+R*1.3, oy=-Q*1.35, far=L, dir=(a,r)=>[ox+Math.cos(a)*r,oy+Math.sin(a)*r], a0=1.40;
+  c.save(); c.beginPath(); c.rect(tl-3,-Q-2,A.fx-tl+3,top+Q+4); c.rect(tl-3,-Q-2,L+6,2*Q+2.02); c.clip();
+  A.poly([[ox,oy],dir(a0,far),dir(2.4,far*1.4),dir(3.6,far)],A.grad(le0,Q,tl,top,[[0,mixHex(P,"#ff5a3c",.22)],[.45,P],[1,mixHex(P,"#3a0006",.5)]]));
+  let a=a0; const O=mixHex(P,"#ff7a4a",.45), DK=mixHex(P,"#3c0008",.45), LS=mixHex(S,"#ffffff",.4), seq=[[.05,S],[.045,null],[.085,O],[.03,null],[.03,LS],[.06,null],[.10,DK],[.03,null],[.05,S],[.04,null],[.03,O],[.05,null],[.045,S],[.02,LS],[.05,null],[.07,DK],[.035,O],[.05,null],[.06,S],[.03,null],[.022,LS],[.06,DK],[.045,null],[.05,O],[.03,null],[.05,S],[.05,null],[.06,DK],[.022,LS],[.05,null],[.05,O],[.04,S],[.09,null],[.10,DK],[.05,O]];
+  for(const [w,q] of seq){ if(q) A.poly([[ox,oy],dir(a,far),dir(a+w,far)],q); a+=w; }
+  [[1.335,.026,S,1],[1.25,.04,P,.95],[1.165,.018,S,.9],[1.06,.03,P,.75],[.965,.014,S,.7],[.85,.02,P,.5],[.74,.010,S,.45]].forEach(([b,w,q,al])=>{ const e=dir(b,R*4.6); A.poly([[ox,oy],dir(b-w/2,far),dir(b+w/2,far)],A.grad(ox,oy,e[0],e[1],[[0,hexA(q,al)],[.55,hexA(q,al*.9)],[1,hexA(q,0)]])); });
+  c.restore(); },
+/* 南航：潮水。一层一层的浪沿着机腹推过去，到机尾涨满整个垂尾 */
+tide(A){ const {c,Q,R,L,m,le0,P,S,top,tl,fh}=A, N=6, up=x=>Math.pow(sst(-L*.10,tl+L*.04,x),1.35);
+  const wv=(k,x)=>{ const q=k/N, lo=-Q*(.98-.60*q), hi=Q*.15+(fh*.80+Q*.85)*Math.pow(q,1.05); return lo+(hi-lo)*up(x)+Math.sin(x/(1.55*m)+k*1.9)*(.10+.13*q+.34*up(x))*m+Math.sin(x/(.66*m)+k*2.7)*.055*m-A.nosed(x); };
+  const cols=[mixHex(P,"#04142e",.62),mixHex(P,"#04142e",.35),P,mixHex(P,"#59b4ee",.35),"#3f98d6","#6cb8e8",mixHex(A.A,"#ffffff",.35)];
+  c.save(); c.beginPath(); c.rect(tl-3,-Q-2,A.fx-tl+3,top+Q+4); c.rect(tl-3,-Q-2,L+6,2*Q+2.02); c.clip();
+  c.beginPath(); c.rect(tl-3,Q-.02,A.fx+.05-tl+3,fh+3); c.fillStyle=A.grad(0,Q,0,top,[[0,P],[.55,mixHex(P,"#04142e",.22)],[1,mixHex(P,"#04142e",.55)]]); c.fill();
+  for(let k=N;k>=0;k--){ const p=[]; for(let i=0;i<=260;i++){ const x=tl-1+(L*1.0+1)*i/260; p.push([x,wv(k,x)]); }
+    c.beginPath(); p.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1])); c.lineTo(L/2+2,-Q-2); c.lineTo(tl-2,-Q-2); c.closePath(); c.fillStyle=A.grad(0,-Q,0,top,[[0,mixHex(cols[k],"#000a20",.12)],[.45,cols[k]],[1,mixHex(cols[k],"#ffffff",.12)]]); c.fill();
+    c.beginPath(); p.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1])); c.strokeStyle=k===3?S:"rgba(255,255,255,.75)"; c.lineWidth=(k===3?.17:.055)*m; c.stroke(); }
+  c.restore(); },
+/* 深航：梯田。以垂尾根部为圆心，一圈一圈往外铺 */
+terrace(A){ const {c,Q,R,L,m,le0,P,S,top,tl,fh}=A, cx=tl+R*.55, cy=Q*.55, cr=A.A, ring=(r0,r1,q)=>{ c.beginPath(); c.arc(cx,cy,r1,0,6.3); c.arc(cx,cy,r0,6.3,0,true); c.fillStyle=q; c.fill(); };
+  c.save(); c.beginPath(); c.rect(tl-3,-Q-2,A.fx-tl+3,top+Q+4); c.rect(tl-3,-Q-2,L+6,2*Q+2.02); c.clip();
+  c.beginPath(); c.rect(tl-3,Q-.03,A.fx+.05-tl+3,fh+3); c.fillStyle=A.grad(tl,Q,le0,top,[[0,mixHex(S,"#8a5a10",.25)],[.5,S],[1,mixHex(S,"#fff0c0",.45)]]); c.fill();
+  const rf=Math.hypot(le0+R*.6-cx,Q-cy), base=[[0,.95,P],[.95,1.15,cr],[1.15,1.95,mixHex(P,"#40000a",.4)],[1.95,2.12,S],[2.12,3.05,P],[3.05,3.2,cr],[3.2,3.75,mixHex(P,"#ff6a4a",.22)],[3.75,3.95,S],[3.95,4.75,P],[4.75,4.88,cr]];
+  base.forEach(([a,b,q])=>ring(a*m*1.12,b*m*1.12,q)); let r=4.88*m*1.12+.32*m; const w=[.62,.46,.34,.25,.18,.13,.09,.06], g=[.36,.40,.46,.54,.64,.76,.9,1.05]; w.forEach((q,i)=>{ ring(r,r+q*m,i%3===1?P:i%3===2?mixHex(P,"#40000a",.25):S); r+=(q+g[i])*m; });
+  c.restore(); c.save(); c.beginPath(); c.rect(tl-3,Q,A.fx-tl+3,fh+3); c.clip(); for(let i=0;i<6;i++){ const q=(4.88*1.12+.55+i*.62)*m; ring(q,q+(.30-.035*i)*m,i%2?mixHex(P,"#ff8a5a",.12):P); } c.restore(); },
+/* 川航：层叠的山。远山浅，近山深，山脚一直铺到机身中段 */
+ridge(A){ const {c,Q,R,L,m,le0,P,S,top,tl,fh,noise}=A, N=5, H=top+Q;
+  c.save(); c.beginPath(); c.rect(tl-3,-Q-2,A.fx-tl+3,top+Q+4); c.rect(tl-3,-Q-2,L+6,2*Q+2.02); c.clip();
+  c.beginPath(); c.rect(tl-3,Q-.02,A.fx+.05-tl+3,fh+3); c.fillStyle=A.grad(0,Q,0,top,[[0,"#ffc48a"],[.30,"#f4795a"],[.58,P],[1,mixHex(P,"#2a0010",.55)]]); c.fill();
+  const cols=["#fbdcc8","#f2a78c","#dd5a4e",mixHex(P,"#4a0010",.25),mixHex(P,"#1c0008",.62)], frac=(x,k)=>{ let v=0,a=.55,f=.42/m; for(let o=0;o<5;o++){ v+=a*(1-Math.abs(2*noise(x*f+k*17.3,o*5.1+k)-1)); a*=.48; f*=2.05; } return v; };
+  for(let k=0;k<N;k++){ const amp=(fh*.62-k*fh*.085), pts=[]; for(let i=0;i<=420;i++){ const x=tl-1+(L*.74)*i/420, e=1-sst(A.lr+R*.4,L*(.13-.06*k),x), y=-Q-.4+(Q*2.0+fh*(.47-.15*k))*Math.pow(e,1.3)+(frac(x,k)-.55)*amp*(.10+1.25*Math.pow(e,1.5)); pts.push([x,y]); }
+    c.beginPath(); pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1])); c.lineTo(L*.3,-Q-2); c.lineTo(tl-2,-Q-2); c.closePath(); c.fillStyle=A.grad(0,-Q,0,Q+fh*.8,[[0,mixHex(cols[k],"#ffffff",.18)],[.5,cols[k]],[1,mixHex(cols[k],"#2a0006",.10)]]); c.fill();
+    if(k<3){ for(let i=6;i<414;i++){ const p=pts[i]; if(p[1]>pts[i-6][1]&&p[1]>pts[i+6][1]&&p[1]>pts[i-1][1]&&p[1]>=pts[i+1][1]&&p[1]>Q*.9){ const d=(.42-.09*k)*m, z=[p]; for(let j=1;j<14;j++){ const q=pts[i+j]; if(!q||p[1]-q[1]>d) break; z.push(q); } const e=z[z.length-1]; z.push([e[0]-.10*m,e[1]+.02],[e[0]-.24*m,e[1]+.20*m],[p[0]+.02,p[1]-d*1.05],[p[0]-.20*m,p[1]-d*.62]); let j=1; const l=[]; for(;j<14;j++){ const q=pts[i-j]; if(!q||p[1]-q[1]>d*.9) break; l.push(q); } l.reverse().forEach(q=>z.push(q)); A.poly(z,"rgba(255,255,255,.92)"); } } }
+    if(k===2){ c.beginPath(); pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1])); c.strokeStyle=S; c.lineWidth=.06*m; c.stroke(); } }
+  c.restore(); },
+/* 厦航：海沫。大大小小的气泡从机腹升到垂尾 */
+spray(A){ const {c,Q,R,L,m,le0,P,S,top,tl,rand}=A, lt=mixHex(S,"#ffffff",.35); A.belly(x=>-Q*(.80-.22*sst(L*.42,-L*.05,x))+Math.sin(x/(2.3*m))*.07*m,A.grad(L/2,0,tl,0,[[0,lt],[.5,S],[1,P]]));
+  A.zone(-.1*R,1.9); c.fillStyle=A.grad(le0,top,tl,-Q,[[0,mixHex(S,"#ffffff",.12)],[.42,mixHex(P,S,.45)],[1,mixHex(P,"#04142e",.35)]]); c.fill();
+  const B=[], bx=s=>le0+.6*R-.1*R-(s<Q?(Q-s)*.60:0); for(let t=0;t<2600&&B.length<190;t++){ const r=(.08+Math.pow(rand(),2.6)*.86)*m, x=tl-.4+rand()*(le0+R*6-tl), s=-Q+rand()*(top+Q), fin=s>Q-r; if(fin&&x>A.le(Math.max(0,(s-Q)/A.fh))+.2) continue; const f=x-bx(s); if(!fin&&f>-r*.3&&rand()<f/(R*4.6)) continue; const q=f>0?r*Math.max(.25,1-f/(R*5.5)):r; if(s-q<-Q||(!fin&&s+q>Q)||(!fin&&A.clear(x,s,q))) continue; if(B.some(b=>Math.hypot(b[0]-x,b[1]-s)<b[2]+q+.05*m)) continue; B.push([x,s,q,f>-q*.2&&!fin]); }
+  B.forEach(([x,s,r,out],i)=>{ const g=c.createRadialGradient(x+r*.30,s+r*.34,r*.05,x,s,r); if(out){ const k=i%4===0?P:i%4===1?mixHex(P,S,.5):S; g.addColorStop(0,mixHex(k,"#ffffff",.55)); g.addColorStop(.75,k); g.addColorStop(1,mixHex(k,"#062a5c",.12)); } else { g.addColorStop(0,"rgba(255,255,255,.60)"); g.addColorStop(.55,"rgba(255,255,255,.12)"); g.addColorStop(.93,"rgba(255,255,255,.26)"); g.addColorStop(1,"rgba(255,255,255,.62)"); }
+    c.beginPath(); c.arc(x,s,r,0,6.3); c.fillStyle=g; c.fill(); }); },
+/* 香港快运：夜里的天际线。一根根竖着的光柱，越靠近机尾越高 */
+skyline(A){ const {c,Q,R,L,m,le0,P,S,top,tl,rand}=A, M=A.A, w=.50*m, gp=.085*m, D=mixHex(P,"#12042c",.45);
+  c.save(); c.beginPath(); c.rect(tl-3,-Q-2,A.fx-tl+3,top+Q+4); c.rect(tl-3,-Q-2,L+6,2*Q+2.02); c.clip();
+  A.belly(x=>-Q*(.94-.26*sst(L*.5,-L*.1,x)),A.grad(L/2,0,tl,0,[[0,M],[.45,P],[1,D]])); c.fillStyle=A.grad(0,-Q,0,top,[[0,D],[.5,P],[1,mixHex(P,M,.35)]]); c.fillRect(tl-3,-Q-2,A.fx-tl+3,top+Q+4);
+  let i=0; for(let x=tl-.2;x<L*.16;x+=w+gp,i++){ const e=1-sst(le0-R*.6,L*.15,x), r=rand(), r2=rand(), fin=x<A.fx; const hh=fin?(x<A.lr+.3?Q+A.fh*(.10+.95*r):-Q*.1+Q*1.05*r):-Q*.86+(Q*1.78)*Math.pow(e,.85)*(.52+.48*r)-(1-e)*.1; const g=c.createLinearGradient(0,-Q,0,hh);
+    if(fin){ g.addColorStop(0,hexA(M,0)); g.addColorStop(.55,hexA(M,.55)); g.addColorStop(.93,hexA(mixHex(M,S,.5),.95)); g.addColorStop(1,S); } else { g.addColorStop(0,D); g.addColorStop(.45,P); g.addColorStop(.86,M); g.addColorStop(1,S); }
+    c.fillStyle=g; c.fillRect(x,-Q-1,w,hh+Q+1); c.fillStyle=r2<.35?"#fff1d6":S; c.fillRect(x,hh-.13*m,w,.13*m);
+    if(!fin&&e>.35){ c.fillStyle="rgba(255,238,210,.75)"; for(let k=0;k<4;k++) if(rand()<.5){ const y=-Q*.3+rand()*(hh+Q*.3-.4*m); c.fillRect(x+w*.22,y,w*.56,.07*m); } } }
+  c.restore(); },
+/* 新西兰航空：等高线。黑底上的白线到了机身中段变成白底上的黑线 */
+contour(A){ const {c,Q,R,L,m,le0,P,S,top,tl,noise}=A, bx=le0+R*2.1, NX=250, NY=150, x1=le0+R*6.2, dx=(x1-tl+1)/NX, dy=(top+Q+.6)/NY, g=[];
+  const F=(x,s)=>(bx-(s<Q?(Q-s)*.30:0)-x)/(R*2.3)+(noise(x/(2.5*m)+5.6,s/(2.0*m)+1.7)-.5)*1.25+(noise(x/(1.05*m)+9.7,s/(.95*m)+4)-.5)*.42;
+  for(let j=0;j<=NY;j++){ g[j]=new Float32Array(NX+1); for(let i=0;i<=NX;i++) g[j][i]=F(tl-1+i*dx,-Q-.3+j*dy); }
+  const iso=lv=>{ c.beginPath(); for(let j=0;j<NY;j++) for(let i=0;i<NX;i++){ const a=g[j][i]-lv, b=g[j][i+1]-lv, d=g[j+1][i+1]-lv, e=g[j+1][i]-lv, k=(a>0)|(b>0)<<1|(d>0)<<2|(e>0)<<3; if(k===0||k===15) continue; const X=tl-1+i*dx, Y=-Q-.3+j*dy, p=[[X+dx*a/(a-b),Y],[X+dx,Y+dy*b/(b-d)],[X+dx*e/(e-d),Y+dy],[X,Y+dy*a/(a-e)]], sg={1:[3,0],2:[0,1],3:[3,1],4:[1,2],5:[3,2,0,1],6:[0,2],7:[3,2],8:[2,3],9:[2,0],10:[0,3,1,2],11:[2,1],12:[1,3],13:[1,0],14:[0,3]}[k]; for(let q=0;q<sg.length;q+=2){ c.moveTo(p[sg[q]][0],p[sg[q]][1]); c.lineTo(p[sg[q+1]][0],p[sg[q+1]][1]); } } };
+  c.save(); c.beginPath(); c.rect(tl-3,-Q-2,A.fx-tl+3,top+Q+4); c.rect(tl-3,-Q-2,L+6,2*Q+2.02); c.clip();
+  c.fillStyle=P; for(let j=0;j<NY;j++) for(let i=0;i<NX;i++){ const v=Math.min(g[j][i],g[j][i+1],g[j+1][i],g[j+1][i+1]); if(v>.012) c.fillRect(tl-1+i*dx-.01,-Q-.3+j*dy-.01,dx+.02,dy+.02); }
+  /* 边界上的格子按等值线切开，边缘才不会是锯齿 */
+  for(let j=0;j<NY;j++) for(let i=0;i<NX;i++){ const v=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]].map(([p,q])=>[tl-1+p*dx,-Q-.3+q*dy,g[q][p]]); if(Math.min(...v.map(q=>q[2]))>.012||Math.max(...v.map(q=>q[2]))<=0) continue; const o=[]; for(let k=0;k<4;k++){ const a=v[k], b=v[(k+1)%4]; if(a[2]>0) o.push([a[0],a[1]]); if((a[2]>0)!==(b[2]>0)){ const t=a[2]/(a[2]-b[2]); o.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]); } } if(o.length>2){ A.poly(o,P); c.strokeStyle=P; c.lineWidth=.012; c.stroke(); } }
+  c.beginPath(); c.rect(tl-3,Q-.02,A.fx+.05-tl+3,A.fh+3); c.globalCompositeOperation="destination-over"; c.fillStyle=P; c.fill(); c.globalCompositeOperation="source-over";
+  c.lineCap="round"; for(let k=1;k<26;k++){ iso(k*.115); c.strokeStyle=k%5===0?"rgba(255,255,255,.95)":hexA(S,.72); c.lineWidth=(k%5===0?.075:.034)*m; c.stroke(); }
+  for(let k=1;k<9;k++){ iso(-k*.115); c.strokeStyle=hexA(P,.85-k*.095); c.lineWidth=(k%4===0?.06:.032)*m; c.stroke(); } c.restore(); },
+/* 瑞安：宽斜带。整块整块的平行四边形，越往前越窄 */
+diagonal(A){ const {c,Q,R,L,m,le0,P,S,top,tl}=A, sl=.86, at=(s,d)=>le0+R*1.5+d+(s-Q)*sl, D=mixHex(P,"#020a24",.4), W2=(d,w,q)=>A.poly([[at(top+2,d),top+2],[at(-Q-1,d),-Q-1],[at(-Q-1,d-w),-Q-1],[at(top+2,d-w),top+2]],q);
+  c.save(); c.beginPath(); c.rect(tl-3,-Q-2,A.fx-tl+3,top+Q+4); c.rect(tl-3,-Q-2,L+6,2*Q+2.02); c.clip();
+  c.beginPath(); c.moveTo(at(Q,0),Q+.02); c.lineTo(at(-Q-1,0),-Q-1); c.lineTo(tl-3,-Q-1); c.lineTo(tl-3,top+2); c.lineTo(A.fx+.05,top+2); c.lineTo(A.fx+.05,Q+.02); c.closePath(); c.fillStyle=A.grad(le0,Q,tl,top,[[0,P],[1,D]]); c.fill();
+  c.save(); c.beginPath(); c.rect(tl-3,-Q-2,L+6,2*Q+2.02); c.clip(); [[1.15,.62,S],[2.35,.80,P],[3.15,.42,A.A],[4.05,.50,P],[4.75,.22,S],[5.55,.24,P],[6.25,.10,A.A]].forEach(([d,w,q])=>W2(d*m,w*m,q)); c.restore();
+  [[-1.2,1.05,S],[-2.55,.36,"#ffffff"],[-3.25,1.5,A.A],[-5.1,.26,S],[-6.0,1.7,mixHex(P,"#3f7fd0",.35)],[-8.4,.8,S],[-9.8,.3,"#ffffff"],[-10.6,1.4,A.A]].forEach(([d,w,q])=>W2(d*m,w*m,q));
+  c.restore(); },
+/* Buzz：菱格。一半黄一半黑的三角拼成风车，往前一块块脱落 */
+harlequin(A){ const {c,Q,R,L,m,le0,P,S,top,tl,rand}=A, g=1.18*m, G2=mixHex(P,"#ff8c00",.35), C=["#ffffff",mixHex(P,"#ffffff",.55)];
+  c.save(); c.beginPath(); c.rect(tl-3,-Q-2,A.fx-tl+3,top+Q+4); c.rect(tl-3,-Q-2,L+6,2*Q+2.02); c.clip();
+  A.belly(x=>-Q*(.98-.26*sst(L*.46,-L*.2,x)),S); A.zone(0,.9); c.fillStyle=P; c.fill();
+  const j0=Math.floor((-Q-1)/g), oy=Q%g; for(let j=j0;j*g<top+g;j++) for(let i=0;i<40;i++){ const x=tl-g*.6+i*g, y=j*g+oy, cx=x+g/2, cy=y+g/2, fin=cy>Q, bd=le0+.6*R-(fin?0:(Q-cy)*.42), f=(cx-bd)/(R*3.4), r=rand(), r2=rand(), r3=rand(); if(fin&&x>A.fx) continue; if(f>0&&(r>Math.pow(1-Math.min(1,f),1.5)||A.clear(cx,cy,g*.45))) continue; const k=f>0?1-.55*f:1, o=(i+j&1)?1:0, h=g*.5*k, V=[[cx-h,cy-h],[cx+h,cy-h],[cx+h,cy+h],[cx-h,cy+h]], q=(i+2*j)%4, n=(q+4)%4, T1=[V[n],V[(n+1)%4],V[(n+2)%4]], T2=[V[n],V[(n+2)%4],V[(n+3)%4]];
+    if(f>0){ A.poly(T1,r2<.5?S:P); if(r3<.55) A.poly(T2,r2<.5?P:G2); } else { A.poly(T1,o?S:G2); A.poly(T2,r3<.12?C[0]:o?P:mixHex(P,"#ffffff",.25)); if(r2<.16){ c.beginPath(); c.arc(cx,cy,g*.17,0,6.3); c.fillStyle=o?"#ffffff":S; c.fill(); } } }
+  c.restore(); },
+/* 威兹：像素。从机尾的深紫一格一格散成洋红 */
+pixel(A){ const {c,Q,R,L,m,le0,P,S,top,tl,rand}=A, g=.40*m, hot=mixHex(P,"#ff7ac4",.45);
+  c.save(); c.beginPath(); c.rect(tl-3,-Q-2,A.fx-tl+3,top+Q+4); c.rect(tl-3,-Q-2,L+6,2*Q+2.02); c.clip(); A.zone(-1.6*R,.3); c.fillStyle=A.grad(le0,Q*.4,tl,top,[[0,P],[.5,mixHex(P,S,.6)],[1,S]]); c.fill();
+  const j0=Math.floor((-Q-.5)/g); for(let j=j0;j*g<top;j++) for(let i=0;i<Math.ceil((L*.98)/g);i++){ const x=tl-.3+i*g, y=j*g, cy=y+g/2, fin=cy>Q; if(fin&&x>A.fx) continue; const low=(Q*-.42-cy-A.nosed(x))/Q, f=fin?0:(x-(le0-R*.5))/(L*.40), pr=fin?1:Math.max(0,1-f)*(x<le0-R*.5?1:.92), pb=low>0?Math.min(1,low*2.4)*(1-.72*sst(L*.1,L*.5,x)):0, r=rand(), r2=rand(), r3=rand(); const in_=x<le0-R*.9-(fin?0:(Q-cy)*.1);
+    if(!fin&&!in_&&(r>Math.max(Math.pow(pr,2.1),pb)||A.clear(x+g/2,cy,g*.3))) continue; const t=Math.max(0,Math.min(1,(le0+R*1.5-x)/(le0+R*1.5-tl)))*.75+(fin?(cy-Q)/A.fh*.35:0)+(r2-.5)*.30; let q=mixHex(P,S,Math.max(0,Math.min(1,t))); if(r3<.07) q=hot; else if(r3<.10&&(fin||in_)) q="#ffffff"; else if(r3>.93) q=mixHex(q,"#ffffff",.28); if(f>.35&&!pb&&r2<.5) q=mixHex(q,"#ffffff",.35); c.fillStyle=q; const z=.018*m; c.fillRect(x+z,y+z,g-2*z,g-2*z); }
+  c.restore(); },
+/* 英航：细条纹。深蓝底上的细线从机腹一直收拢到尾尖，前缘压一道红 */
+pinstripe(A){ const {c,Q,R,L,m,le0,P,S,top,tl,fh}=A, e=x=>-Q*(.62-.12*sst(L*.42,L*.1,x))+ (Q*1.55)*Math.pow(sst(-L*.06,le0+R*.2,x),1.5), D=mixHex(P,"#01061c",.5), LB=A.A;
+  c.save(); c.beginPath(); c.rect(tl-3,-Q-2,A.fx-tl+3,top+Q+4); c.rect(tl-3,-Q-2,L+6,2*Q+2.02); c.clip();
+  A.belly(x=>e(x)+.17*m,"#ffffff"); A.belly(x=>e(x)+.12*m,S); A.belly(x=>e(x),A.grad(L/2,0,tl,0,[[0,P],[.6,P],[1,D]]));
+  c.beginPath(); c.rect(tl-3,Q-.03,A.fx+.05-tl+3,fh+3); c.fillStyle=A.grad(le0,Q,tl,top,[[0,P],[1,D]]); c.fill();
+  c.lineCap="butt"; const n=22; for(let i=0;i<n;i++){ const u=(i+.5)/n, p=[[L*.40-i*L*.013,-Q*(.985-.30*Math.pow(1-u,1.3))],[L*.06,-Q*(.97-.36*(1-u))],[-L*.14,-Q*(.93-.68*(1-u))],[le0+R*(1.1-1.5*u),-Q*(.62-1.30*(1-u))],A.fin(.10+.84*u,.02),A.fin(.14+.80*u,.45),A.fin(.20+.74*u,1.12)]; A.line(p,i%5===2?"rgba(255,255,255,.80)":hexA(LB,.62),(i%5===2?.052:.034)*m); }
+  { const a=[],b=[]; for(let i=0;i<=20;i++){ const v=-.02+i/20*1.12; a.push([A.le(Math.min(1,Math.max(0,v)))+.3,Q+fh*v]); b.push([A.le(Math.min(1,Math.max(0,v)))-(.62*(1-i/20)+.10)*m*1.15,Q+fh*v]); } A.poly(a.concat(b.reverse()),S); }
+  c.restore(); },
+/* 肯尼亚航空：串珠。一圈一圈的珠带，绕机身、也横着叠上垂尾 */
+bead(A){ const {c,Q,R,L,m,le0,P,S,top,tl,fh}=A, G=A.A, W="#fbf7ee", Y="#e9b43c";
+  /* 一条珠带：沿 a 方向排，宽 w；t 决定花样 */
+  const row=(fr,len,w,t)=>{ const step=t==="zig"||t==="tri"?w*.95:t==="dia"?w*1.15:w*.62, n=Math.ceil(len/step)+1, P0=(u,v)=>fr(u*step,v*w);
+    const fillr=q=>A.poly([fr(-.1,0),fr(len+.1,0),fr(len+.1,w),fr(-.1,w)],q);
+    if(t==="zig"){ fillr(S); for(let i=0;i<n;i++) A.poly([P0(i,.10),P0(i+.5,.62),P0(i+1,.10),P0(i+1,.38),P0(i+.5,.90),P0(i,.38)],W); }
+    else if(t==="tri"){ fillr(W); for(let i=0;i<n;i++){ A.poly([P0(i+.04,0),P0(i+.96,0),P0(i+.5,.92)],i%2?S:P); } }
+    else if(t==="dia"){ fillr(P); for(let i=0;i<n;i++){ A.poly([P0(i+.08,.5),P0(i+.5,.96),P0(i+.92,.5),P0(i+.5,.04)],W); A.poly([P0(i+.24,.5),P0(i+.5,.79),P0(i+.76,.5),P0(i+.5,.21)],i%2?G:S); } }
+    else if(t==="bar"){ for(let i=0;i<n;i++) A.poly([P0(i,0),P0(i+1.02,0),P0(i+1.02,1),P0(i,1)],[P,W,S,W,G,W][i%6]); }
+    else fillr({red:P,blk:S,grn:G,wht:W,gld:Y}[t]); };
+  c.save(); c.beginPath(); c.rect(tl-3,-Q-2,A.fx-tl+3,top+Q+4); c.rect(tl-3,-Q-2,L+6,2*Q+2.02); c.clip();
+  A.zone(-.3*R,.2); c.fillStyle=A.grad(le0,Q,tl,top,[[0,P],[1,mixHex(P,"#3a0006",.4)]]); c.fill();
+  /* 机身后段：一圈圈竖着的珠带 */
+  c.save(); c.beginPath(); c.rect(tl-3,-Q-2,L+6,2*Q+2.02); c.clip(); let x=le0+R*3.0; [["blk",.10],[0,.12],["red",.16],[0,.10],["tri",.52],["blk",.10],["gld",.07],["zig",.62],["gld",.07],["grn",.20],["wht",.08],["dia",.78],["wht",.08],["red",.20],["bar",.30],["blk",.12],["tri",.60],["wht",.07],["grn",.16],["zig",.58],["red",.9],["wht",.08],["bar",.28],["wht",.08]].forEach(([t,w])=>{ w*=m*1.05; if(t) row((a,b)=>[x-b,-Q-.4+a],2*Q+.9,w,t); x-=w; }); c.restore();
+  /* 垂尾：横着叠 */
+  c.save(); c.beginPath(); c.rect(tl-3,Q-.01,A.fx+.05-tl+3,fh+3); c.clip(); let s=Q+.05*m; const F=[["blk",.12],["zig",.62],["wht",.08],["red",.34],["tri",.56],["blk",.10],["gld",.07],["grn",.22],["dia",.80],["wht",.08],["blk",.30],["bar",.30],["blk",.10],["red",.36],["zig",.58],["wht",.07],["grn",.20],["tri",.50],["blk",.12],["gld",.07],["red",.9]]; const tot=F.reduce((a,q)=>a+q[1],0), k=(fh+.2)/tot; F.forEach(([t,w])=>{ w*=k; row((a,b)=>[tl-.6+a,s+b],le0-tl+1.4,w,t); s+=w; }); c.restore();
+  c.restore(); },
+/* 卡航：星格。八角星连成的花窗，往前散成一颗颗单独的星 */
+lattice(A){ const {c,Q,R,L,m,le0,P,S,top,tl}=A, g=1.62*m, D=mixHex(P,"#14000a",.4), ln=mixHex(S,"#ffffff",.28), star=(x,y,r)=>{ c.beginPath(); for(let k=0;k<16;k++){ const a=k*Math.PI/8+Math.PI/8*0, q=k%2?r*.765:r; k?c.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q):c.moveTo(x+Math.cos(a)*q,y+Math.sin(a)*q); } c.closePath(); };
+  c.save(); c.beginPath(); c.rect(tl-3,-Q-2,A.fx-tl+3,top+Q+4); c.rect(tl-3,-Q-2,L+6,2*Q+2.02); c.clip(); A.zone(.55*R,1.0); c.fillStyle=A.grad(le0,Q,tl,top,[[0,mixHex(P,"#a0305f",.18)],[.5,P],[1,D]]); c.fill(); c.save(); A.zone(.55*R,1.0); c.clip();
+  const nx=Math.ceil((le0+R*2-tl)/g)+2, ny=Math.ceil((top+Q)/g)+2, X=i=>tl-g*.35+i*g, Y=j=>Q+g*.5+(j-Math.ceil(2*Q/g)-1)*g, r=g*.5;
+  for(let j=0;j<ny;j++) for(let i=0;i<nx;i++){ const x=X(i), y=Y(j); star(x,y,r*1.0); c.fillStyle=(i+j)%2?hexA("#ffffff",.07):hexA("#000000",.16); c.fill(); c.strokeStyle=hexA(ln,.85); c.lineWidth=.045*m; c.stroke(); star(x,y,r*.56); c.fillStyle=(i*3+j)%5===0?hexA(ln,.9):hexA(ln,.20); c.fill(); c.lineWidth=.03*m; c.strokeStyle=hexA(ln,.7); c.stroke();
+    c.beginPath(); const u=x+g/2, v=y+g/2, w=r*.32; c.moveTo(u-w,v); c.lineTo(u,v+w); c.lineTo(u+w,v); c.lineTo(u,v-w); c.closePath(); c.fillStyle=hexA(ln,.32); c.fill(); c.strokeStyle=hexA(ln,.75); c.stroke(); }
+  c.restore(); c.save(); c.beginPath(); c.rect(tl-3,-Q-2,L+6,2*Q+2.02); c.clip();
+  for(let j=0;j<ny;j++) for(let i=0;i<nx+9;i++){ const x=X(i), y=Y(j), f=(x-(le0+1.15*R-(Q-y)*.36))/(R*3.8); if(f<.02||f>1||A.clear(x,y,r*.5)) continue; const q=r*.92*Math.pow(1-f,.75); if(q<.07*m) continue; star(x,y,q); c.fillStyle=f<.28?P:mixHex(P,S,Math.min(1,(f-.28)*1.3)); c.fill(); if(q>.34*m){ star(x,y,q*.52); c.fillStyle="#ece9e4"; c.fill(); } }
+  c.restore(); c.restore(); },
+/* 土航：织毯。阶梯菱形一层套一层，红色的边也是织出来的台阶 */
+kilim(A){ const {c,Q,R,L,m,le0,P,S,top,tl,fh}=A, g=.20*m, D=A.A, CR="#fbe9d6", dia=(x,y,n,cols)=>{ cols.forEach((q,k)=>{ const N=n-k*2; if(N<1) return; c.fillStyle=q; for(let j=-N+1;j<N;j++){ const w=(N-Math.abs(j))*g*1.0; c.fillRect(x-w,y+j*g-g/2-.004,w*2,g+.008); } }); };
+  c.save(); c.beginPath(); c.rect(tl-3,-Q-2,A.fx-tl+3,top+Q+4); c.rect(tl-3,-Q-2,L+6,2*Q+2.02); c.clip();
+  c.beginPath(); c.rect(tl-3,Q-.02,A.fx+.05-tl+3,fh+3); c.fillStyle=A.grad(le0,Q,tl,top,[[0,mixHex(P,"#ff5a50",.12)],[.5,P],[1,D]]); c.fill();
+  /* 机身上的台阶边 */
+  const bx=(s,d)=>{ const j=Math.floor((s+Q)/g), t=j%12, z=(t<6?t:12-t)*g*1.15; return le0+R*.55+d+z-Math.floor((Q-s)*.36/g)*g; };
+  const step=(d,w,q)=>{ c.fillStyle=q; for(let s=-Q-.1;s<Q;s+=g){ const x=bx(s+g/2,d); c.fillRect(w?x-w:tl-3,s-.004,w||x-tl+3,g+.008); } }; c.save(); c.beginPath(); c.rect(tl-3,-Q-2,L+6,2*Q+2.02); c.clip(); step(2.15*m,.10*m,P); step(1.65*m,.30*m,P); step(1.05*m,.16*m,D); step(.6*m,0,P); step(.22*m,.16*m,CR); step(-.30*m,.34*m,D); step(-.95*m,.12*m,CR); c.restore();
+  const H=[S,P,CR,D,P,S,P]; const row=[[.52,.16,11],[.50,.55,10],[.52,.88,7]]; row.forEach(([u,v,n])=>{ const p=A.fin(u,v); dia(p[0],p[1],n,[D,S,P,CR,D,P]); }); [[.12,.02,4],[.93,.03,4],[.10,.36,4],[.92,.36,4],[.14,.72,3],[.90,.73,3]].forEach(([u,v,n])=>{ const p=A.fin(u,v); dia(p[0],p[1],n,[CR,P]); });
+  for(let k=0;k<3;k++){ const x=le0-R*(1.0+k*.0)-k*2.6*m; dia(x,-Q*.02,7-k,[D,S,P,CR,D]); dia(x-1.3*m,Q*.62,3,[CR,P]); dia(x-1.3*m,-Q*.62,3,[CR,P]); }
+  c.restore(); },
+/* 美联航：极光。深蓝夜空里垂下来的光幕 */
+aurora(A){ const {c,Q,R,L,m,le0,P,S,top,tl,fh,noise}=A, V=A.A, T="#4fd8c8", D=mixHex(P,"#01040f",.55), e=x=>-Q*(.70-.10*sst(L*.44,L*.05,x))+Q*1.72*Math.pow(sst(-L*.02,le0+R*.3,x),1.7);
+  c.save(); c.beginPath(); c.rect(tl-3,-Q-2,A.fx-tl+3,top+Q+4); c.rect(tl-3,-Q-2,L+6,2*Q+2.02); c.clip();
+  A.belly(x=>e(x)+.13*m,mixHex(S,"#ffffff",.25)); A.belly(e,A.grad(L/2,0,tl,0,[[0,mixHex(P,S,.18)],[.55,P],[1,D]])); c.beginPath(); c.rect(tl-3,Q-.03,A.fx+.05-tl+3,fh+3); c.fillStyle=A.grad(0,Q,0,top,[[0,P],[1,D]]); c.fill();
+  c.save(); A.belly(e,"rgba(0,0,0,0)"); c.rect(tl-3,Q-.03,A.fx+.05-tl+3,fh+3); c.clip(); c.globalCompositeOperation="lighter";
+  [[.10,.34,S,.0],[.36,.42,V,2.1],[.62,.38,T,4.4],[.86,.30,S,6.6]].forEach(([u0,wd,q,ph],b)=>{ for(let i=0;i<70;i++){ const t=i/70, y=-Q*.85+(top+Q*.85)*t*1.0, v=(y-Q)/fh, uu=u0+Math.sin(t*5.2+ph)*.16+(noise(t*6+b*9,3.3)-.5)*.2, xx=v>=0?A.fin(uu,Math.min(1.05,v))[0]:A.fin(uu,Math.max(-.9,v*.9))[0]+(-v)*fh*.35, hgt=(1.9+1.5*noise(i*.37,b*4.1))*m; const g=c.createLinearGradient(xx,y,xx-.35*m,y+hgt); g.addColorStop(0,hexA(q,.0)); g.addColorStop(.16,hexA(q,.30)); g.addColorStop(1,hexA(q,0)); c.fillStyle=g; const w=(.10+.20*noise(i*.9,b*7))*m; A.poly([[xx,y],[xx+w,y],[xx+w-.35*m,y+hgt],[xx-.35*m,y+hgt]]); c.fill(); }
+    const p=[]; for(let i=0;i<=40;i++){ const t=i/40, y=-Q*.85+(top+Q*.85)*t, v=(y-Q)/fh, uu=u0+Math.sin(t*5.2+ph)*.16+(noise(t*6+b*9,3.3)-.5)*.2; p.push([v>=0?A.fin(uu,Math.min(1.05,v))[0]:A.fin(uu,Math.max(-.9,v*.9))[0]+(-v)*fh*.35,y+.2*m]); } A.line(p,hexA(mixHex(q,"#ffffff",.35),.42),.13*m); A.line(p,hexA(q,.20),.55*m); });
+  c.globalCompositeOperation="source-over"; const r=A.rand; for(let i=0;i<90;i++){ const x=tl+r()*(le0-tl), y=Q*.2+r()*(top-Q*.2), s=(.012+.03*r()*r())*m; c.beginPath(); c.arc(x,y,s,0,6.3); c.fillStyle="rgba(255,255,255,"+(.35+.6*r())+")"; c.fill(); } c.restore(); c.restore(); },
+/* 其它航司：两道弧线 */
+sweep(A){ const {c,Q,R,m,le0,P,S,top,tl}=A; A.zone(0,1.5); c.fillStyle=A.grad(le0,Q,tl,top,[[0,mixHex(P,"#ffffff",.12)],[1,mixHex(P,"#000000",.3)]]); c.fill(); c.save(); A.zone(0,1.5); c.clip(); [[.20,.30,S],[.52,.10,mixHex(P,"#ffffff",.4)],[.74,.22,mixHex(P,"#000000",.25)]].forEach(([u,w,q])=>{ const a=[],b=[]; for(let i=0;i<=30;i++){ const v=1.12-i/30*2.1, z=u+Math.sin(v*1.9)*.12; a.push(A.fin(z,v)); b.push(A.fin(z+w,v)); } A.poly(a.concat(b.reverse()),q); }); c.restore();
+  A.line([[le0+R*.95,Q*.99],[le0+R*.85,Q*.4],[le0+R*.15,-Q*.4],[le0-R*.8,-Q*1.05]],S,.22*m); }
+};
+/* 画两张：整机一张，机尾单独一张（同样的图案，清晰度高得多） */
+function livArt(h,lv,code){
+  const low=LOWT(), o=lvOf(code,lv), Q=h.R*Math.PI/2, f=h.fin, fh=(f.y1||6)-(f.y0||h.R), L=h.L, le0=(f.le||[])[2]||-L*.3, W0=o.b||"#fbfbf9";
+  const mk=(w,hh,box)=>{ const cv=document.createElement("canvas"); cv.width=w; cv.height=hh; const A=artPen(cv,box,h,o,code), c=A.c; A.all(W0);
+    if(h.id==="c919"&&h.cock&&h.cock.length){ c.fillStyle="#0b0e14"; const p=[], mx=h.cock.reduce((q,b)=>q+b[0],0)/h.cock.length, my=h.cock.reduce((q,b)=>q+b[1],0)/h.cock.length; h.cock.forEach((q,i)=>{ const b=h.cock[(i+1)%h.cock.length]; for(let k=0;k<8;k++){ const x=mx+(q[0]+(b[0]-q[0])*k/8-mx)*.97, y=my+(q[1]+(b[1]-q[1])*k/8-my)*.9; p.push([x,A.sOf(x,y)]); } }); A.poly(p); c.fill(); }      /* C919：四块大风挡连成一整条深色 */
+    c.fillStyle=A.grad(0,-Q*.38,0,-Q*.92,[[0,"rgba(190,198,208,0)"],[1,"rgba(190,198,208,.95)"]]); c.fillRect(box[0],-Q-1,box[2]-box[0],Q*.64+1);
+    c.save(); (LVP[o.n]||LVP.sweep)(A); c.restore();
+    const t=new THREE.CanvasTexture(cv); t.anisotropy=8; t.userData={box}; return t; };
+  const s0=-Q-.15, s1=Q+fh+.3, xl=Math.min(-L/2,...(f.te||[0]))-.4;
+  return {o,art:mk(low?2048:4096,low?512:1024,[xl,s0,L/2+.4,s1]),tail:mk(low?1024:2048,low?1024:2048,[xl,s0,Math.min(le0+h.R*3.4,L*.1),s1])};
+}
+/* ---------- 贴花：国旗 + 注册号、航司代码、机型 ---------- */
+const FLAGOF=r=>{ r=(r||"").toUpperCase(); return /^B-?[HKL][A-Z]{2}$/.test(r)?"HK":/^B-?/.test(r)&&!/^BA/.test(r)?"CN":/^9H/.test(r)?"MT":/^SP/.test(r)?"PL":/^HA/.test(r)?"HU":/^G-?/.test(r)?"GB":/^5Y/.test(r)?"KE":/^A7/.test(r)?"QA":/^TC/.test(r)?"TR":/^N\d/.test(r)?"US":/^ZK/.test(r)?"NZ":/^EI/.test(r)?"IE":""; };
+const FLAGAL={CX:"HK",UO:"HK",CA:"CN",MU:"CN",HU:"CN",CZ:"CN",ZH:"CN","3U":"CN",MF:"CN",NZ:"NZ",FR:"IE",RR:"PL",W6:"HU",BA:"GB",KQ:"KE",QR:"QA",TK:"TR",UA:"US"};
+function flagDraw(x,k,X,Y,W,H){
+  const R=(a,b,w,h,c)=>{ x.fillStyle=c; x.fillRect(X+a*W,Y+b*H,w*W,h*H); }, star=(cx,cy,r,rot,c,n=5)=>{ x.beginPath(); for(let i=0;i<n*2;i++){ const a=rot-Math.PI/2+i*Math.PI/n, q=i%2?r*(n===5?.382:.45):r; i?x.lineTo(X+cx*W+Math.cos(a)*q*H,Y+cy*H+Math.sin(a)*q*H):x.moveTo(X+cx*W+Math.cos(a)*q*H,Y+cy*H+Math.sin(a)*q*H); } x.closePath(); x.fillStyle=c; x.fill(); };
+  x.save(); x.beginPath(); x.rect(X,Y,W,H); x.clip();
+  const jack=(X0,Y0,w,h)=>{ x.save(); x.beginPath(); x.rect(X0,Y0,w,h); x.clip(); x.fillStyle="#012169"; x.fillRect(X0,Y0,w,h); const l=(c,q)=>{ x.strokeStyle=c; x.lineWidth=q*h; x.beginPath(); x.moveTo(X0,Y0); x.lineTo(X0+w,Y0+h); x.moveTo(X0+w,Y0); x.lineTo(X0,Y0+h); x.stroke(); }; l("#fff",.2); l("#c8102e",.08); x.fillStyle="#fff"; x.fillRect(X0+w/2-h*.17,Y0,h*.34,h); x.fillRect(X0,Y0+h*.33,w,h*.34); x.fillStyle="#c8102e"; x.fillRect(X0+w/2-h*.1,Y0,h*.2,h); x.fillRect(X0,Y0+h*.4,w,h*.2); x.restore(); };
+  if(k==="CN"){ R(0,0,1,1,"#de2910"); star(.167,.25,.15,0,"#ffde00"); [[.333,.1,.4],[.4,.2,.1],[.4,.35,-.2],[.333,.45,-.5]].forEach(q=>star(q[0],q[1],.055,q[2],"#ffde00")); }
+  else if(k==="HK"){ R(0,0,1,1,"#de2910"); for(let i=0;i<5;i++){ const a=i*Math.PI*.4-Math.PI/2; x.save(); x.translate(X+W/2,Y+H/2); x.rotate(a+.18); x.beginPath(); x.ellipse(H*.17,0,H*.155,H*.082,0,0,7); x.fillStyle="#fff"; x.fill(); x.restore(); } }
+  else if(k==="PL"){ R(0,0,1,.5,"#fff"); R(0,.5,1,.5,"#dc143c"); } else if(k==="MT"){ R(0,0,.5,1,"#fff"); R(.5,0,.5,1,"#cf142b"); R(.1,.12,.12,.05,"#9aa0a8"); R(.14,.06,.04,.17,"#9aa0a8"); }
+  else if(k==="HU"){ R(0,0,1,.334,"#ce2939"); R(0,.333,1,.334,"#fff"); R(0,.666,1,.334,"#477050"); } else if(k==="IE"){ R(0,0,.334,1,"#169b62"); R(.333,0,.334,1,"#fff"); R(.666,0,.334,1,"#ff883e"); }
+  else if(k==="GB") jack(X,Y,W,H); else if(k==="KE"){ R(0,0,1,.3,"#111"); R(0,.3,1,.4,"#fff"); R(0,.34,1,.32,"#bb0000"); R(0,.7,1,.3,"#006600"); x.beginPath(); x.ellipse(X+W/2,Y+H/2,H*.12,H*.3,0,0,7); x.fillStyle="#fff"; x.fill(); x.beginPath(); x.ellipse(X+W/2,Y+H/2,H*.09,H*.26,0,0,7); x.fillStyle="#bb0000"; x.fill(); }
+  else if(k==="QA"){ R(0,0,1,1,"#8a1538"); x.fillStyle="#fff"; x.beginPath(); x.moveTo(X,Y); x.lineTo(X+W*.3,Y); for(let i=0;i<9;i++){ x.lineTo(X+W*.4,Y+H*(i+.5)/9); x.lineTo(X+W*.3,Y+H*(i+1)/9); } x.lineTo(X,Y+H); x.closePath(); x.fill(); }
+  else if(k==="TR"){ R(0,0,1,1,"#e30a17"); x.beginPath(); x.arc(X+W*.35,Y+H/2,H*.25,0,7); x.fillStyle="#fff"; x.fill(); x.beginPath(); x.arc(X+W*.392,Y+H/2,H*.2,0,7); x.fillStyle="#e30a17"; x.fill(); star(.56,.5,.125,-Math.PI/2+Math.PI/10*0,"#fff"); }
+  else if(k==="US"){ for(let i=0;i<13;i++) R(0,i/13,1,1/13+.005,i%2?"#fff":"#b22234"); R(0,0,.4,7/13,"#3c3b6e"); x.fillStyle="#fff"; for(let j=0;j<5;j++) for(let i=0;i<6;i++){ x.beginPath(); x.arc(X+W*(.035+i*.066),Y+H*(.055+j*.107),H*.018,0,7); x.fill(); } }
+  else if(k==="NZ"){ R(0,0,1,1,"#012169"); jack(X,Y,W/2,H/2); [[.75,.2,.075],[.86,.42,.075],[.64,.45,.075],[.75,.8,.09]].forEach(q=>{ star(q[0],q[1],q[2]*1.35,0,"#fff"); star(q[0],q[1],q[2],0,"#c8102e"); }); }
+  x.restore();
+}
+const TYPEL={a320:"A320",a320v:"A320",a320vf:"A320",a20n:"A320neo",a20np:"A320neo",a321:"A321",a321v:"A321",a321f:"A321",a321vf:"A321",a21n:"A321neo",a21np:"A321neo",c919:"C919",b737:"737-700",b738:"737-800",b738s:"737-800",b38m:"737-8",b39m:"737-9",b772:"777-200",b77w:"777-300ER",b788:"787-8",b789:"787-9",a332:"A330-200",a333:"A330-300",a359:"A350-900"};
+const LVF={BA:"700 italic",TK:"800",QR:"600",UA:"700",NZ:"800",CX:"700",FR:"800 italic",W6:"800",RR:"900 italic"};
+function livDecals(h,o,reg,code){
+  const cv=document.createElement("canvas"); cv.width=1024; cv.height=512; const x=cv.getContext("2d"), R=h.R, L=h.L, F="Arial,Helvetica,sans-serif", ff=c=>/^(BA|KQ|QR)$/.test(c)?"Georgia,'Times New Roman',serif":F; x.textBaseline="middle"; const out={};
+  /* 第一行：国旗 + 注册号；浅底上深字，深底上反白 */
+  const nat=reg?FLAGOF(reg):FLAGAL[code]||"", H1=140; let w=8; if(nat){ flagDraw(x,nat,8,24,138,92); w=8+138+22; } if(reg){ x.font="700 122px "+F; x.fillStyle=o.dk?"#f4f6f8":"#1d2536"; x.fillText(reg.toUpperCase(),w,76); w+=x.measureText(reg.toUpperCase()).width+10; }
+  out.reg=[0,0,w/1024,H1/512]; const rh=h.narrow?.82:1.12, rx=-L*(o.t||.215);
+  x.font=(LVF[code]||"800")+" 168px "+ff(code); const t=(code||"").toUpperCase(), cw=Math.max(8,x.measureText(t).width+24); x.fillStyle=mixHex(o.P,"#000000",/^(RR|ZH)$/.test(code)?.72:.05); x.fillText(t,10,244); out.code=[0,150/512,cw/1024,340/512];
+  const ty=TYPEL[h.id]||""; x.font="italic 700 92px "+F; x.fillStyle=mixHex(o.P,"#2a3142",.45); x.fillText(ty,10,404); const tw=x.measureText(ty).width+26; out.type=[0,350/512,tw/1024,458/512];
+  const tx=new THREE.CanvasTexture(cv); tx.anisotropy=8; tx.premultiplyAlpha=true; const box=(cx,cy,hh,uv)=>new THREE.Vector4(cx,hh*.5*((uv[2]-uv[0])*1024)/((uv[3]-uv[1])*512),cy,hh*.5), uv=q=>new THREE.Vector4(q[0],1-q[3],q[2],1-q[1]);
+  const ch=h.narrow?1.62:2.25, f=L/2-h.nose-(h.narrow?3.3:4.9);
+  return {tx,reg:[box(rx,R*.60,rh,out.reg),uv(out.reg)],code:[box(f,R*.60,ch,out.code),uv(out.code)],type:[box(f+(h.narrow?.55:.8),-R*.30,h.narrow?.44:.6,out.type),uv(out.type)]};
+}
+
 /* ================= 高清机型（v2） =================
    外形、面板线、舱门、舷窗来自 FlightGear 社区的开源机型（GPL，出处见 models/README.md），整理成 models/hd/*.bin.gz + *.webp。
-   涂装是本站原创的：每家航司一套配色和图案，画在侧视画布上投到机身和尾翼；不含任何航司标志。 */
-const HD_V="hd3";
-const HDM={a320:1,a320v:1,a320vf:1,a20n:1,a20np:1,a321:1,a321v:1,a321f:1,a321vf:1,a21n:1,a21np:1,c919:1,b737:1,b738:1,b38m:1,b39m:1,b772:1,b77w:1,b788:1,b789:1,a332:1,a333:1,a359:1};
+   涂装是本站原创的（见 livery.js）：每家航司一套配色和图案；不含任何航司标志。 */
+const HD_V="hd4";
+const HDM={a320:1,a320v:1,a320vf:1,a20n:1,a20np:1,a321:1,a321v:1,a321f:1,a321vf:1,a21n:1,a21np:1,c919:1,b737:1,b738:1,b738s:1,b38m:1,b39m:1,b772:1,b77w:1,b788:1,b789:1,a332:1,a333:1,a359:1};
 /* 按注册号核对过的具体型号（JetPhotos / Airfleets / Planefinder / AirHistory），比行程里写的 “A321”“B737” 更准 */
-const REGV={B1390:"b38m",B1783:"b738",B206S:"b738",B5258:"b737",N17596:"b39m",B303F:"a20n",HALDF:"a21np",B32KC:"a21n",B32KW:"a20np",B1696:"a320v",B6642:"a321vf",TCLBC:"a321v",TCJMP:"a321vf",B6363:"a321f",B1638:"a321",BLCH:"a320vf",ZKOXH:"a320v",ZKOXF:"a320v"};
+const REGV={B1390:"b38m",B1783:"b738s",B206S:"b738",B5258:"b737",N17596:"b39m",B303F:"a20n",HALDF:"a21np",B32KC:"a21n",B32KW:"a20np",B1696:"a320vf",B6642:"a321vf",TCLBC:"a321v",TCJMP:"a321vf",B6363:"a321f",B1638:"a321",BLCH:"a320vf",ZKOXH:"a320v",ZKOXF:"a320v"};
 const REGA={};      /* 行程里的航司和注册号的归属对不上时，在这里写明飞机是谁家的，例如 {B1234:"CA"} */
 const planeAl=(al,reg)=>REGA[(reg||"").toUpperCase().replace(/-/g,"")]||al;
 function modelId(type,al,reg){
@@ -3488,117 +3848,60 @@ function parseModel(ab){
   g.setIndex(new THREE.BufferAttribute(ix.slice(),1)); h.groups.forEach((q,i)=>g.addGroup(q[1],q[2],i)); g.computeBoundingSphere(); g.userData.shared=true;
   return {g,hdr:h};
 }
-/* ---------- 涂装：侧视画布，单位是米 ---------- */
-const LV2={CX:["facet"],CA:["ribbon"],MU:["stripe"],HU:["rays"],CZ:["wave"],ZH:["chev"],"3U":["aurora"],MF:["dots",{belly:.25}],UO:["dots",{belly:1}],NZ:["facet"],FR:["rays",{belly:1}],RR:["rays",{belly:1}],W6:["stripe",{belly:1}],BA:["facet",{belly:.8}],KQ:["chev"],QR:["dots",{body:"#eceae7"}],TK:["ribbon"],UA:["aurora",{belly:.5}]};
-const LV2S={CA:"#e3b04b",TK:"#f2f4f7",NZ:"#8d939c",KQ:"#1b1b1d"};
-const mixHex=(a,b,t)=>{ const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)), A=p(a), B=p(b); return "#"+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,"0")).join(""); };
-function rnd(seed){ let s=seed>>>0||1; return ()=>((s=Math.imul(s^s>>>15,s|1),s^=s+Math.imul(s^s>>>7,s|61),((s^s>>>14)>>>0)/4294967296)); }
-function sideArt(h,lv,code){
-  const low=LOWT(), CW=low?2048:4096, CH=CW/4, c=document.createElement("canvas"); c.width=CW; c.height=CH; const x=c.getContext("2d");
-  const L=h.L, x0=-L/2-1.5, x1=L/2+1.5, y0=h.lo[1]-.5, y1=h.hi[1]+.5, sx=CW/(x1-x0), sy=CH/(y1-y0), X=m=>(m-x0)*sx, Y=m=>(y1-m)*sy, box=[x0,y0,x1,y1];
-  const [pat,opt]=(LV2[code]||["ribbon"]), o=opt||{}, P=lv.p, S=LV2S[code]||lv.s, P2=mixHex(P,"#000000",.28), P3=mixHex(P,"#ffffff",.3), P4=mixHex(P,"#ffffff",.62), R=h.R, f=h.fin, tl=-L/2;
-  const W0=o.body||"#fbfbf9"; x.fillStyle=W0; x.fillRect(0,0,CW,CH);
-  const path=pts=>{ x.beginPath(); pts.forEach((p,i)=>p.length>2?x.bezierCurveTo(X(p[0]),Y(p[1]),X(p[2]),Y(p[3]),X(p[4]),Y(p[5])):i?x.lineTo(X(p[0]),Y(p[1])):x.moveTo(X(p[0]),Y(p[1]))); };
-  /* C919：四块大风挡连成一整条深色 */
-  if(h.id==="c919"&&h.cock&&h.cock.length){ x.fillStyle="#0b0e14"; path(h.cock); x.closePath(); x.fill(); x.strokeStyle="#0b0e14"; x.lineWidth=.1*sy; x.lineJoin="round"; x.stroke(); }
-  /* 机腹浅灰，过渡柔和 */
-  { const g=x.createLinearGradient(0,Y(-.35*R),0,Y(-1.0*R)); g.addColorStop(0,"rgba(196,203,212,0)"); g.addColorStop(1,"rgba(196,203,212,.95)"); x.fillStyle=g; x.fillRect(0,Y(-.35*R),CW,CH); }
-  /* 机腹色带：从机头下方一路抬到机尾 */
-  if(o.belly){ const k=o.belly; path([[L/2-h.nose*.35,y0],[L/2-h.nose*.35,-R*.78],[L*.3,-R*(.62-.1*k),L*.05,-R*.6,-L*.18,-R*(.5-.12*k)],[-L*.32,-R*(.3-.3*k),-L*.4,R*.25*k,tl-1,R*(.55+.3*k)],[tl-1,y0]]); x.closePath();
-    const g=x.createLinearGradient(X(L/2),0,X(tl),0); g.addColorStop(0,P2); g.addColorStop(.5,P); g.addColorStop(1,P); x.fillStyle=g; x.fill();
-    x.strokeStyle=S; x.lineWidth=.16*sy; path([[L/2-h.nose*.35,-R*.78+.14],[L*.3,-R*(.62-.1*k)+.16,L*.05,-R*.6+.16,-L*.18,-R*(.5-.12*k)+.16],[-L*.32,-R*(.3-.3*k)+.16,-L*.4,R*.25*k+.16,tl-1,R*(.55+.3*k)+.16]]); x.stroke(); }
-  /* 尾部涂装区：从机身后段斜着升到垂尾，前缘是一条曲线 */
-  const fx=(v,a)=>{ if(!f.v) return tl; for(let i=1;i<f.v.length;i++) if(f.v[i]>=v){ const q=(v-f.v[i-1])/(f.v[i]-f.v[i-1]||1); return a[i-1]+(a[i]-a[i-1])*q; } return a[a.length-1]; };
-  const le0=fx(0,f.le||[]), te1=fx(1,f.te||[]), top=f.y1||6, fy0=f.y0||R, fh=top-fy0;
-  const zone=(d,e)=>{ path([[le0+L*.05+d,fy0+fh*1.3],[le0+L*.05+d,fy0+.05],[le0+L*.03+d,R*.2,le0-L*.02+d*.8,-R*.6,le0-L*.1+d*.6-(e||0),y0]]); x.lineTo(X(tl-3),Y(y0)); x.lineTo(X(tl-3),Y(top+3)); x.closePath(); };
-  /* 垂尾坐标：u 从前缘到后缘，v 从根部到翼尖；v<0 顺着机身往下斜 */
-  const te0=fx(0,f.te||[]), fp=(u,v)=>{ const a=v>=0?fx(Math.min(1,v),f.le||[]):le0+v*fh*.75, b=v>=0?fx(Math.min(1,v),f.te||[]):te0+v*fh*.75; return [a+(b-a)*u,fy0+fh*v]; };
-  const seed=[...(code||"zz")].reduce((a,q)=>a*31+q.charCodeAt(0),7), rand=rnd(seed*2654435761);
-  const base=(a,b,cc)=>{ const g=x.createLinearGradient(X(le0+L*.05),Y(fy0-R),X(te1),Y(top)); g.addColorStop(0,a); g.addColorStop(.55,b); g.addColorStop(1,cc); return g; };
-  x.save();
-  if(pat==="facet"){           /* 折面：三角拼成的渐变 */
-    zone(0); x.save(); x.clip(); x.fillStyle=base(P3,P,P2); x.fillRect(0,0,CW,CH);
-    const st=Math.max(1.5,R*.72), nx=Math.ceil((le0+L*.1-tl)/st)+3, ny=Math.ceil((top-y0)/st)+2, pt=[];
-    for(let j=0;j<=ny;j++){ pt[j]=[]; for(let i=0;i<=nx;i++) pt[j][i]=[tl-st+i*st+(j%2)*st*.5+(rand()-.5)*st*.5,y0+j*st*.92+(rand()-.5)*st*.5]; }
-    for(let j=0;j<ny;j++) for(let i=0;i<nx;i++) for(const T of [[pt[j][i],pt[j][i+1],pt[j+1][i]],[pt[j][i+1],pt[j+1][i+1],pt[j+1][i]]]){
-      const q=rand(), cy=(T[0][1]+T[1][1]+T[2][1])/3, cx=(T[0][0]+T[1][0]+T[2][0])/3, fr=Math.max(0,Math.min(1,(cx-tl)/(le0+L*.05-tl)));
-      path(T); x.closePath(); x.fillStyle=q<.1?mixHex(S,P,.25):mixHex(P2,P4,Math.min(1,Math.max(0,q*.44+fr*.26-.02))); x.globalAlpha=.92; x.fill(); x.strokeStyle=x.fillStyle; x.lineWidth=1.2; x.stroke(); }
-    x.restore(); x.globalAlpha=.9; for(let k=0;k<26;k++){ const a=rand(), s=(.25+.7*(1-a))*R*.55, cx=le0+L*(.045+.12*a), cy=-R+rand()*R*1.9, r=rand()*6; path([0,2.1,4.2].map(q=>[cx+Math.cos(q+r)*s*.6,cy+Math.sin(q+r)*s*.6])); x.closePath(); x.fillStyle=rand()<.25?S:mixHex(P,P4,rand()*.8); x.globalAlpha=.85*(1-a); x.fill(); } x.globalAlpha=1;
-  }else if(pat==="dots"){      /* 半调网点：机尾实色，向前散成圆点 */
-    zone(-L*.035); x.fillStyle=base(P,P,P2); x.fill(); const st=R*.27;
-    for(let j=0;j*st*.866<top-y0+1;j++) for(let i=0;i<90;i++){ const cx=tl-1+i*st+(j%2)*st/2, cy=y0+j*st*.866, edge=le0+L*.015-(fy0-cy)*(cy<fy0?.55:0)*1.0, d=(cx-edge)/(L*.17); if(d>1||cy>fy0+fh*.98&&d>-.2) continue; const r=st*.62*Math.pow(1-Math.max(0,d),1.25); if(r<.02) continue; x.beginPath(); x.ellipse(X(cx),Y(cy),r*sx,r*sy,0,0,7); x.fillStyle=d>.12&&(i*7+j*13)%9===0?S:P; x.fill(); }
-    zone(-L*.04); x.save(); x.clip(); for(let j=0;j<60;j++) for(let i=0;i<60;i++){ const cx=tl-1+i*st*1.2+(j%2)*st*.6, cy=y0+j*st*1.04, d=Math.max(0,(cy-R*.4)/(top-R)); x.beginPath(); x.ellipse(X(cx),Y(cy),st*.36*d*sx,st*.36*d*sy,0,0,7); x.fillStyle=mixHex(P,"#ffffff",.16); x.fill(); } x.restore();
-  }else if(pat==="ribbon"){    /* 绸带：几条宽窄不同的曲面带从机腹甩上垂尾 */
-    zone(-L*.03,L*.03); x.fillStyle=base(P,P,P2); x.fill(); zone(-L*.03,L*.03); x.save(); x.clip();
-    [[-.08,.10,.30,mixHex(P,"#ffffff",.22),.0],[.16,.10,.34,P2,.5],[.34,.13,.30,S,1.0],[.56,.05,.30,mixHex(P,"#ffffff",.34),1.35],[.70,.22,.26,mixHex(P,"#000000",.42),1.7]].forEach(([c0,w,am,cc,ph])=>{
-      const A=[],B=[]; for(let i=0;i<=40;i++){ const v=1.12-i/40*2.5, sw=Math.sin(v*2.5+ph)*am*.42, wd=w*(1+.55*Math.sin(v*3.1+ph*1.7)); A.push(fp(c0+sw,v)); B.push(fp(c0+sw+Math.max(.012,wd),v)); }
-      path(A.concat(B.reverse())); x.closePath(); x.fillStyle=cc; x.fill(); path(A.slice().reverse().reverse()); x.strokeStyle="rgba(255,255,255,.22)"; x.lineWidth=.05*sy; x.stroke(); });
-    x.restore(); x.lineWidth=.34*sy; x.strokeStyle=S; path([[le0+L*.045,fy0+.4],[le0+L*.03,R*.1,le0-L*.0,-R*.6,le0-L*.05,y0]]); x.stroke();
-    x.lineWidth=.13*sy; x.strokeStyle=P; path([[le0+L*.066,fy0+.4],[le0+L*.05,R*.1,le0+L*.02,-R*.6,le0-L*.03,y0]]); x.stroke();
-  }else if(pat==="rays"){      /* 放射：从尾翼根部前下方打开的扇面 */
-    zone(0); x.save(); x.clip(); x.fillStyle=base(P,P,P2); x.fillRect(0,0,CW,CH); const ox=le0+L*.03, oy=-R*1.4, n=11;
-    for(let k=0;k<n;k++){ const a0=1.62+k*.142, a1=a0+.05+.006*k, r=L*.6; path([[ox,oy],[ox+Math.cos(a0)*r,oy+Math.sin(a0)*r],[ox+Math.cos(a1)*r,oy+Math.sin(a1)*r]]); x.closePath(); x.fillStyle=k%4===1?S:k%2?P2:mixHex(P,"#ffffff",.17); x.fill(); } x.restore();
-    x.lineWidth=.3*sy; x.strokeStyle=S; path([[le0+L*.058,fy0+.4],[le0+L*.04,R*.2,le0-L*.01,-R*.6,le0-L*.09,y0]]); x.stroke();
-  }else if(pat==="wave"){      /* 层叠的浪：越往上颜色越浅，浪头描一道细边 */
-    zone(-L*.02); x.save(); x.clip(); x.fillStyle=mixHex(P,"#ffffff",.5); x.fillRect(0,0,CW,CH); const n=8, wl=R*1.75;
-    for(let k=n;k>=0;k--){ const yb=fy0-R*1.7+(k/n)*(fh*.92+R*1.7), am=R*(.17+.02*k), ph=k*2.1; const W1=[]; for(let i=0;i<=120;i++){ const m=tl-3+i/120*(le0+L*.2-tl+3), q=m/wl*3.14+ph; W1.push([m,yb+(Math.sin(q)+.32*Math.sin(2*q+.9))*am+(m-tl)*-.08]); }
-      path(W1); x.lineTo(X(le0+L*.2),Y(y0)); x.lineTo(X(tl-3),Y(y0)); x.closePath(); x.fillStyle=k===3?S:mixHex(P2,mixHex(P,"#ffffff",.42),k/n); x.fill(); path(W1); x.strokeStyle=k===3||k===4?"rgba(255,255,255,.85)":"rgba(255,255,255,.28)"; x.lineWidth=.06*sy; x.stroke(); } x.restore();
-    x.lineWidth=.22*sy; x.strokeStyle=S; path([[le0+L*.035,fy0+.4],[le0+L*.018,R*.2,le0-L*.03,-R*.6,le0-L*.1,y0]]); x.stroke();
-  }else if(pat==="chev"){      /* 人字折线，越往前越窄 */
-    const n=6; for(let k=0;k<n;k++){ const d=L*(.085-.052*k)-(k>1?0:0), w=L*(.008+.0085*k); path([[le0+d+L*.03,fy0+fh*1.4],[le0+d-L*.0,R*.1],[le0+d-L*.075,y0],[le0+d-L*.075-w*(k===n-1?20:1),y0],[le0+d-w*(k===n-1?20:1),R*.1],[le0+d+L*.03-w*(k===n-1?20:1),fy0+fh*1.4]]); x.closePath(); x.fillStyle=[S,P,mixHex(P,"#ffffff",.25),S,P,P][k]; x.fill(); }
-    zone(-L*.17); x.save(); x.clip(); x.fillStyle=base(P,P,P2); x.fillRect(0,0,CW,CH); for(let k=0;k<4;k++){ const d=-L*(.2+k*.04); path([[le0+d+L*.03,fy0+fh*1.4],[le0+d,R*.1],[le0+d-L*.075,y0],[le0+d-L*.075-L*.011,y0],[le0+d-L*.011,R*.1],[le0+d+L*.019,fy0+fh*1.4]]); x.closePath(); x.fillStyle=k%2?S:P2; x.fill(); } x.restore();
-  }else if(pat==="aurora"){    /* 极光：两种颜色竖向渐变加柔光带 */
-    { const c1=mixHex(S,P,.2), g2=x.createLinearGradient(X(le0-L*.02),0,X(le0+L*.17),0); g2.addColorStop(0,c1); g2.addColorStop(.35,c1+"cc"); g2.addColorStop(1,mixHex(S,"#ffffff",.2)+"00"); x.save(); x.beginPath(); x.rect(X(le0-L*.1),Y(fy0+.35),L*.3*sx,CH); x.clip(); x.fillStyle=g2; x.fillRect(X(le0-L*.1),Y(fy0+.35),L*.3*sx,CH); x.restore(); }
-    zone(0); x.save(); x.clip(); const g=x.createLinearGradient(0,Y(-R),0,Y(top)); g.addColorStop(0,S); g.addColorStop(.42,mixHex(S,P,.55)); g.addColorStop(.75,P); g.addColorStop(1,P2); x.fillStyle=g; x.fillRect(0,0,CW,CH);
-    for(let k=0;k<6;k++){ const d=k*L*.036, a=x.createLinearGradient(0,Y(-R),0,Y(top)); a.addColorStop(0,"rgba(255,255,255,0)"); a.addColorStop(.5,"rgba(255,255,255,"+(.26-.03*k)+")"); a.addColorStop(1,"rgba(255,255,255,0)"); x.fillStyle=a; path([[le0+L*.05-d,y0],[le0+L*.03-d,R,le0-L*.04-d,fy0+fh*.4,le0-L*.06-d,top+1],[le0-L*.073-d,top+1],[le0-L*.05-d,fy0+fh*.4,le0+L*.005-d,R,le0+L*.035-d,y0]]); x.closePath(); x.fill(); } x.restore();
-  }else{                       /* 斜纹，越往前越细 */
-    zone(-L*.06); x.fillStyle=base(P,P,P2); x.fill();
-    for(let k=0;k<5;k++){ const d=L*(.012+k*.028), w=L*(.02-.0036*k); path([[le0+d-L*.03+L*.05,fy0+fh*1.4],[le0+d-L*.1,y0],[le0+d-L*.1+w,y0],[le0+d+L*.02+w,fy0+fh*1.4]]); x.closePath(); x.fillStyle=k===1?S:mixHex(P,"#ffffff",k*.12); x.fill(); }
-    zone(-L*.07); x.save(); x.clip(); for(let k=0;k<3;k++){ const d=-L*(.09+k*.05); path([[le0+d+L*.02,fy0+fh*1.4],[le0+d-L*.1,y0],[le0+d-L*.1+L*.018,y0],[le0+d+L*.02+L*.018,fy0+fh*1.4]]); x.closePath(); x.fillStyle=k===0?S:P2; x.fill(); } x.restore();
-  }
-  x.restore();
-  const t=new THREE.CanvasTexture(c); t.anisotropy=8; t.userData={box}; return t;
-}
 /* ---------- 材质：标准 PBR + 自己的上色函数 ----------
    part：0 机身 1 机翼 2 平尾 3 垂尾 4 短舱 5 金属 6 风扇 7 吊挂 8 小翼 9 玻璃 10 暗色 11 抛光前缘 / 进气道唇口 */
 const LIV_GLSL=`
 varying float vPart,vAo; varying vec2 vLv,vTx; varying vec3 vMP;
-uniform sampler2D uDet,uArt,uReg,uCode; uniform float uHas,uEng,uLines; uniform vec3 uP,uS,uRegCol,uCodeCol; uniform vec4 uBox,uRegBox,uCodeBox;
+uniform sampler2D uDet,uArt,uTail,uDec; uniform float uHas,uLines,uR,uQ,uFy,uFx,uE,uW; uniform vec3 uP,uS,uA; uniform vec4 uBox,uTB,uB1,uU1,uB2,uU2,uB3,uU3x,uNac;
 vec3 toLin(vec3 c){ return pow(max(c,0.),vec3(2.2)); }
 float lum(vec3 c){ return dot(c,vec3(.299,.587,.114)); }
 float ln(float x,float w){ float a=max(fwidth(x),1e-5); return 1.-smoothstep(w,w+a*1.4,abs(x)); }
-vec4 deco(sampler2D t,vec4 b,float side){ if(b.y<=0.) return vec4(0.); vec2 d=vec2((vMP.x-b.x)/b.y,(vMP.y-b.z)/b.w); if(abs(d.x)>1.||abs(d.y)>1.) return vec4(0.); return texture2D(t,vec2(side>0.?(1.+d.x)*.5:(1.-d.x)*.5,(1.+d.y)*.5)); }
+float bnd(float x,float a,float b){ float w=max(fwidth(x),1e-5)*.8; return smoothstep(a-w,a+w,x)*(1.-smoothstep(b-w,b+w,x)); }
+/* 图案：p=(沿机身, 绕机身的弧长)。机尾用单独那张高清的 */
+vec3 artAt(vec2 p){ vec2 a=(p-uBox.xy)/(uBox.zw-uBox.xy), t=(p-uTB.xy)/(uTB.zw-uTB.xy); vec3 A=texture2D(uArt,a).rgb, B=texture2D(uTail,t).rgb; return toLin(mix(A,B,1.-smoothstep(.985,.995,t.x))); }
+void decal(inout vec3 c,vec4 b,vec4 u,float side){ if(b.y<=0.) return; vec2 d=vec2((vMP.x-b.x)/b.y,(vMP.y-b.z)/b.w), q=vec2(side>0.?.5+.5*d.x:.5-.5*d.x,.5+.5*d.y); vec4 t=texture2D(uDec,mix(u.xy,u.zw,clamp(q,0.,1.)))*step(abs(d.x),.995)*step(abs(d.y),.98); c=mix(c,toLin(t.rgb/max(t.a,.002)),t.a); }
+vec3 nacelle(float q,vec3 w){ float y=(vMP.y-uNac.y)/uNac.w, z=(abs(vMP.z)-uNac.z)/uNac.w, an=atan(y,z); vec3 c=w; if(vLv.y<.5) return vec3(.30,.31,.33);      /* 内壁：不上涂装 */
+  if(uE<.5) return c;
+  if(uE<1.5){ c=uP; c=mix(c,uS,bnd(q,.10,.135)); return c; }
+  if(uE<2.5){ c=mix(c,uP,bnd(q,.58,2.)); c=mix(c,uS,bnd(q,.53,.56)); return c; }
+  if(uE<3.5){ c=mix(c,uP,bnd(q,-1.,.26)); c=mix(c,uS,bnd(q,.29,.32)); return c; }
+  if(uE<4.5){ float w1=y+.34-.55*q+.10*sin(q*7.5); c=mix(c,uA,bnd(w1,-9.,.24)); c=mix(c,vec3(1.),bnd(w1,-9.,.07)); c=mix(c,uP,bnd(w1,-9.,0.)); return c; }
+  if(uE<5.5){ return mix(uP,uS,smoothstep(.12,.92,q+.10*y)); }
+  if(uE<6.5){ c=mix(c,uA,bnd(y,.34,.44)); c=mix(c,uP,bnd(y,.02,.24)); c=mix(c,uS,bnd(y,-.18,-.07)); c=mix(c,uP,bnd(y,-9.,-.30)); return c; }
+  float r=(q-.10)/.26, k=an*12./3.14159, f=abs(fract(k)-.5)*2.; if(r>-.18&&r<1.18){ c=uS; if(r>0.&&r<1.) c=mix(vec3(.96),mod(floor(k),2.)<.5?uP:uA,1.-smoothstep(1.-r-.05,1.-r+.05,f)); } return c; }
+vec3 wtip(vec3 w){ float h=vLv.x, a=abs(h), ch=vLv.y, pa=smoothstep(.05,.09,a); vec3 c=uP;
+  if(uW<.5) c=mix(uP,uS,bnd(a,.70,.84));
+  else if(uW<1.5) c=mix(uP,uS,smoothstep(.28,.92,a));
+  else if(uW<2.5){ c=mix(vec3(.9,.905,.91),uP,bnd(a,.42,2.)); c=mix(c,uS,bnd(a,.35,.39)); }
+  else if(uW<3.5) c=mix(uP,uS,bnd(ch,-1.,.17));
+  else { float d=a-.62*ch; c=mix(uP,uS,bnd(d,.10,.42)); }
+  return mix(w,c,pa); }
 vec3 livery(out vec2 rm){
   float p=floor(vPart+.5), side=vMP.z>=0.?1.:-1.; rm=vec2(.5,.1);
   vec3 det=uHas>.5?texture2D(uDet,vTx).rgb:vec3(1.); vec3 dl=toLin(det);
-  vec3 art=toLin(texture2D(uArt,vec2((vMP.x-uBox.x)/(uBox.z-uBox.x),(vMP.y-uBox.y)/(uBox.w-uBox.y))).rgb), c;
-  if(p<.5){ c=art; rm=vec2(.27,.0);
+  float sb=uR*atan(vLv.x*vLv.y,abs(vMP.z)+1e-4), sf=vMP.x>uFx?uQ-.06:uQ+max(vMP.y-uFy,0.);      /* 机背上的天线跟着机背的颜色走 */
+  vec3 art=artAt(vec2(vMP.x,p>2.5&&p<3.5?sf:sb)), c;
+  if(p<.5){ c=art; rm=vec2(.25,.0);
     if(uLines>.5){ float r=max(vLv.y,.3); c*=1.-.10*ln(fract(vMP.x/2.4)*2.4-1.2,.006); c*=1.-.08*(ln((vLv.x-.55)*r,.006)+ln((vLv.x+.42)*r,.006)); }
-    vec4 t=deco(uReg,uRegBox,side); c=mix(c,lum(c)<.2?vec3(.93):uRegCol,t.a*step(abs(vLv.x),1.));
-    t=deco(uCode,uCodeBox,side); c=mix(c,uCodeCol,t.a*step(abs(vLv.x),1.));
+    if(abs(vLv.x)<1.){ decal(c,uB1,uU1,side); decal(c,uB2,uU2,side); decal(c,uB3,uU3x,side); }
     c*=pow(dl,vec3(1.7)); if(lum(det)<.72) rm=vec2(.1,.0); }
   else if(p<2.5){ c=vec3(.47,.495,.53)*mix(vec3(1.),dl,.9); rm=vec2(.42,.12); }
-  else if(p<3.5){ c=art*mix(vec3(1.),dl,.8); rm=vec2(.27,0.); }
-  else if(p<4.5){ c=(uEng>.5?uP:vec3(.9,.905,.91))*dl; rm=vec2(.26,.02); }
+  else if(p<3.5){ c=art*mix(vec3(1.),dl,.8); rm=vec2(.25,0.); }
+  else if(p<4.5){ c=nacelle(vLv.x,vec3(.9,.905,.91)); c*=c.r<.302&&c.b>.329&&c.b<.331?vec3(lum(dl)):dl; rm=vec2(.24,.02); }
   else if(p<5.5){ c=uHas>.5?dl*.8:vec3(.42,.42,.43); rm=vec2(.34,.82); }
   else if(p<6.5){ c=vec3(.05); rm=vec2(.5,.4); }
   else if(p<7.5){ c=vec3(.72,.735,.75)*mix(vec3(1.),dl,.7); rm=vec2(.4,.08); }
-  else if(p<8.5){ c=mix(mix(uP,vec3(.85),.0),uS,smoothstep(.72,.78,vLv.x)*(1.-smoothstep(.84,.9,vLv.x))); rm=vec2(.27,0.); }
+  else if(p<8.5){ c=wtip(vec3(.60,.62,.65))*mix(vec3(1.),dl,.8); rm=vec2(.26,0.); }
   else if(p<9.5){ c=vec3(.006,.009,.016); rm=vec2(.07,.0); }
   else if(p<10.5){ c=vec3(.02,.022,.028); rm=vec2(.6,.1); }
   else { c=vec3(.62,.64,.67)*(uHas>.5?mix(vec3(1.),dl,.35):vec3(1.)); rm=vec2(.2,.88); }
   return c;
 }`;
-function textTex(txt,font){
-  const c=document.createElement("canvas"), x=c.getContext("2d"), f=font||"700 104px Arial,Helvetica,sans-serif"; x.font=f; const w=Math.ceil(x.measureText(txt).width)+20; c.width=Math.min(1024,Math.max(64,w)); c.height=128; x.font=f; x.fillStyle="#fff"; x.textAlign="center"; x.textBaseline="middle"; x.fillText(txt,c.width/2,c.height/2+6);
-  const t=new THREE.CanvasTexture(c); t.anisotropy=8; t.userData={aspect:c.width/c.height}; return t;
-}
 const linC=h=>new THREE.Color(h).convertSRGBToLinear();
 function liveryMats(M,lv,reg,code){
-  const h=M.hdr, L=h.L, R=h.R, art=sideArt(h,lv,code), regT=reg?textTex(reg.toUpperCase()):null, codeT=code?textTex(code.toUpperCase(),"italic 800 108px Arial,Helvetica,sans-serif"):null;
-  const rh=h.narrow?.95:1.25, rw=regT?rh*.5*regT.userData.aspect:0, ch=h.narrow?1.35:1.9, cw=codeT?ch*.5*codeT.userData.aspect:0;
-  const one=art, S2=LV2S[code]||lv.s, sh={uArt:{value:art},uReg:{value:regT||one},uCode:{value:codeT||one},uEng:{value:lv.eng?1:0},uLines:{value:/^(b738|b38m|a359|b772|b77w)$/.test(h.id)?1:0},uP:{value:linC(lv.p)},uS:{value:linC(S2)},uRegCol:{value:linC("#232a3a")},uCodeCol:{value:linC(lv.p)},
-    uBox:{value:new THREE.Vector4(...art.userData.box)},uRegBox:{value:new THREE.Vector4(-L*(/^(facet|dots)$/.test((LV2[code]||[])[0])?.205:.255),rw,R*.56,rh*.5)},uCodeBox:{value:new THREE.Vector4(L/2-h.nose-(h.narrow?3.1:4.6),cw,R*.63,ch*.5)}};
+  const h=M.hdr, la=livArt(h,lv,code), o=la.o, dc=livDecals(h,o,reg,code), V=q=>({value:q}), F=h.fans&&h.fans[0]||[0,0,5,1], one=la.art;
+  const sh={uArt:V(la.art),uTail:V(la.tail),uDec:V(dc.tx),uE:V(o.e||0),uW:V(o.w||0),uLines:V(/^(b738|b738s|b38m|a359|b772|b77w)$/.test(h.id)?1:0),uP:V(linC(o.P)),uS:V(linC(o.S)),uA:V(linC(o.A)),uR:V(h.R),uQ:V(h.R*Math.PI/2),uFy:V(h.fin.y0||h.R),uFx:V((h.fin.xd||h.L)+.3),
+    uBox:V(new THREE.Vector4(...la.art.userData.box)),uTB:V(new THREE.Vector4(...la.tail.userData.box)),uB1:V(dc.reg[0]),uU1:V(dc.reg[1]),uB2:V(dc.code[0]),uU2:V(dc.code[1]),uB3:V(dc.type[0]),uU3x:V(dc.type[1]),uNac:V(new THREE.Vector4(F[0],F[1],Math.abs(F[2]),F[3]))};
   const mats=h.groups.map(([tn])=>{
     const U=Object.assign({uDet:{value:tn&&M.tex[tn]||one},uHas:{value:tn&&M.tex[tn]?1:0}},sh);
     const m=new THREE.MeshStandardMaterial({color:0xffffff,metalness:.1,roughness:.35,envMapIntensity:.62,side:THREE.DoubleSide,shadowSide:THREE.DoubleSide}); m.extensions={derivatives:true};
@@ -3607,8 +3910,8 @@ function liveryMats(M,lv,reg,code){
       q.fragmentShader=q.fragmentShader.replace("#include <common>","#include <common>\n"+LIV_GLSL).replace("vec4 diffuseColor = vec4( diffuse, opacity );","vec2 lvRM; vec4 diffuseColor = vec4( livery(lvRM), opacity );")
         .replace("#include <roughnessmap_fragment>","#include <roughnessmap_fragment>\nroughnessFactor = lvRM.x;").replace("#include <metalnessmap_fragment>","#include <metalnessmap_fragment>\nmetalnessFactor = lvRM.y;")
         .replace("#include <aomap_fragment>","#include <aomap_fragment>\n{ float aoF=mix(.18,1.,vAo); reflectedLight.indirectDiffuse*=aoF; reflectedLight.indirectSpecular*=aoF*mix(.5,1.,vAo); reflectedLight.directDiffuse*=mix(.6,1.,vAo); }"); };
-    m.customProgramCacheKey=()=>"sfl-livery-3"; m.userData.U=U; m.userData.dn=tn; return m; });
-  mats[0]&&(mats[0].userData.texs=[art,regT,codeT].filter(Boolean)); return mats;
+    m.customProgramCacheKey=()=>"sfl-livery-5"; m.userData.U=U; m.userData.dn=tn; return m; });
+  mats[0]&&(mats[0].userData.texs=[la.art,la.tail,dc.tx]); return mats;
 }
 /* 风扇：真的叶片，会转；整流锥上有螺旋线 */
 function spiralTex(){ if(spiralTex.t) return spiralTex.t; const c=document.createElement("canvas"); c.width=c.height=128; const x=c.getContext("2d"); x.fillStyle="#17191e"; x.fillRect(0,0,128,128); x.strokeStyle="#f3f4f6"; x.lineWidth=7; x.lineCap="round"; x.beginPath(); for(let a=0;a<7.2;a+=.08){ const v=20+a*13, u=a/6.283*128; const px=(u%128); if(a===0||px<3) x.moveTo(px,v); else x.lineTo(px,v); } x.stroke(); spiralTex.t=new THREE.CanvasTexture(c); spiralTex.t.wrapS=THREE.RepeatWrapping; return spiralTex.t; }
@@ -3702,9 +4005,10 @@ function renderPlane(){
     G.cur=G.planes.get(key); G.pscene.add(G.cur.grp,G.cur.shadow); G.planeKey=key;
     G.v1=G.v1||new THREE.Vector3(); G.v2=G.v2||new THREE.Vector3(); G.v3=G.v3||new THREE.Vector3(); G.f=G.f||new THREE.Vector3(); G.u=G.u||new THREE.Vector3(); G.z=G.z||new THREE.Vector3();
   }
-  const t=play.t, t0=Math.max(0,t-.004), t1=Math.min(1,t+.004);
-  const P=gv(PL.interp(t),1+PL.alt(t),G.v1), A=gv(PL.interp(t0),1+PL.alt(t0),G.v2), B=gv(PL.interp(t1),1+PL.alt(t1),G.v3);
-  const f=G.f.subVectors(B,A).normalize(), n=G.u.copy(P).normalize(), z=G.z.crossVectors(f,n).normalize(), up=n.crossVectors(z,f);
+  const t=Math.min(1,play.t), e=.003, P=gv(PL.interp(t),1+PL.alt(t),G.v1), A=gv(PL.interp(Math.max(0,t-e)),1,G.v2), B=gv(PL.interp(Math.min(1,t+e)),1,G.v3), at=PL.att(t);
+  /* 先摆平（机头朝航向、机背朝天），再抬头、再压坡度 */
+  const f=G.f.subVectors(B,A), up=G.u.copy(P).normalize(); f.addScaledVector(up,-f.dot(up)).normalize(); const z=G.z.crossVectors(f,up).normalize();
+  { const a=at[0]*D2R, r=at[1]*D2R+Math.sin(performance.now()*.0011)*.012, ca=Math.cos(a), sa=Math.sin(a), cr=Math.cos(r), sr=Math.sin(r), x0=f.x, y0=f.y, z0=f.z; f.multiplyScalar(ca).addScaledVector(up,sa); up.multiplyScalar(ca); up.x-=x0*sa; up.y-=y0*sa; up.z-=z0*sa; const u1=up.x, u2=up.y, u3=up.z; up.multiplyScalar(cr).addScaledVector(z,sr); z.multiplyScalar(cr); z.x-=u1*sr; z.y-=u2*sr; z.z-=u3*sr; }
   const {grp,shadow}=G.cur, [R,Ri,q,cp,v,w]=G.b, C=G.cam, dist=C.position.distanceTo(P), sc=PLPX()*dist*2*TANF/H;
   R.makeBasis(f,up,z); Ri.copy(R).transpose();
   /* 镜头 → 飞机坐标系 */
@@ -3763,16 +4067,13 @@ const SHOTS={chase:{o:16,t:63,k:[2.4,3.2,4]},side:{o:80,t:66,k:[2.7,3.5,4.2]},wi
 /* 自动＝导演模式：一班飞机里按起飞 / 巡航 / 下降几段切换机位，飞得越久切得越多 */
 const DIRECTOR=[["side","chase","wing","front"],["wing","orbit","top","chase"],["front","side","orbit","chase"],["chase","wing","side","top"],["orbit","front","wing","chase"]];
 function camShot(){
-  if(camMode!=="auto") return camMode;
-  const real=play.dur/Math.max(.25,speed), n=real<2600?1:real<4800?2:real<7000?3:4;
-  if(n===1) return AUTOCAM[play.i%AUTOCAM.length];
-  return DIRECTOR[play.i%DIRECTOR.length][Math.min(n-1,Math.floor(Math.max(0,play.t)*n))];
+  return camMode!=="auto"?camMode:flightShot();
 }
 let lastShot="", shotN=0;
 
 /* 把一段航线画成路径：3D 里可以抬离地面成弧线 */
 function legPath(x,L,upto,lift){
-  const three=is3D(), flatM=view.mode==="flat", ww=2*Math.PI*flatS, n=L.n, m=upto>=1?n:Math.floor(upto*n);
+  const three=is3D(), flatM=view.mode==="flat", ww=2*Math.PI*flatS, hi=three&&L.i===play.i; if(hi&&!L.hi){ L.hi=[]; for(let j=0;j<=200;j++) L.hi.push({g:L.interp(j/200),a:L.alt(j/200)}); } const smp=hi?L.hi:L.smp, n=smp.length-1, m=upto>=1?n:Math.floor(upto*n);
   let pen=false, px=0;
   const step=(g,X,Y,Z,a)=>{
     let p; if(three) p=czPJ(g[0],g[1],lift?a:0); else p=PJ(g);
@@ -3782,7 +4083,7 @@ function legPath(x,L,upto,lift){
     pen=true; px=p[0];
   };
   x.beginPath();
-  for(let j=0;j<=m;j++){const s=L.smp[j]; step(s.g,s.x,s.y,s.z,s.a);}
+  for(let j=0;j<=m;j++){const s=smp[j]; step(s.g,s.x,s.y,s.z,s.a);}
   if(upto<1){const g=L.interp(upto),l=g[0]*D2R,p=g[1]*D2R,c=Math.cos(p); step(g,c*Math.cos(l),Math.sin(p),-c*Math.sin(l),L.alt(upto));}
 }
 function drawOverlay(now){
@@ -3793,7 +4094,7 @@ function drawOverlay(now){
   if(three&&PL){legPath(x,PL,play.t,false); x.strokeStyle="rgba(0,0,0,.42)"; x.lineWidth=2.5; x.stroke();}
   ACTIVE.forEach(L=>{
     let alpha=.3,w=1.1,upto=1;
-    if(replay){ if(L.i<PL.i){alpha=.6;w=1.3;} else if(L===PL){alpha=1;w=2.4;upto=play.t;} else alpha=.07; }
+    if(replay){ if(L.i<PL.i){alpha=.6;w=1.3;} else if(L===PL){alpha=.8;w=1.8;upto=play.t;} else alpha=.07; }
     else if(focus===L.i){alpha=1;w=2.4;}
     else if(focus>=0){alpha=.1;}
     else if(selected){ if(L.a===selected||L.b===selected){alpha=.9;w=1.6;} else alpha=.1; }
@@ -3820,16 +4121,7 @@ function drawOverlay(now){
   /* 回放：尾迹、（2D 模式下的）飞机、机型标签 */
   if(PL){
     const t=play.t, F=fam(PL.type), col=(AIRLINES[PL.al]||{}).c||"#888";
-    if(three){
-      x.strokeStyle="#ffffff";
-      for(let j=0;j<16;j++){
-        const a=Math.max(0,t-.12*(1-j/16)), b=Math.max(0,t-.12*(1-(j+1)/16)); if(b<=0) continue;
-        const p0=PJ(PL.interp(a),PL.alt(a)), p1=PJ(PL.interp(b),PL.alt(b)); if(!p0||!p1) continue;
-        x.globalAlpha=.55*(j+1)/16; x.lineWidth=1.2+3.2*(1-(j+1)/16);
-        x.beginPath(); x.moveTo(p0[0],p0[1]); x.lineTo(p1[0],p1[1]); x.stroke();
-      }
-      x.globalAlpha=1;
-    }
+    if(three) flightFx(x,PL,now,RC);
     const p=three?G.planeScr:PJ(PL.interp(t));
     if(p){
       let lx=p[0]+34, ly=p[1]-44;
@@ -3940,22 +4232,17 @@ function update(now,dt){
   if(Math.abs(vel[0])+Math.abs(vel[1])>.002&&!drag){view.lon+=vel[0]*dt;view.lat+=vel[1]*dt;vel[0]*=.93;vel[1]*=.93;touch();}
   if(Math.abs(view.offTarget-view.offX)>.5){view.offX+=(view.offTarget-view.offX)*.14;touch();}
   if(play.on){
-    if(play.hold>0) play.hold-=dt; else play.t+=dt/play.dur*speed;
+    play.el=(play.el||0)+dt; if(play.hold>0) play.hold-=dt; else play.t=Math.min(1,play.t+playLeg().rate(play.t)*dt/play.dur*speed);
     if(play.t>=1&&play.stampI!==play.i){ play.stampI=play.i; stampArrive(playLeg()); }
     if(play.t>=1&&!arr.on&&photoMode&&maybeArrive(playLeg())){ play.t=1; }
-    else if(play.t>=1&&!arr.on&&!(arr.until>performance.now())){ if(play.i+1<ACTIVE.length) startLeg(play.i+1); else finishPlay(); }
+    else if(play.t>=1&&!arr.on&&!(arr.until>performance.now())&&(play.settle=(play.settle||0)+dt*speed)>(REDUCED?0:560)){ if(play.i+1<ACTIVE.length) startLeg(play.i+1); else finishPlay(); }
     const PL=playLeg();
     if(play.on&&PL){
       const g=PL.interp(play.t), e1=1-Math.exp(-dt/130), e2=1-Math.exp(-dt/620);
-      view.alt+=((is3D()?PL.alt(play.t)*.9:0)-view.alt)*e1;
-      const c=d3.geoInterpolate([view.lon,view.lat],g)(e1); view.lon=c[0]; view.lat=c[1];
+      if(is3D()) flightCam(PL,now,dt);
+      else{ view.alt-=view.alt*e1; const c=d3.geoInterpolate([view.lon,view.lat],g)(e1); view.lon=c[0]; view.lat=c[1]; }
       const far=PL.km>6000, mid=PL.km>2200;
-      if(is3D()){
-        const cm=camShot(), hd=heading(PL,play.t), S=SHOTS[cm]||SHOTS.chase;
-        const tb=S.abs?S.o:hd+S.o+(S.spin?now*.014:0), tt=S.t, kt=S.k[far?0:mid?1:2];
-        if(cm!==lastShot){ lastShot=cm; shotN++; camTag(cm); }
-        view.bearing+=angDiff(tb,view.bearing)*e2; view.tilt+=(tt-view.tilt)*e2; view.k=Math.exp(Math.log(view.k)+(Math.log(kt)-Math.log(view.k))*e2);
-      }else{
+      if(!is3D()){
         const flm=view.mode==="flat", kt=far?(flm?1.25:.95):mid?(flm?2:1.5):(flm?3.2:2.6); view.k+=(kt-view.k)*e2;
       }
       $("sKm").textContent=fmt(PL.before+PL.km*play.t);
@@ -3974,7 +4261,7 @@ const COVERS=["book","dna"].map(id=>document.getElementById(id));
 let frameN=0;
 function frame(now){
   requestAnimationFrame(frame);
-  const dt=Math.min(64,now-lastT); lastT=now; frameN++;
+  const dt=Math.max(0,Math.min(64,now-lastT)); lastT=now; frameN++;
   if((typeof SOL!=="undefined"&&SOL.on)||(typeof HG!=="undefined"&&HG.on)) return;
   if(COVERS.some(e=>e.classList.contains("open"))&&!play.on) return;
   update(now,dt);
@@ -4338,8 +4625,8 @@ function startLegLabel(){
 }
 function startLeg(i){
   play.i=i; play.t=0; const L=ACTIVE[i];
-  play.dur=REDUCED?800:is3D()?2600+Math.min(5200,L.km*.45):1300+Math.min(2400,L.km*.2);
-  startLegLabel(); onLegStart(L); if(photoMode) arPrefetch(L.b);
+  play.el=0; play.settle=0; play.dur=REDUCED?800:is3D()?3900+Math.min(5000,L.km*.45):1500+Math.min(2600,L.km*.22);
+  startLegLabel(); onLegStart(L); flightBegin(L); if(photoMode) arPrefetch(L.b);
   const btn=$("chapters").querySelector('[data-ci="'+L.ci+'"]'); if(btn) btn.scrollIntoView({block:"nearest",inline:"center",behavior:REDUCED?"auto":"smooth"});
 }
 /* 相册模式：飞到城市后展示“这一次”拍的照片。
@@ -4486,7 +4773,7 @@ $("bPMode").addEventListener("click",()=>{photoMode=!photoMode; try{localStorage
 $("arrive").addEventListener("click",()=>{ if(arr.on) endArrive(); });
 setTimeout(pmodeLabel,0);
 function startPlay(from=0){if(selected)closeCity();closeCard();fly=null;play.on=true;startLeg(from);setIcon();}
-function pausePlay(){play.on=false;setIcon();if(arr.on)endArrive(true);}
+function pausePlay(){play.on=false;FC.cut=1;setIcon();if(arr.on)endArrive(true);}
 function stopPlay(){endArrive(true);arr.shown.clear();arr.used.clear();arr.cityDone.clear();arr.nth=0;stampReset();play.stampI=-1;play.on=false;play.i=-1;play.hold=0;lastCi=-1;hideStory();setIcon();updateChapterBars();}
 function finishPlay(){
   stopPlay(); renderStats();
@@ -5269,7 +5556,7 @@ function onLegStart(L){
   lastCi=L.ci; hideStory(); clearTimeout(onLegStart.t);
   if(titled&&cine&&!REDUCED){ if(hasStory(L)) hold+=1500; onLegStart.t=setTimeout(()=>{if(playLeg()===L&&cine)showStory(L);},2300); }
   else hold=Math.max(hold,showStory(L));
-  play.hold=REDUCED?0:(cine?hold:Math.min(hold,800));
+  play.hold=REDUCED?0:Math.max(is3D()?320:0,cine?hold:Math.min(hold,800));
 }
 let cinePrevYear="all";
 function startCine(){
@@ -5853,13 +6140,13 @@ addEventListener("resize",()=>{ if(SOL.on) solResize(); });
 /* ================= 机库：坐过的每一架飞机，能转着看细节 =================
    缩略图是用同一套模型预先画好的（models/hd/t/）；新加的航班没有预制图时，在浏览器里现画。 */
 const HG={on:false,items:[],i:-1,c:{th:.78,ph:1.33,d:1.3,x:0,y:0,z:0},g:null,vel:[0,0],last:0,P:null,built:new Map(),idle:0,view:"all",tok:0};
-const HG_TH=new Set(["a20n_MU_B303F","a20np_3U_B32KW","a21n_BA_x","a21n_CX_BHPD","a21n_CX_BHPH","a21n_CX_BHPI","a21n_CX_BHPS","a21n_MU_B32KC","a21np_W6_HALDF","a320v_CZ_B1696","a320v_NZ_ZKOXF","a320v_NZ_ZKOXH","a320vf_UO_BLCH","a321_CA_B1638","a321f_CA_B6363","a321v_TK_TCLBC","a321vf_MU_B6642","a321vf_TK_TCJMP","a332_MU_B5908","a333_CA_x","a333_CX_BHLM","a333_CX_BHLQ","a333_CX_BHLS","a333_CX_BLAL","a333_CX_BLAP","a333_CX_BLAQ","a333_CX_BLBA","a333_CX_BLBD","a333_ZH_B303N","a359_CX_BLRI","a359_CX_BLRP","a359_CX_BLRT","b38m_HU_B1390","b38m_RR_SPRZL","b39m_UA_N17596","b737_MU_B5258","b738_FR_9HQBN","b738_HU_B1783","b738_MF_B5529","b738_MU_B206S","b772_UA_N769UA","b77w_MU_B2023","b77w_QR_A7BAM","b77w_QR_A7BOA","b77w_UA_N2136U","b77w_UA_N2332U","b77w_UA_x","b788_KQ_5YKZE","b788_KQ_x","b788_QR_A7BCJ","b789_MU_B227T","c919_MU_x"]);
+const HG_TH=new Set(["a20n_MU_B303F","a20np_3U_B32KW","a21n_BA_x","a21n_CX_BHPD","a21n_CX_BHPH","a21n_CX_BHPI","a21n_CX_BHPS","a21n_MU_B32KC","a21np_W6_HALDF","a320v_NZ_ZKOXF","a320v_NZ_ZKOXH","a320vf_CZ_B1696","a320vf_UO_BLCH","a321_CA_B1638","a321f_CA_B6363","a321v_TK_TCLBC","a321vf_MU_B6642","a321vf_TK_TCJMP","a332_MU_B5908","a333_CA_x","a333_CX_BHLM","a333_CX_BHLQ","a333_CX_BHLS","a333_CX_BLAL","a333_CX_BLAP","a333_CX_BLAQ","a333_CX_BLBA","a333_CX_BLBD","a333_ZH_B303N","a359_CX_BLRI","a359_CX_BLRP","a359_CX_BLRT","b38m_HU_B1390","b38m_RR_SPRZL","b39m_UA_N17596","b737_MU_B5258","b738_FR_9HQBN","b738_MF_B5529","b738_MU_B206S","b738s_HU_B1783","b772_UA_N769UA","b77w_MU_B2023","b77w_QR_A7BAM","b77w_QR_A7BOA","b77w_UA_N2136U","b77w_UA_N2332U","b77w_UA_x","b788_KQ_5YKZE","b788_KQ_x","b788_QR_A7BCJ","b789_MU_B227T","c919_MU_x"]);
 /* 机型 → [名称, 发动机, 机长, 翼展]（米） */
 const HGM={
   a320:["Airbus A320","CFM56-5B",37.57,35.8],a320v:["Airbus A320","IAE V2500",37.57,35.8],a320vf:["Airbus A320","IAE V2500",37.57,34.1],a20n:["Airbus A320neo","CFM LEAP-1A",37.57,35.8],a20np:["Airbus A320neo","Pratt & Whitney PW1100G",37.57,35.8],
   a321:["Airbus A321","CFM56-5B",44.51,35.8],a321v:["Airbus A321","IAE V2500",44.51,35.8],a321f:["Airbus A321","CFM56-5B",44.51,34.1],a321vf:["Airbus A321","IAE V2500",44.51,34.1],
   a21n:["Airbus A321neo","CFM LEAP-1A",44.51,35.8],a21np:["Airbus A321neo","Pratt & Whitney PW1100G",44.51,35.8],c919:["COMAC C919","CFM LEAP-1C",38.9,35.8],
-  b737:["Boeing 737-700","CFM56-7B",33.6,35.8],b738:["Boeing 737-800","CFM56-7B",39.5,35.8],b38m:["Boeing 737 MAX 8","CFM LEAP-1B",39.5,35.9],b39m:["Boeing 737 MAX 9","CFM LEAP-1B",42.2,35.9],
+  b737:["Boeing 737-700","CFM56-7B",33.6,35.8],b738:["Boeing 737-800","CFM56-7B",39.5,35.8], b738s:["Boeing 737-800","CFM56-7B",39.5,35.8],b38m:["Boeing 737 MAX 8","CFM LEAP-1B",39.5,35.9],b39m:["Boeing 737 MAX 9","CFM LEAP-1B",42.2,35.9],
   b772:["Boeing 777-200","",63.7,60.9],b77w:["Boeing 777-300ER","GE90-115B",73.9,64.8],b788:["Boeing 787-8","GEnx-1B",56.7,60.1],b789:["Boeing 787-9","GEnx-1B",62.8,60.1],
   a332:["Airbus A330-200","Rolls-Royce Trent 700",58.8,60.3],a333:["Airbus A330-300","Rolls-Royce Trent 700",63.7,60.3],a359:["Airbus A350-900","Rolls-Royce Trent XWB",66.8,64.8]};
 /* 10 种语言，顺序同 LANGS */
