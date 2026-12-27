@@ -1,2 +1,53 @@
-# solo-flight-log
-独行航迹 Solo Flight Log — personal travel globe, logbook and photo albums
+# 独行航迹 · Solo Flight Log
+
+一个人飞过的航线、城市和照片，放在写实的 3D 地球上重放。
+
+- **地球**：CesiumJS。远看是谷歌卫星图加实时昼夜，夜里的一面是 VIIRS 城市灯光；拉近到约 40 公里以内，换成谷歌写实 3D 城市（Photorealistic 3D Tiles），城市面板里的“飞进 3D 实景”会直接飞到城市上空。
+- **没有令牌或连不上 Cesium ion 时**（例如在中国大陆）：自动改用网站自带的 NASA Blue Marble 卫星图和高清图块，其他功能都照常。
+- 飞行日志、护照、相册、奖章墙、登机牌、回放和“生成视频”都在同一个页面里。
+
+## 文件
+
+| 路径 | 内容 |
+| --- | --- |
+| `index.html` | 整个网站（页面、样式、脚本） |
+| `config.js` | 网站设置：Cesium ion 令牌、是否只读 |
+| `data/flights.js` | 航班、城市、航司、日志本、里程碑，改这个文件就能改航迹 |
+| `data/gallery.js` | 每个城市的精选照片（城市、说明、拍摄日期、宽高比） |
+| `gallery/` | 照片：`编号.webp` 是大图，`编号_t.webp` 是缩略图 |
+| `tex/`、`hd/` | 本地地图贴图（没有 Cesium ion 时用） |
+| `cesium/` | CesiumJS 1.148（Apache-2.0） |
+| `lib/` | d3、topojson、three.js |
+
+## 第一次上线
+
+1. **Cesium ion 令牌**：在 <https://ion.cesium.com/tokens> 点 *Create token*：
+   - 名称随意，例如 `solo-flight-log`；
+   - 权限保留默认的 `assets:read`；
+   - **Allowed URLs** 填网站的地址（例如 `https://zhangzijian1020-rgb.github.io`，以后绑了自己的域名再加上），本地预览可以加 `http://localhost:8080`；
+   - 把生成的令牌粘到 `config.js` 的 `cesiumIonToken: ""` 引号里。
+   令牌会出现在网页源代码里，这是正常的，限制了网址以后别人拿去也用不了。
+2. **GitHub Pages**：仓库 *Settings → Pages*，Source 选 *Deploy from a branch*，分支 `main`，目录 `/ (root)`，保存。一两分钟后网址会出现在同一页。
+   免费账号的 Pages 需要仓库是公开的（GitHub Pro / 学生包可以用私有仓库）。
+3. **自己的域名**（可选）：在 *Settings → Pages → Custom domain* 填域名，按提示在域名服务商那里加一条 CNAME 记录；记得把新域名加进 Cesium 令牌的 Allowed URLs。
+
+## 本地预览
+
+```bash
+python3 -m http.server 8080
+# 打开 http://localhost:8080
+```
+
+直接双击 `index.html` 打不开地球（浏览器不允许本地文件加载 Cesium 的 worker），要用上面的方式。
+
+## 编辑模式
+
+公开网站是只读的。在网址后面加 `?edit`（例如 `http://localhost:8080/?edit`）就是编辑模式：可以给城市加照片、写笔记、新增航班，内容存在这台电脑的浏览器里，能导出备份或导出新的数据文件，再放回 `data/` 提交。
+
+## 来源与授权
+
+- 卫星图、地名、写实 3D 城市：Google（经 Cesium ion，个人非商业使用）。页面右下角的来源标注请保留。
+- 世界地形：Cesium World Terrain。
+- 本地贴图：NASA Blue Marble、NASA VIIRS（GIBS），Natural Earth。
+- CesiumJS：Apache License 2.0，见 `cesium/LICENSE-Cesium.md`。
+- 照片和文字：© 张子健，保留所有权利。
