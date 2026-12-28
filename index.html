@@ -3035,7 +3035,7 @@ const flat=d3.geoEquirectangular().precision(.3);
 let proj=ortho,cx=0,cy=0,radius=0,flatS=1,flatTy=0,baseDirty=true,lastChange=0,baseIsLo=true,night=true;
 let GLOK=false; const G={};            /* G：three.js 的对象都放这里 */
 const is3D=()=>GLOK&&view.mode==="globe";
-const angDiff=(a,b)=>((a-b+540)%360)-180;
+const angDiff=(a,b)=>(((a-b)%360+540)%360)-180;
 
 /* 星空背景用 1 倍分辨率就够；2D 底图画布只在平面模式下才按屏幕大小分配，3D 模式下几乎不占内存 */
 function sizeBase(){const on=!is3D(), w=on?W*DPR:1, h=on?H*DPR:1; if(cBase.width!==w||cBase.height!==h){cBase.width=w;cBase.height=h;} xBase.setTransform(on?DPR:1,0,0,on?DPR:1,0,0);}
@@ -3647,7 +3647,7 @@ function flightPath(L,pts,segs,km){
   const RD=Math.PI/180, RE=6371, ss=x=>{ x=Math.max(0,Math.min(1,x)); return x*x*(3-2*x); }, h32=s=>{ let h=2166136261; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return h>>>0; };
   const S=segs.map((s,i)=>{ const d=s.d, q=h32(L.date+L.fl+i), k=Math.exp(-d/900), u=1/6371;
     return {d,at:s.at,ip:s.ip,c:Math.min(.25+.09*k,1500/d),e:Math.min(.33+.10*k,2300/d),H:Math.max(.0016,Math.min(.05,.072*d*u)),
-      w:Math.min(75,.020*d)*u,r0:Math.min(.30,1300/d),r1:Math.min(.32,1600/d),s0:q&1?1:-1,s1:q&2?1:-1}; });
+      w:Math.min(50,.009*d)*u,r0:Math.min(.30,1300/d),r1:Math.min(.32,1600/d),s0:q&1?1:-1,s1:q&2?1:-1}; });
   const seg=t=>{ const k=Math.max(0,Math.min(1,t))*km; let s=S[S.length-1]; for(const g of S) if(k<=g.at+g.d){ s=g; break; } return [s,Math.max(0,Math.min(1,(k-s.at)/s.d))]; };
   const gg=x=>x<=0||x>=1?0:x*(1-x)*(1-x)*(1-x)/.10547, g2=x=>x>=1?0:-6*(1-x)*(1-2*x)/6;      /* 转弯：横向偏移和它的二阶导（决定坡度） */
   const off=(s,f)=>s.w*(s.s0*gg(f/s.r0)+s.s1*gg((1-f)/s.r1));
@@ -3657,11 +3657,14 @@ function flightPath(L,pts,segs,km){
     return [g[0]+dy/n*o/RD/Math.max(.05,cl),g[1]-dx/n*o/RD]; };      /* 往航向右侧为正 */
   L.alt=t=>{ const [s,f]=seg(t); return A(s,f); };
   L.fr=t=>{ const [s,f]=seg(t); return [f,s.d,s.c,s.e]; };
+  L.si=t=>{ const [s]=seg(t); return [S.indexOf(s),s.at/km,(s.at+s.d)/km]; };          /* 有经停的航班分两段：第几段、从哪到哪 */
+  /* 这段航线的大方向（不带起飞、落地的转弯）：镜头跟着它走，所以是稳的 */
+  L.course=t=>{ const [s,f]=seg(t), a=s.ip(Math.max(0,f-.03)), b=s.ip(Math.min(1,f+.03)), p=a[1]*RD, q=b[1]*RD, l=(b[0]-a[0])*RD; return Math.atan2(Math.sin(l)*Math.cos(q),Math.cos(p)*Math.sin(q)-Math.sin(p)*Math.cos(q)*Math.cos(l))/RD; };
   /* 俯仰和坡度（度）：爬升抬头，平飞微微抬头，下降几乎放平，接地前拉平 */
   L.att=t=>{ const [s,f]=seg(t), e=.004, g=Math.atan((A(s,Math.min(1,f+e))-A(s,Math.max(0,f-e)))*RE/(2*e*s.d))/RD, k=Math.min(1,900/s.d);
     let p=(g>0?Math.min(11.5,g*.62):Math.max(-3.6,g*.26))+1.4*ss(f/.03)*ss((1-f)/.02);
     p+=5.5*ss(f/(.02*k+.004))*(1-ss((f-.05*k)/(.10*k+.01))); p+=6.4*ss((f-1+.075*k+.006)/(.045*k+.003))*(1-ss((f-1+.014*k+.002)/(.014*k+.002)));
-    const air=ss(f/.035)*ss((1-f)/.045); return [p,air*17*(s.s0*g2(f/s.r0)+s.s1*g2((1-f)/s.r1))]; };
+    const air=ss(f/.035)*ss((1-f)/.045); return [p,air*13*(s.s0*g2(f/s.r0)+s.s1*g2((1-f)/s.r1))]; };
   /* 快慢：起步慢、落地慢，中间快；总时长不变 */
   const v=t=>{ const [,f]=seg(t); return Math.min(.20+.80*ss(f/.17),.24+.76*ss((1-f)/.24)); }; let K=0; for(let i=0;i<200;i++) K+=1/v((i+.5)/200)/200;
   L.rate=t=>t>=1?0:K*v(t);
@@ -3669,29 +3672,52 @@ function flightPath(L,pts,segs,km){
 /* ---------- 镜头 ---------- */
 /* 临界阻尼：起步和停下都是缓的，换机位时不会一顿 */
 function sdamp(o,k,cur,to,tau,dt){ const w=2/tau, x=w*dt, ex=1/(1+x+.48*x*x+.235*x*x*x), d=cur-to, q=((o[k]||0)+w*d)*dt; o[k]=((o[k]||0)-w*q)*ex; return to+(d+q)*ex; }
-const FSH={chase:{o:16,t:64,m:1,l:1},side:{o:82,t:68,m:1.10,l:.55},wing:{o:36,t:71,m:1.30,l:.8},front:{o:158,t:65,m:1.10,l:.1},orbit:{o:44,t:59,m:.96,l:.35,spin:1},top:{o:0,t:0,m:.74,l:0,abs:1}};
-/* 自动机位：起飞一个、平飞一个、落地一个，按班次轮换；很短的航班只用一两个 */
-const FDIR=[["side","orbit","chase"],["chase","side","front"],["wing","orbit","side"],["front","side","wing"],["chase","wing","orbit"],["orbit","chase","side"]];
-const FC={v:{}};
-function flightShot(){
-  const PL=playLeg(), real=play.dur/Math.max(.25,speed), d=FDIR[play.i%FDIR.length], t=play.t; if(!PL) return d[0];
-  const [f,,c,e]=PL.fr(t); return real<3000?d[0]:real<5200?(t<.52?d[0]:d[2]):f<c+.04?d[0]:f<1-e*.86?d[1]:d[2];
+/* 自己选的机位：相对航向的角度、倾斜、远近、画面中心往前让多少 */
+const FSH={chase:{o:16,t:64,m:1,l:1},side:{o:82,t:68,m:1.10,l:.55},wing:{o:36,t:71,m:1.30,l:.8},front:{o:158,t:65,m:1.10,l:.1},orbit:{o:44,t:59,m:.96,l:.35},top:{o:0,t:0,m:.74,l:0,abs:1}};
+/* 自动机位：一班只用一个镜头，从侧面陪着飞，全程最多慢慢挪三十来度。
+   从镜头现在的朝向出发，挑离得最近的那一侧，所以接下一班（或者经停再起飞）时不用绕到另一边去。
+   跨半个地球的航线，航向本身会慢慢变一百多度：镜头和飞机各分担一部分，看起来都不大。 */
+const FAU=[{g:62,t:67,m:1.10},{g:88,t:64,m:1.02},{g:74,t:70,m:1.20},{g:98,t:66,m:1.06},{g:54,t:69,m:1.16}], ALO=36, AHI=122, AMV=30;
+const FC={v:{},sg:1,a0:70,a1:70,p0:0,p1:1,si:0};
+function camBase(L,t){
+  const [si,,t1]=L.si(t), c=L.course(t), D=angDiff(L.course(Math.max(t,t1-1e-6)),c), rel=angDiff(view.bearing,c), a=Math.abs(rel), g=FAU[L.i%FAU.length].g, mv=AMV/Math.sqrt(Math.max(1,speed)), cl=x=>Math.max(ALO,Math.min(AHI,x));
+  FC.si=si; FC.p0=t; FC.p1=t1; FC.sg=a<1||a>179?(L.i%2?1:-1):Math.sign(rel);
+  if(Math.abs(D)>26){
+    const H=Math.max(-120,Math.min(120,D))*.30, sw=q=>Math.abs(angDiff(q*(76+q*H),rel)); if(camMode==="auto"&&sw(-FC.sg)<sw(FC.sg)) FC.sg=-FC.sg;
+    const h=FC.sg*H, k=Math.max(-16,Math.min(16,FC.sg*rel-76-h)); FC.a0=cl(76+h+k); FC.a1=cl(76-h+k); }
+  else{ FC.a0=cl(a); FC.a1=FC.a0+Math.max(-mv,Math.min(mv,g-FC.a0)); }
 }
-/* 起飞城市离当前画面很远时：镜头先飞过去，飞机等着它 */
+/* 镜头该朝哪边 */
+function camAim(PL,t,cm){
+  if(cm==="top") return 0; const c=PL.course(t); if(camMode!=="auto") return c+(FSH[cm]||FSH.chase).o*FC.sg;
+  const q=Math.max(0,Math.min(1,(t-FC.p0)/Math.max(.05,FC.p1-FC.p0))); return c+FC.sg*(FC.a0+(FC.a1-FC.a0)*q*q*(3-2*q));
+}
+function flightShot(){ return FC.a1<66?"wing":"side"; }
+/* 起飞城市离当前画面很远时：镜头先飞过去，飞机等着它；镜头要转一个大角度时，飞机也等它转完再起飞 */
 function flightBegin(L){
-  FC.v={}; FC.j=0; FC.cut=0; FC.cu=900; if(!is3D()||REDUCED) return; const g=L.interp(0), a=d3.geoDistance([view.lon,view.lat],g)/D2R; if(a<5) return;
+  FC.v={}; FC.j=0; FC.cut=0; FC.cu=900; FC.hd=heading(L,0); FC.th=-1; camBase(L,0); if(!is3D()||REDUCED) return;
+  const turn=camMode==="orbit"?0:Math.abs(angDiff(camAim(L,0,camMode),view.bearing)); if(turn>30) play.hold=Math.max(play.hold,turn/(camMode==="auto"?46:105)*1000/Math.sqrt(Math.max(1,speed)));
+  const g=L.interp(0), a=d3.geoDistance([view.lon,view.lat],g)/D2R; if(a<5) return;
   FC.cu=0; FC.j=(750+Math.min(1500,a*15))/Math.sqrt(Math.max(1,speed)); FC.ip=d3.geoInterpolate([view.lon,view.lat],g); FC.lk=Math.log(view.k); FC.dip=Math.min(1.1,a/45); play.hold=Math.max(play.hold,FC.j*.92);
 }
 function flightCam(PL,now,dt){
-  if(FC.cut){ FC.cut=0; FC.j=0; FC.v={}; FC.cu=900; } FC.cu=Math.max(0,(FC.cu||0)-dt);      /* 暂停过、自己转过地球：缓缓跟回飞机 */
+  if(FC.cut){ FC.cut=0; FC.j=0; FC.v={}; FC.cu=900; camBase(PL,Math.min(1,play.t)); }
+  /* 经停：落地后停一下，原地把机头转到下一段的方向，镜头也按新的航向重新挑一侧 */
+  if(play.t<1&&PL.si(play.t)[0]!==FC.si){ camBase(PL,play.t); FC.th=Math.min(1,play.t+.008); play.hold=Math.max(play.hold,820/Math.sqrt(Math.max(1,speed))); }
+  if(play.hold<=0) FC.th=-1;
+  { const lim=110*Math.sqrt(Math.max(1,speed))*Math.min(.05,dt/1000), d=angDiff(heading(PL,FC.th>=0?FC.th:play.t),FC.hd===undefined?heading(PL,play.t):FC.hd); FC.hd=(FC.hd===undefined?heading(PL,play.t):FC.hd)+Math.max(-lim,Math.min(lim,d)); } FC.cu=Math.max(0,(FC.cu||0)-dt);      /* 暂停过、自己转过地球：缓缓跟回飞机 */
   const s=Math.min(.05,dt/1000), sp=Math.sqrt(Math.max(1,speed)), t=play.t, [f,d,c,e]=PL.fr(t), sm=(a,b,x)=>{ x=Math.max(0,Math.min(1,(x-a)/(b-a))); return x*x*(3-2*x); };
-  const cm=camShot(), S=FSH[cm]||FSH.chase, sg=(PL.i*7+3)%5<2?-1:1, near=1+.30*(1-sm(0,c*1.1,f))+.32*sm(1-e*.8,1,f);
+  const cm=camShot(), au=camMode==="auto", S=au?FAU[PL.i%FAU.length]:FSH[cm]||FSH.chase, near=1+.30*(1-sm(0,c*1.1,f))+.32*sm(1-e*.8,1,f);
   if(cm!==lastShot){ lastShot=cm; shotN++; camTag(cm); }
-  const kt=Math.max(2.1,Math.min(12,7600/d))*S.m*near, hd=heading(PL,t), tb=S.abs?S.o:hd+S.o*sg+(S.spin?now*.010*sg:0), tt=S.abs?S.t:Math.min(77,S.t+7*(1-sm(0,c,f))+5*sm(1-e*.7,1,f));
+  const kt=Math.max(2.1,Math.min(12,7600/d))*S.m*near, tb=camAim(PL,t,cm), tt=S.abs?S.t:Math.min(77,S.t+7*(1-sm(0,c,f))+5*sm(1-e*.7,1,f));
   /* 画面中心放在飞机前方一点，看得见它要去的方向；快落地时收回来 */
-  const lead=Math.min(.14,1250/(view.k*d))*S.l*(1-sm(.70,.97,t)), g=PL.interp(Math.min(1,t+lead)), jp=play.el<FC.j, jq=jp?play.el/FC.j:1, je=jq<.5?4*jq*jq*jq:1-Math.pow(-2*jq+2,3)/2, jump=FC.cu/900, e1=1-Math.exp(-dt/(120+420*jump)/sp);
+  const lead=Math.min(.14*d,1250/view.k)/PL.km*(au?.6:S.l)*(1-sm(.70,.97,t)), g=PL.interp(Math.min(1,t+lead)), jp=play.el<FC.j, jq=jp?play.el/FC.j:1, je=jq<.5?4*jq*jq*jq:1-Math.pow(-2*jq+2,3)/2, jump=FC.cu/900, e1=1-Math.exp(-dt/(120+420*jump)/sp);
   const cc=jp?FC.ip(je):d3.geoInterpolate([view.lon,view.lat],g)(e1); view.lon=cc[0]; view.lat=cc[1]; view.alt+=(PL.alt(t)*.92-view.alt)*e1;
-  const T=(S.abs?.7:.62)/sp; view.bearing=sdamp(FC.v,"b",view.bearing,view.bearing+angDiff(tb,view.bearing),T,s); view.tilt=sdamp(FC.v,"t",view.tilt,tt,T*1.1,s); if(jp) view.k=Math.exp(FC.lk+(Math.log(kt)-FC.lk)*je-FC.dip*4*je*(1-je)); else view.k=Math.exp(sdamp(FC.v,"k",Math.log(view.k),Math.log(kt),T*1.25,s));
+  const T=(S.abs?.7:.62)/sp;
+  /* 转动限速：起步时允许快一点，飞起来以后很慢；自己选“环绕”时匀速慢转 */
+  if(cm==="orbit"&&!au) view.bearing+=7*s*sp;
+  else{ const b=view.bearing, lim=(au?(play.el<1900?48:22):(play.el<2600?112:40))*sp; let d=sdamp(FC.v,"b",b,b+angDiff(tb,b),T*(au?1.5:1.2),s)-b; if(Math.abs(d)>lim*s){ d=Math.sign(d)*lim*s; FC.v.b=Math.sign(d)*lim; } view.bearing=b+d; }
+  view.tilt=sdamp(FC.v,"t",view.tilt,tt,T*1.1,s); if(jp) view.k=Math.exp(FC.lk+(Math.log(kt)-FC.lk)*je-FC.dip*4*je*(1-je)); else view.k=Math.exp(sdamp(FC.v,"k",Math.log(view.k),Math.log(kt),T*1.25,s));
 }
 /* ---------- 画面：帷幕、前方航线、尾迹、起飞和落地的波纹 ---------- */
 function ringPath(x,g,deg){ x.beginPath(); let pen=false; const c=Math.max(.05,Math.cos(g[1]*D2R)); for(let i=0;i<=36;i++){ const a=i/36*Math.PI*2, p=PJ([g[0]+Math.cos(a)*deg/c,g[1]+Math.sin(a)*deg],0); if(!p){ pen=false; continue; } if(pen) x.lineTo(p[0],p[1]); else x.moveTo(p[0],p[1]); pen=true; } }
@@ -4198,6 +4224,8 @@ function renderPlane(){
   const t=Math.min(1,play.t), e=.003, P=gv(PL.interp(t),1+PL.alt(t),G.v1), A=gv(PL.interp(Math.max(0,t-e)),1,G.v2), B=gv(PL.interp(Math.min(1,t+e)),1,G.v3), at=PL.att(t);
   /* 先摆平（机头朝航向、机背朝天），再抬头、再压坡度 */
   const f=G.f.subVectors(B,A), up=G.u.copy(P).normalize(); f.addScaledVector(up,-f.dot(up)).normalize(); const z=G.z.crossVectors(f,up).normalize();
+  /* 机头转向有上限：经停再起飞时是慢慢转过去，不会一下子甩过去 */
+  if(FC.hd!==undefined&&play.on){ const h=angDiff(FC.hd,heading(PL,t))*D2R; if(Math.abs(h)>.003){ f.multiplyScalar(Math.cos(h)).addScaledVector(z,Math.sin(h)).normalize(); z.crossVectors(f,up).normalize(); } }
   { const a=at[0]*D2R, r=at[1]*D2R+Math.sin(performance.now()*.0011)*.012, ca=Math.cos(a), sa=Math.sin(a), cr=Math.cos(r), sr=Math.sin(r), x0=f.x, y0=f.y, z0=f.z; f.multiplyScalar(ca).addScaledVector(up,sa); up.multiplyScalar(ca); up.x-=x0*sa; up.y-=y0*sa; up.z-=z0*sa; const u1=up.x, u2=up.y, u3=up.z; up.multiplyScalar(cr).addScaledVector(z,sr); z.multiplyScalar(cr); z.x-=u1*sr; z.y-=u2*sr; z.z-=u3*sr; }
   const {grp,shadow}=G.cur, [R,Ri,q,cp,v,w]=G.b, C=G.cam, dist=C.position.distanceTo(P), sc=PLPX()*dist*2*TANF/H;
   R.makeBasis(f,up,z); Ri.copy(R).transpose();
