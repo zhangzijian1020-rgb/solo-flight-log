@@ -1933,7 +1933,9 @@ window.czFrame=function(now){
   fades(h);
   w.scene.requestRenderMode=!REC;
   C.JulianDate.now(CZ.jd); w.clock.currentTime=CZ.jd;
+  if(B3ON) b3Probe(now,h);
   try{ w.render(); }catch(e){ console.warn("[独行航迹] Cesium render",e); }
+  if(B3ON) b3Read(now);
   const userMoved=!appMoved&&camChanged(w.camera);
   if(userMoved) read();
   refine(now,appMoved||userMoved);
@@ -1959,19 +1961,150 @@ function fades(h){
   (L.day||[]).forEach(l=>setP(l,"nightAlpha",dn));
   if(L.capFar){ const a=smooth(1.1e6,2.3e6,h), cut=a>.995; setP(L.capFar,"alpha",a); if(L.cut!==cut){ L.cut=cut; L.merc.cutoutRectangle=cut?C.Rectangle.fromDegrees(-180,-90,180,-64.5):undefined; CZ.dirty=true; } }
   if(L.close) setP(L.close,"alpha",1-smooth(3e5,1.6e6,h));
-  if(L.labels) setP(L.labels,"alpha",1-smooth(1.4e6,3.6e6,h));
+  /* 回放时用自己的城市名，谷歌贴在地上的字斜着看会糊成一片；内地贴近看也收起来（谷歌在内地的路名和卫星图错开几百米） */
+  if(L.labels){ const to=(1-smooth(1.4e6,3.6e6,h))*(play.i>=0?0:1)*(h<4e4&&B3.cn?smooth(1.5e4,4e4,h):1), v=CZ.lab===undefined?to:CZ.lab+(to-CZ.lab)*.14; CZ.lab=Math.abs(to-v)<.006?to:v; setP(L.labels,"alpha",CZ.lab); }
   if(L.vis) setP(L.vis,"alpha",(L.vis._base||1)*smooth(1.2e5,7e5,h));
-  /* 写实 3D 城市：40 公里以内出现（55 公里以外收起），加载出第一批后把地球表面藏起来，免得和楼房打架 */
-  const ts=CZ.tiles;
-  if(ts){
-    /* 飞往城市的途中先显示普通地球，快落地时再换成已经加载好的 3D 城市 */
-    const hold=!!(fly&&CZ.pre&&performance.now()-fly.t0<fly.dur*.86);
-    const want=!hold&&h<(ts.show?5.5e4:4e4);
-    if(ts.show!==want){ ts.show=want; CZ.dirty=true; }
-    const gs=!(want&&CZ.tilesInit);
-    if(g.show!==gs){ g.show=gs; CZ.dirty=true; }
+  if(B3ON) b3Show(h);
+  else{      /* 旧的做法：40 公里以内一律换成谷歌实景 */
+    const ts=CZ.tiles;
+    if(ts){
+      const hold=!!(fly&&CZ.pre&&performance.now()-fly.t0<fly.dur*.86), want=!hold&&h<(ts.show?5.5e4:4e4);
+      if(ts.show!==want){ ts.show=want; CZ.dirty=true; }
+      const gs=!(want&&CZ.tilesInit); if(g.show!==gs){ g.show=gs; CZ.dirty=true; }
+    }
   }
   if(CZ.dirty) CZ.w.scene.requestRender();
+}
+
+/* ================= 全球 3D 楼房 =================
+   谷歌的写实 3D 只覆盖一部分城市：中国内地没有，很多国家只有大城市有，没有的地方是一张平的照片。
+   这些地方改用普通地球（卫星图更清楚，地形是真实起伏），上面立 Cesium 用 OpenStreetMap 做的全球楼房（3.5 亿多栋）。
+   屋顶铺同一张卫星图，墙上的窗户由着色器现画，不用另外下载贴图。
+   看到哪里才从云端取哪里；留在显存里的有上限，满了先丢最久没看的，网站本身不会变大。
+   zone：1 = 这里有谷歌的楼房，0 = 没有，-1 = 还不知道（先立全球楼房，后台探一下再决定）。 */
+const B3={ts:null,asked:false,map:new Map(),cell:new Map(),zone:-1,cn:false,near:false,ready:false,at:null,probe:null,t:0,bad:0};
+CZ.b3=B3;
+const B3ON=/[?&]b3(=|&|$)/.test(location.search)||!!(window.SFL_CONFIG||{}).buildingsUrl;
+const B3MAX=MOBZ?9e3:16e3;                       /* 低于这个高度才立楼房 */
+const g3key=(lo,la)=>Math.floor(lo*20)+","+Math.floor(la*20);
+try{ const o=JSON.parse(localStorage.getItem("sfl-g3")||"{}"); for(const k in o) B3.map.set(k,o[k]); }catch(e){}
+function g3save(k,v){ B3.map.set(k,v); try{ const a=[...B3.map].slice(-500), o={}; a.forEach(e=>o[e[0]]=e[1]); localStorage.setItem("sfl-g3",JSON.stringify(o)); }catch(e){} }
+/* 中国内地（港澳台在地图数据里是分开的轮廓）：谷歌没有楼房，不用探 */
+function inland(lo,la){
+  if(!GEO_HI||lo<73||lo>136||la<17||la>54.5) return false;
+  const P=B3.poly=B3.poly||GEO_HI.feats.find(f=>+f.id===156); if(!P) return false;
+  const k=g3key(lo,la); let v=B3.cell.get(k);        /* 一格约 5 公里：四角和中心都在里面（或都在外面）就记住，只有压着边界的格子才逐点算 */
+  if(v===undefined){ const x=Math.floor(lo*20)/20, y=Math.floor(la*20)/20; let n=0; for(const [a,b] of [[.001,.001],[.049,.001],[.001,.049],[.049,.049],[.025,.025]]) if(d3.geoContains(P,[x+a,y+b])) n++; v=n===5?1:n===0?0:2; B3.cell.set(k,v); }
+  return v===2?d3.geoContains(P,[lo,la]):!!v;
+}
+const moved3=(lo,la,m)=>{ const p=B3.at; return !p||Math.abs(la-p[1])*111e3>m||Math.abs(angDiff(lo,p[0]))*111e3*Math.cos(la*RAD)>m; };
+function b3Zone(h){
+  const lo=view.lon, la=view.lat; if(!moved3(lo,la,Math.max(150,Math.min(1500,h*.12)))) return;
+  const far=moved3(lo,la,6000), old=B3.zone; B3.at=[lo,la]; B3.cn=inland(lo,la);
+  const v=B3.cn?0:B3.map.get(g3key(lo,la)); B3.zone=v===undefined?-1:v;
+  if(far||B3.zone!==old){ B3.ready=false; B3.t0=performance.now(); } B3.probe=null;
+}
+/* 屏幕中心那一块的谷歌瓦片：够清楚了才把地球换成实景，不让人对着一片糊的等 */
+function g3Center(r){
+  const ts=CZ.tiles, c=C.Cartesian3.fromDegrees(view.lon,view.lat,0,C.Ellipsoid.WGS84,CZ.t1); let best=null, bd=1e12;
+  for(const t of ts._selectedTiles){ const b=t.boundingSphere, d=C.Cartesian3.distance(b.center,c)-b.radius; if(d<r&&t.geometricError<bd){ bd=t.geometricError; best=t; } }
+  return best;
+}
+/* 探一下：在屏幕中心上方放一个看得很窄的假镜头，只取那一小块最细的瓦片。
+   有楼房的地方会一直细分到 1 米以内；没有的地方在 2~4 米就到底了。 */
+function b3Probe(now,h){
+  const ts=CZ.tiles, sc=CZ.w.scene, cam=CZ.w.camera;
+  if(!ts||fly||drag||h>1.2e4||B3.zone!==-1||now-(CZ.lastMove||0)<500){ if(B3.probe&&!(ts&&B3.zone===-1)) B3.probe=null; return; }
+  const pc=sc.preloadFlightCamera; if(!pc) return;
+  if(!cam._sflPre){ cam._sflPre=true; cam.canPreloadFlight=()=>!!(CZ.pre||B3.probe); }
+  if(!B3.probe){ CZ.cg.longitude=view.lon*RAD; CZ.cg.latitude=view.lat*RAD; CZ.cg.height=0; const g=sc.globe.getHeight(CZ.cg)||0; B3.probe={t:now,g,k:g3key(view.lon,view.lat)}; }
+  const px=CZ.w.canvas.height, f=pc.frustum=new C.PerspectiveFrustum({fov:.03,aspectRatio:1,near:1,far:5e4});
+  const dist=1.35*px/(SSE0*2*Math.tan(.015));      /* 误差 2 米的瓦片在这个距离上刚好不够细，会继续往下分 */
+  pc.lookAt(C.Cartesian3.fromDegrees(view.lon,view.lat,B3.probe.g),new C.HeadingPitchRange(0,-Math.PI/2,Math.min(4e4,dist))); pc.lookAtTransform(C.Matrix4.IDENTITY);
+  sc.preloadFlightCullingVolume=f.computeCullingVolume(pc.positionWC,pc.directionWC,pc.upWC); ts.preloadWhenHidden=true;
+}
+function b3Read(now){
+  const p=B3.probe, ts=CZ.tiles; if(!p||!ts) return; const s=ts._selectedTiles; let fine=0, leaf=0;
+  for(const t of s){ if(t.geometricError<1.6) fine++; else if(t.geometricError<4.4&&!t.children.length) leaf++; }
+  if(fine) g3save(p.k,1); else if(leaf>=2||(leaf&&now-p.t>2500)) g3save(p.k,0); else return;
+  B3.took=Math.round(now-p.t); B3.probe=null; B3.at=null; ts.preloadWhenHidden=false; CZ.w.scene.requestRender();
+}
+/* 每帧决定显示哪一种 */
+function b3Show(h){
+  const g=CZ.w.scene.globe, ts=CZ.tiles, now=performance.now();
+  const hold=!!(fly&&CZ.pre&&now-fly.t0<fly.dur*.86), near=h<(B3.near?5.5e4:4e4);      /* 飞过去的途中先看普通地球 */
+  if(B3.near!==near){ B3.near=near; B3.ready=false; B3.at=null; }
+  if(near) b3Zone(h); else B3.cn=false;
+  let real=false;
+  if(ts){
+    const want=near&&B3.zone===1;
+    if(want&&!B3.ready){ const t=g3Center(60); if(t&&(t._screenSpaceError<70||(ts.tilesLoaded&&t.geometricError<40))){ if(++B3.bad>1) B3.ready=true; } else B3.bad=0; }
+    real=want&&B3.ready&&!hold;
+    if(!CZ.pre&&!B3.probe&&ts.preloadWhenHidden!==(want&&!real)) ts.preloadWhenHidden=want&&!real;
+    if(ts.show!==real){ ts.show=real; CZ.dirty=true; }
+    if(g.show===real){ g.show=!real; CZ.dirty=true; }
+  }
+  const use=near&&!real&&!fly&&h<B3MAX*(B3.ts&&B3.ts.show?1.2:1)&&B3.zone!==1&&B3.on!==false;
+  if(use&&!B3.asked) b3Load();
+  const osm=use&&(B3.zone===0||!ts||now-(B3.t0||0)>4000);        /* 还没探明的地方先在后台取着，免得刚立起来又换掉 */
+  if(B3.ts){ if(B3.ts.show!==osm){ B3.ts.show=osm; CZ.dirty=true; } if(B3.ts.preloadWhenHidden!==(use&&!osm)) B3.ts.preloadWhenHidden=use&&!osm; }
+  if(osm&&B3.ts){ CZ.cg.longitude=view.lon*RAD; CZ.cg.latitude=view.lat*RAD; CZ.cg.height=0; const e=g.getHeight(CZ.cg); if(e!==undefined){ B3.gnd=B3.gnd===undefined?e:B3.gnd+(e-B3.gnd)*.12; B3.sh.setUniform("u_gnd",B3.gnd); } }
+}
+async function b3Load(){
+  const url=(window.SFL_CONFIG||{}).buildingsUrl; if(!url&&!CZ.ion) return; B3.asked=true;
+  const mb=1048576, o={maximumScreenSpaceError:MOBZ?18:8, cacheBytes:(MOBZ?64:256)*mb, maximumCacheOverflowBytes:(MOBZ?48:192)*mb, showOutline:false, enableShowOutline:false,
+    dynamicScreenSpaceError:true, dynamicScreenSpaceErrorDensity:2.5e-4, dynamicScreenSpaceErrorFactor:18, foveatedTimeDelay:.1, shadows:C.ShadowMode.DISABLED, customShader:B3.sh=b3Shader()};
+  try{
+    const t=url?await C.Cesium3DTileset.fromUrl(url,o):await C.Cesium3DTileset.fromIonAssetId(96188,o);
+    if(t.environmentMapManager) t.environmentMapManager.enabled=false;
+    t.style=b3Style(); t.show=false; CZ.w.scene.primitives.add(t); B3.ts=t;
+    if(!MOBZ&&CZ.ion) try{ t.imageryLayers.add(C.ImageryLayer.fromProviderAsync(gProv("sat"))); }catch(e){}
+    CZ.w.scene.requestRender();
+  }catch(e){ console.warn("[独行航迹] 全球 3D 楼房没有加载",e); }
+}
+/* 每栋楼的底色：高楼偏玻璃和金属，矮楼偏涂料和砖；同一类里再分几种，免得一片全是一个颜色 */
+function b3Style(){
+  const H="${feature['cesium#estimatedHeight']}", N="(Number(${feature['elementId']}) % 7)", c=(v,a)=>"color('"+v+"')"+(a||"");
+  return new C.Cesium3DTileStyle({color:{conditions:[
+    [H+" > 90 && "+N+" < 3",c("#b9ccd9")],[H+" > 90 && "+N+" < 5",c("#cfd6da")],[H+" > 90",c("#dcd6c9")],
+    [H+" > 30 && "+N+" < 2",c("#e6dfd0")],[H+" > 30 && "+N+" < 4",c("#d3d8da")],[H+" > 30 && "+N+" < 6",c("#ddd0bd")],[H+" > 30",c("#f0ede6")],
+    [N+" < 2",c("#e9e1d2")],[N+" < 3",c("#d8bfa8")],[N+" < 5",c("#dedbd4")],["true",c("#efeae0")]]}});
+}
+function b3Shader(){
+  return new C.CustomShader({mode:C.CustomShaderMode.MODIFY_MATERIAL,lightingModel:C.LightingModel.UNLIT,uniforms:{u_gnd:{type:C.UniformType.FLOAT,value:0}},
+    fragmentShaderText:`
+float sfH(float n){ return fract(sin(n*12.9898+4.1414)*43758.5453); }
+float sfBox(float f,float a,float b,float w){ return clamp((f-a)/w+.5,0.,1.)-clamp((f-b)/w+.5,0.,1.); }
+void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material){
+  vec3 p=fsInput.attributes.positionMC, pe=fsInput.attributes.positionEC, nW=normalize(czm_inverseViewRotation*fsInput.attributes.normalEC);
+  vec3 up=normalize(czm_viewerPositionWC), east=normalize(cross(vec3(0.,0.,1.),up)), north=cross(up,east);
+  float side=up.z<0.?-1.:1., c=dot(nW,up), dist=length(pe);
+  vec3 L=normalize(east*.46-north*side*.60+up*.74);
+  float lit=max(dot(nW,L),0.), id=float(fsInput.featureIds.featureId_0);
+  float r1=sfH(id+1.), r2=sfH(id*1.7+9.), r3=sfH(id*.37+31.);
+  vec3 col;
+  if(c>.5){
+    vec3 roof=vec3(.74,.73,.71)*(.86+.24*r2);
+#ifdef HAS_IMAGERY
+    roof=pow(max(material.diffuse,vec3(0.)),vec3(1./2.2)); roof=mix(vec3(dot(roof,vec3(.3,.59,.11))),roof,.9)*1.10+.03;
+#endif
+    col=roof*(.80+.27*lit);
+  }else{
+    /* 墙：沿墙走的方向是横坐标，离椭球面的高度是纵坐标，窗格就按这两个方向排 */
+    vec3 tW=normalize(cross(up,nW)), tM=normalize((czm_inverseModelView*vec4(czm_viewRotation*tW,0.)).xyz), rel=czm_inverseViewRotation*pe;
+    float rh=dot(rel,up), v=rh+(dist*dist-rh*rh)/12742000.+czm_eyeHeight, u=dot(p,tM);
+    float fh=mix(3.0,3.9,r1), bay=mix(2.4,4.6,r2); vec2 g=vec2(u/bay,v/fh), fw=max(fwidth(g),vec2(1e-4)), f=fract(g);
+    vec3 b=r3<.52?vec3(.21,.30,.80):r3<.80?vec3(.03,.34,.84):vec3(.05,.07,.95);         /* 单扇窗 / 横条窗 / 玻璃幕墙 */
+    float win=sfBox(f.x,b.x,1.-b.x,fw.x)*sfBox(f.y,b.y,b.z,fw.y), far=smoothstep(.30,.95,max(fw.x,fw.y));
+    win=mix(win,(1.-2.*b.x)*(b.z-b.y),far);
+    float rnd=mix(sfH(dot(floor(g),vec2(7.13,157.7))+id),.5,far), gl=1.-abs(dot(normalize(rel),nW));
+    vec3 glass=mix(vec3(.23,.29,.36),vec3(.62,.73,.83),.18+.42*gl*gl+.30*rnd*rnd), wall=vec3(.93,.92,.90)*(.93+.07*r2);
+    float slab=1.-.10*(1.-far)*sfBox(f.y,0.,.05,fw.y), ao=mix(.70,1.,smoothstep(-2.,16.,v-u_gnd));
+    col=mix(wall*slab,glass,win)*(.56+.50*lit)*mix(1.,ao,step(abs(v-u_gnd),400.));
+  }
+  float hz=1.-exp(-max(0.,dist-2500.)/26000.); col=mix(col,vec3(.70,.77,.86),hz*.55);      /* 远处带一点空气感 */
+  material.diffuse=pow(clamp(col,0.,1.),vec3(2.2));
+}`});
 }
 
 /* 把一张等距圆柱投影的画布直接当成整张地球的贴图 */
@@ -2291,7 +2424,8 @@ async function probeIon(){
   city.then(ts=>{
     /* 飞行途中只加载“到了以后”要看的那些，不为一闪而过的中间画面排队 */
     const P3=C.Cesium3DTilePass, up=ts.updateForPass;
-    if(P3&&up) ts.updateForPass=function(fs,ps){ if(CZ.pre&&fly&&!ts.show&&ps.pass!==P3.PRELOAD_FLIGHT) return; return up.call(ts,fs,ps); };
+    if(P3&&up) ts.updateForPass=function(fs,ps){ if(((CZ.pre&&fly)||B3.probe)&&!ts.show&&ps.pass!==P3.PRELOAD_FLIGHT) return; return up.call(ts,fs,ps); };
+    if(ts.environmentMapManager) ts.environmentMapManager.enabled=false;       /* 实景自带光影，不用再算环境光，省显卡 */
     ts.show=false; CZ.w.scene.primitives.add(ts); CZ.tiles=ts;
     ts.initialTilesLoaded.addEventListener(()=>{ CZ.tilesInit=true; CZ.w.scene.requestRender(); });
     CZ.w.scene.screenSpaceCameraController.enableCollisionDetection=true;
@@ -2306,10 +2440,11 @@ function preFlight(){
   if(CZ.preFor===fly) return;
   CZ.preFor=fly; CZ.pre=null; ts.preloadWhenHidden=false;
   const cam=CZ.w.camera, sc=CZ.w.scene;
-  if(!cam._sflPre){ cam._sflPre=true; cam.canPreloadFlight=()=>!!CZ.pre; }
+  if(!cam._sflPre){ cam._sflPre=true; cam.canPreloadFlight=()=>!!(CZ.pre||B3.probe); }
   const m=Math.min(W,H)/H, q=TANF*.88*Math.exp(fly.lk1)*m, d=(Math.sqrt(1+q*q)/q-1)*A;
   if(d>4.5e4) return;
   const g=fly.ip(1), pc=sc.preloadFlightCamera; if(!pc) return;
+  if(B3ON&&(inland(g[0],g[1])||B3.map.get(g3key(g[0],g[1]))===0)) return;          /* 那里没有谷歌的楼房，不用取 */
   pc.frustum=cam.frustum.clone();
   pc.lookAt(C.Cartesian3.fromDegrees(g[0],g[1],0),new C.HeadingPitchRange((fly.b0+fly.bd)*RAD,-(90-Math.max(0,Math.min(89,fly.tl1)))*RAD,Math.max(1,d)));
   pc.lookAtTransform(C.Matrix4.IDENTITY);
