@@ -2142,7 +2142,7 @@ void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material){
     float rh=dot(rel,up), v=rh+(dist*dist-rh*rh)/12742000.+czm_eyeHeight, u=dot(p,tM);
     float fh=mix(3.0,3.9,r1), bay=mix(2.4,4.6,r2); vec2 g=vec2(u/bay,v/fh), fw=max(fwidth(g),vec2(1e-4)), f=fract(g);
     vec3 b=r3<.52?vec3(.21,.30,.80):r3<.80?vec3(.03,.34,.84):vec3(.05,.07,.95);         /* 单扇窗 / 横条窗 / 玻璃幕墙 */
-    float win=sfBox(f.x,b.x,1.-b.x,fw.x)*sfBox(f.y,b.y,b.z,fw.y), far=smoothstep(.30,.95,max(fw.x,fw.y));
+    float win=sfBox(f.x,b.x,1.-b.x,fw.x)*sfBox(f.y,b.y,b.z,fw.y), far=smoothstep(.25,.70,max(fw.x,fw.y));
     win=mix(win,(1.-2.*b.x)*(b.z-b.y),far);
     float rnd=mix(sfH(dot(floor(g),vec2(7.13,157.7))+id),.5,far), gl=1.-abs(dot(normalize(rel),nW));
     vec3 glass=mix(vec3(.23,.29,.36),vec3(.62,.73,.83),.18+.42*gl*gl+.30*rnd*rnd), wall=vec3(.93,.92,.90)*(.93+.07*r2);
