@@ -1789,7 +1789,7 @@ function init(){
     w=new C.CesiumWidget(el,{
       baseLayer:false, terrainProvider:new C.EllipsoidTerrainProvider(), scene3DOnly:true,
       useDefaultRenderLoop:false, requestRenderMode:true, maximumRenderTimeChange:30,
-      useBrowserRecommendedResolution:false, orderIndependentTranslucency:false, msaaSamples:MOBZ?1:4,
+      useBrowserRecommendedResolution:false, orderIndependentTranslucency:false, msaaSamples:1,
       showRenderLoopErrors:false, blurActiveElementOnCanvasFocus:false,
       contextOptions:{webgl:{alpha:false,antialias:false,powerPreference:"high-performance",preserveDrawingBuffer:false}}
     });
@@ -1805,7 +1805,6 @@ function init(){
   g.showWaterEffect=false; g.depthTestAgainstTerrain=false;
   sc.backgroundColor=C.Color.BLACK; sc.highDynamicRange=false;
   if(sc.sun) sc.sun.show=true; if(sc.moon) sc.moon.show=true;
-  sc.postProcessStages.fxaa.enabled=MOBZ;
   const ssc=sc.screenSpaceCameraController, E=C.CameraEventType, M=C.KeyboardEventModifier;
   ssc.minimumZoomDistance=30; ssc.maximumZoomDistance=A*7.5;
   ssc.zoomEventTypes=[E.WHEEL,E.PINCH];
@@ -1815,9 +1814,25 @@ function init(){
   ssc.inertiaSpin=.9; ssc.inertiaTranslate=.9; ssc.inertiaZoom=.8;
   CZ.hpr=new C.HeadingPitchRange(0,-Math.PI/2,A); CZ.t0=new C.Cartesian3(); CZ.t1=new C.Cartesian3(); CZ.t2=new C.Cartesian3(); CZ.t3=new C.Cartesian3(); CZ.ray=new C.Ray(); CZ.cg=new C.Cartographic();
   CZ.c2=new C.Cartesian2(); CZ.m1=new C.Matrix4(); CZ.m2=new C.Matrix4(); CZ.mvp=new C.Matrix4(); CZ.jd=new C.JulianDate();
-  setFov();
+  setFov(); qInit();
   bindInput(w.canvas);
   return true;
+}
+
+/* ---------- 画质自动适配 ----------
+   4 倍边缘平滑在集成显卡上要占掉一半时间，所以先按显卡猜一档，跑起来再看真实帧率，连续偏慢就降一档并记两周。
+   0：4 倍平滑；1：换成便宜得多的后期平滑；2：再把渲染尺寸降到 82%，也不画楼房的影子。录视频时总用最好的一档 */
+const QL={lv:0,last:0,n:0,slow:0,wait:0};
+function qInit(){
+  let v=null, name=""; try{ const a=JSON.parse(localStorage.getItem("sfl-q")||"null"); if(a&&Date.now()-a[1]<12096e5) v=a[0]; }catch(e){}
+  try{ const gl=CZ.w.scene.context._gl, x=gl.getExtension("WEBGL_debug_renderer_info"); name=x?String(gl.getParameter(x.UNMASKED_RENDERER_WEBGL)):""; }catch(e){}
+  QL.lv=v!==null?v:MOBZ||/Intel|UHD|Iris|Vega|Radeon\(TM\) Graphics|Mali|Adreno|SwiftShader|Basic Render/i.test(name)?1:0; QL.wait=performance.now()+6000; CZ.q=QL; qApply();
+}
+function qApply(){ const sc=CZ.w.scene, best=!!REC||QL.lv===0; sc.msaaSamples=best&&!(MOBZ&&!REC)?4:1; sc.postProcessStages.fxaa.enabled=sc.msaaSamples===1; }
+function qTick(now,busy){
+  const d=now-QL.last; QL.last=now; if(!busy||REC||document.hidden||d>160||now<QL.wait){ if(d>160||!busy) QL.n=QL.slow=0; return; }
+  QL.n++; if(d>27) QL.slow++;
+  if(QL.n>=100){ if(QL.slow>68&&QL.lv<2){ QL.lv++; try{ localStorage.setItem("sfl-q",JSON.stringify([QL.lv,Date.now()])); }catch(e){} QL.wait=now+3000; window.czResize(); } QL.n=QL.slow=0; }
 }
 
 /* ---------- 交互：拖动、缩放、倾斜交给 Cesium；点城市、悬停、打断回放还是原来的逻辑 ---------- */
@@ -1939,13 +1954,13 @@ window.czFrame=function(now){
   b3Read(now);
   const userMoved=!appMoved&&camChanged(w.camera);
   if(userMoved) read();
-  refine(now,appMoved||userMoved);
+  refine(now,appMoved||userMoved); qTick(now,appMoved||userMoved);
   matrices();
 };
 window.czResize=function(){
   const w=CZ.w; if(!w) return; const el=$("gl");
   if(REC){ el.style.width=REC.w+"px"; el.style.height=REC.h+"px"; } else { el.style.width=el.style.height=""; }
-  w.resolutionScale=(REC?REC.dpr:DPR)/(window.devicePixelRatio||1)*(MOBZ&&!REC?.85:1);
+  w.resolutionScale=(REC?REC.dpr:DPR)/(window.devicePixelRatio||1)*(REC?1:MOBZ?.85:QL.lv>1?.82:1); qApply();
   w.resize(); setFov(); CZ.snap=null; w.scene.requestRender();
 };
 
@@ -2067,7 +2082,7 @@ function b3Show(h){
   if(use&&!B3.asked) b3Load();
   const osm=use&&(B3.zone===0||!ts||now-B3.t0>4500);        /* 还没探明的地方先在后台取着，免得刚立起来又换掉 */
   if(B3.ts){ if(B3.ts.show!==osm){ B3.ts.show=osm; CZ.dirty=true; } if(B3.ts.preloadWhenHidden!==(use&&!osm)) B3.ts.preloadWhenHidden=use&&!osm; }
-  b3Sun(!!(osm&&B3.ts&&h<9e3));
+  b3Sun(!!(osm&&B3.ts&&h<9e3&&QL.lv<2));
   if(osm&&B3.ts&&B3.gz!==undefined){ B3.gnd=B3.gnd===undefined?B3.gz:B3.gnd+(B3.gz-B3.gnd)*.12; B3.sh.setUniform("u_gnd",B3.gnd); }
   /* 离开低空半分钟：把两套楼房占的内存都还回去 */
   if(!near&&B3.away&&now-B3.away>3e4){ B3.away=0; if(ts) ts.trimLoadedTiles(); if(B3.ts) B3.ts.trimLoadedTiles(); }
