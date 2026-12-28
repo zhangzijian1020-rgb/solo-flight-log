@@ -1961,8 +1961,8 @@ function fades(h){
   (L.day||[]).forEach(l=>setP(l,"nightAlpha",dn));
   if(L.capFar){ const a=smooth(1.1e6,2.3e6,h), cut=a>.995; setP(L.capFar,"alpha",a); if(L.cut!==cut){ L.cut=cut; L.merc.cutoutRectangle=cut?C.Rectangle.fromDegrees(-180,-90,180,-64.5):undefined; CZ.dirty=true; } }
   if(L.close) setP(L.close,"alpha",1-smooth(3e5,1.6e6,h));
-  /* 回放时用自己的城市名，谷歌贴在地上的字斜着看会糊成一片；内地贴近看也收起来（谷歌在内地的路名和卫星图错开几百米） */
-  if(L.labels){ const to=(1-smooth(1.4e6,3.6e6,h))*(play.i>=0?0:1)*(h<4e4&&B3.cn?smooth(1.5e4,4e4,h):1), v=CZ.lab===undefined?to:CZ.lab+(to-CZ.lab)*.14; CZ.lab=Math.abs(to-v)<.006?to:v; setP(L.labels,"alpha",CZ.lab); }
+  /* 回放时用自己的城市名，谷歌贴在地上的字斜着看会糊成一片，所以镜头放平时也慢慢收起来；内地贴近看也收起来（谷歌在内地的路名和卫星图错开几百米） */
+  if(L.labels){ const to=(1-smooth(1.4e6,3.6e6,h))*(play.i>=0?0:1)*(h<4e4&&B3.cn?smooth(1.5e4,4e4,h):1)*(h<2.5e5?1-smooth(38,60,view.tilt)*(1-smooth(4e4,2.5e5,h)):1), v=CZ.lab===undefined?to:CZ.lab+(to-CZ.lab)*.14; CZ.lab=Math.abs(to-v)<.006?to:v; setP(L.labels,"alpha",CZ.lab); }
   if(L.vis) setP(L.vis,"alpha",(L.vis._base||1)*smooth(1.2e5,7e5,h));
   if(B3ON) b3Show(h);
   else{      /* 旧的做法：40 公里以内一律换成谷歌实景 */
@@ -2012,8 +2012,8 @@ function g3Judge(lo,la,gz,r){
   for(const t of CZ.tiles._selectedTiles){
     const b=t.boundingSphere, x=t.content; if(C.Cartesian3.distance(b.center,c)-b.radius>r) continue;
     if(!x||x.trianglesLength===undefined){ open++; continue; }
-    if(t.geometricError<70&&x.trianglesLength>1000) return 1;
-    if(t.geometricError<40||!t.children.length) n++; else open++;
+    const e=t.geometricError, k=x.trianglesLength; if((e<40&&k>1000)||(e<70&&k>1400)) return 1;
+    if(e<40||!t.children.length||(e<70&&k<700)) n++; else open++;
   }
   return n&&!open?0:-1;
 }
@@ -2078,6 +2078,7 @@ function b3Show(h){
   if(osm&&B3.ts&&B3.gz!==undefined){ B3.gnd=B3.gnd===undefined?B3.gz:B3.gnd+(B3.gz-B3.gnd)*.12; B3.sh.setUniform("u_gnd",B3.gnd); }
   /* 离开低空半分钟：把两套楼房占的内存都还回去 */
   if(!near&&B3.away&&now-B3.away>3e4){ B3.away=0; if(ts) ts.trimLoadedTiles(); if(B3.ts) B3.ts.trimLoadedTiles(); }
+  if(real) B3.gone=now; else if(B3.gone&&now-B3.gone>2e4&&near){ B3.gone=0; ts.trimLoadedTiles(); }       /* 从实景城市挪到没有实景的地方：实景占的内存也还掉 */
 }
 /* 楼房在地上的影子：太阳固定在和墙面明暗同一个方向（夜里打开也看得清），只在楼房出现时才开，手机不开 */
 function b3Sun(on){
@@ -2423,11 +2424,16 @@ window.czCity=function(code){
   b.lastElementChild.textContent=FLY3D[LANG]||FLY3D.en;
   b.onclick=()=>window.czFly3d(code);
 };
+/* 城市的坐标记的是机场；飞进 3D 时直接去市中心最好看的地方：[经度, 纬度, 朝向, 距离] */
+const SPOT={HKG:[114.1585,22.2815,200,2700],HGH:[120.2130,30.2470,-60,2500],PVG:[121.5015,31.2375,-50,2700],PEK:[116.4590,39.9130,-30,2700],HAK:[110.3155,20.0265,160,2700],TYN:[112.5500,37.8690,20,2900],SZX:[114.0565,22.5370,0,2800],
+  HRB:[126.6230,45.7740,-20,2700],YIW:[120.0760,29.3070,0,2700],CAN:[113.3230,23.1170,0,2800],SIN:[103.8560,1.2840,-20,2600],KUL:[101.7117,3.1579,20,2500],BKK:[100.5300,13.7260,10,2700],AKL:[174.7640,-36.8470,180,2400],CHC:[172.6362,-43.5310,0,2100],
+  ZQN:[168.6600,-45.0325,30,2400],SYD:[151.2110,-33.8600,200,2500],LON:[-.1235,51.5005,-70,1900],ROM:[12.4922,41.8902,-40,1700],BUD:[19.0440,47.5060,60,2000],KEF:[-21.9275,64.1430,-30,2000],NBO:[36.8219,-1.2870,20,2400],DOH:[51.5280,25.3230,-20,2700],
+  IST:[28.9790,41.0075,-20,1900],NAV:[34.8290,38.6430,30,2600],SFO:[-122.3990,37.7930,210,2600],LAX:[-118.2550,34.0500,-30,2500],HNL:[-157.8270,21.2760,100,2700]};
 window.czFly3d=function(code){
   const c=CITIES[code]; if(!c) return;
-  const range=5200+(c.h||0)*1.6, d=range/A, k=1/Math.sqrt(d*(d+2))/(TANF*.88*Math.min(W,H)/H);
-  flyTo(c.lon,c.lat,k,3800,{tilt:62,bearing:view.bearing});
-  CZ.orbit=performance.now()+4200;
+  const p=SPOT[code]||[c.lon,c.lat,view.bearing,3400], range=p[3]+(SPOT[code]?0:(c.h||0)*1.6), d=range/A, k=1/Math.sqrt(d*(d+2))/(TANF*.88*Math.min(W,H)/H);
+  flyTo(p[0],p[1],k,4200,{tilt:63,bearing:p[2]});
+  CZ.orbit=performance.now()+5200;
 };
 window.czLang=function(){ if(CZ.w&&CZ.ion&&CZ.last) window.czApplyStyle(...CZ.last); };
 
@@ -2449,7 +2455,7 @@ async function probeIon(){
   const terr=C.CesiumTerrainProvider.fromIonAssetId(1,{requestVertexNormals:false,requestWaterMask:false});
   const city=C.createGooglePhotorealistic3DTileset({onlyUsingWithGoogleGeocoder:true},{
     maximumScreenSpaceError:SSE0, skipLevelOfDetail:true, baseScreenSpaceError:1024, skipScreenSpaceErrorFactor:16, skipLevels:1,
-    cacheBytes:(MOBZ?192:512)*1048576, maximumCacheOverflowBytes:(MOBZ?96:256)*1048576,
+    cacheBytes:(MOBZ?160:384)*1048576, maximumCacheOverflowBytes:(MOBZ?96:256)*1048576,
     preloadFlightDestinations:true, enableCollision:true, showCreditsOnScreen:true});
   const first=styleId==="sat"||styleId==="lights"?gProv("sat"):gProv("road");
   [terr,city,first].forEach(p=>p.catch(()=>{}));
@@ -2464,7 +2470,7 @@ async function probeIon(){
     const P3=C.Cesium3DTilePass, up=ts.updateForPass;
     if(P3&&up) ts.updateForPass=function(fs,ps){
       if(((CZ.pre&&fly)||B3.probe)&&!ts.show&&ps.pass!==P3.PRELOAD_FLIGHT) return;
-      if(B3.probe&&ps.pass===P3.PRELOAD_FLIGHT){ const m=ts.maximumScreenSpaceError; ts.maximumScreenSpaceError=B3.probe.sse; up.call(ts,fs,ps); ts.maximumScreenSpaceError=m; return; }
+      if(B3.probe&&ps.pass===P3.PRELOAD_FLIGHT){ const m=ts.maximumScreenSpaceError, d=ts.dynamicScreenSpaceError; ts.maximumScreenSpaceError=B3.probe.sse; ts.dynamicScreenSpaceError=false; up.call(ts,fs,ps); ts.maximumScreenSpaceError=m; ts.dynamicScreenSpaceError=d; return; }
       return up.call(ts,fs,ps); };
     if(ts.environmentMapManager) ts.environmentMapManager.enabled=false;       /* 实景自带光影，不用再算环境光，省显卡 */
     ts.show=false; CZ.w.scene.primitives.add(ts); CZ.tiles=ts;
