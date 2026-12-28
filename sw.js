@@ -10,7 +10,7 @@ const TILE_HOSTS=["tiles.maps.eox.at","tile.openstreetmap.org","a.tile.opentopom
 const keyOf=(p,h)=>new URL(BASE+p+"?h="+h,self.location).href;
 self.addEventListener("install",()=>self.skipWaiting());
 self.addEventListener("activate",e=>e.waitUntil((async()=>{
-  if(self.registration.navigationPreload) try{ await self.registration.navigationPreload.enable(); }catch(_){}
+  if(self.registration.navigationPreload) try{ await self.registration.navigationPreload.disable(); }catch(_){}
   const keep=new Set(Object.keys(FILES).map(p=>keyOf(p,FILES[p]))), c=await caches.open(C_APP);
   for(const r of await c.keys()) if(!keep.has(r.url)) await c.delete(r);
   for(const n of await caches.keys()) if(n.startsWith("sfl-")&&![C_APP,C_TILE,C_PAGE].includes(n)) await caches.delete(n);
@@ -30,7 +30,8 @@ async function asset(req,p,h){
 }
 async function page(e){
   const c=await caches.open(C_PAGE), key=new URL(BASE,self.location).href;
-  const net=(async()=>{ const r=(await e.preloadResponse)||await fetch(e.request); if(r.ok) c.put(key,r.clone()).catch(()=>{}); return r; })();
+  /* 每次都向服务器核对一下页面有没有更新（没变只回一个 304）；不核对的话，浏览器会把旧页面留 10 分钟 */
+  const net=(async()=>{ const r=await fetch(e.request.url,{cache:"no-cache",credentials:"same-origin"}); if(r.ok) c.put(key,r.clone()).catch(()=>{}); return r; })();
   const slow=new Promise(res=>setTimeout(async()=>res(await c.match(key)),5000));   /* 网络 5 秒没反应就先用上次的页面 */
   try{ const r=await Promise.race([net,slow]); return r||await net; }
   catch(_){ return (await c.match(key))||Response.error(); }
