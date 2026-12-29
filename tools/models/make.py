@@ -56,6 +56,18 @@ SPEC={
  'a359':dict(files=[('/home/claude/fg/A350XWB/Models/A350XWB-900.ac',I)],rules=A350R,tex={'a350xwb':'a350','wings':'a350_wing'},fan=22),
 }
 META={'a320':('airbus',1),'a320v':('airbus',1),'a321':('airbus',1),'a21n':('airbus',1),'a21np':('airbus',1),'c919':('c919',1),'b738':('737',1),'b738s':('737',1),'b38m':('737',1),'b39m':('737',1),'b737':('737',1),'a20np':('airbus',1),'a20n':('airbus',1),'a320vf':('airbus',1),'a321f':('airbus',1),'a321vf':('airbus',1),'a321v':('airbus',1),'b772':('boeing',0),'b77w':('boeing',0),'b788':('787',0),'b789':('787',0),'a333':('airbus',0),'a332':('airbus',0),'a359':('a350',0)}
+def official(mid,P,pt,nm,names):
+    """737 MAX 和 C919：机翼平面、平尾、垂尾的位置对到厂家的三视图（机身加长之前做；d = 离机头的距离，按没有加长的机身算）"""
+    if mid not in('b38m','b39m','c919'): return P
+    xn=P[pt==BODY][:,:,0].max(); d=xn-P[:,:,0]; y=P[:,:,1]; z=np.abs(P[:,:,2]); sgn=np.sign(P[:,:,2]); en=np.array([bool(re.search('LEAP',n)) for n in names])[nm]; W=np.isin(pt,[WING,LIP,PYLON])&~en; ip=np.interp
+    if mid=='c919':
+        k=ip(z,[2.2,5],[0,1]); d2=d-.13*k; y2=y+ip(z,[2.2,5,8,15,17],[0,.10,.15,.18,.19]); d=np.where(W[:,None],d2,d); y=np.where(W[:,None],y2,y); d0=24.94      # 前面还要插 1.066 米，所以 26 米处在这里是 24.94
+        d=d+np.where(np.isin(pt,[BODY,GLASS,DARK,FIN,HSTAB])[:,None],.27*tips.smooth(d0,d0+6,d),0)
+    else:
+        zz=[2,3,3.5,6,7,10,13,16,17]; lm=ip(z,zz,[14.9,15.69,16.09,17.55,18.08,19.67,21.27,22.85,23.38]); tm=ip(z,zz,[21.18,21.18,21.18,21.29,21.58,22.47,23.37,24.24,24.53]); lo=17.85+.5363*(np.maximum(z,6)-7); to=ip(z,[6,7,10,13,16,16.65,17],[21.42,21.71,22.53,23.49,24.49,24.70,24.81]); k=tips.smooth(2.2,6.2,z); t=(d-lm)/(tm-lm)
+        dl=np.where(z<6,-.22,lo-lm); dt=np.where(z<6,.12,to-tm); d=np.where(W[:,None],d+k*(dl*(1-t)+dt*t),d)
+        H=pt==HSTAB; z=np.where(H[:,None],np.where(z>1.,1.+(z-1.)*(7.175-1.)/(z[H].max()-1.),z),z)       # 平尾翼展 14.35 米
+    return np.stack([xn-d,y,sgn*z],-1)
 def gather(mid,sp,verbose=False):
     P=[];U=[];pt=[];tx=[];nm=[];names=[];TX=[]
     for f,M in sp['files']:
@@ -74,7 +86,8 @@ def gather(mid,sp,verbose=False):
                 sg=1 if V[:,2].mean()>0 else -1; h=np.array([0,-.52,sg*5.85]); q=V-h; V=np.c_[q[:,0],-np.abs(q[:,2])*1.0,sg*q[:,1]]+h
             if is_a:    # LEAP 短舱搬到 737 MAX 的位置
                 if p==WING or p==BODY: continue
-                sg=1 if V[:,2].mean()>0 else -1; k=.90; c=np.array([4.6,-2.26,sg*5.755]); V=(V-c)*k+np.array([4.55,-1.18,sg*4.83])
+                sg=1 if V[:,2].mean()>0 else -1; c=np.array([4.6,-2.26,sg*5.625]); V=(V-c)*np.array([.90,.92,.96])+np.array([4.27,-1.84,sg*4.85])     # 位置和大小按波音图纸：进气口离机头 13.00 米、离中心线 4.82 米
+            if mid=='c919' and 'LEAP' in f: V=V+np.array([.36,.38,.48 if V[:,2].mean()>0 else -.48])      # 中国商飞图纸：进气口离机头 12.08 米、离中心线 6.13 米
             q=V[o['F']]; P.append(q); U.append(o['UV']); pt.append(np.full(len(q),p)); tx.append(np.full(len(q),TX.index(t))); nm.append(np.full(len(q),len(names))); names.append(o['name'])
     P=np.concatenate(P); U=np.concatenate(U); pt=np.concatenate(pt); tx=np.concatenate(tx); nm=np.concatenate(nm)
     if sp.get('maxeng'):  # 去掉 737NG 自己的发动机
@@ -82,6 +95,7 @@ def gather(mid,sp,verbose=False):
         cen=P.mean(1); rm&=(np.abs(cen[:,2])>3.9)&(np.abs(cen[:,2])<6.4)&(cen[:,1]<.15)&~((pt==LIP)&(cen[:,1]>-.95)&(cen[:,0]<5.3)&(np.ptp(P[:,:,2],axis=1)>.0)&np.array([names[i].startswith(('ible','oble','slat','ibl','rhoble')) for i in nm]))
         rm|=np.isin(tx,[i for i,t in enumerate(TX) if t in(None,'b737')])&np.isin(pt,[COWL,METAL,FAN])&(np.abs(cen[:,2])>2.4)
         k=~rm; P,U,pt,tx,nm=P[k],U[k],pt[k],tx[k],nm[k]
+    P=official(mid,P,pt,nm,names)
     P,U,pt,tx,nm=tips.apply(mid,P,U,pt,tx,nm,names,cut,WING,LIP,WINGLET,PYLON)
     return P,U,pt,tx,nm,names,TX
 def plugs(P,U,ex,xs,sp_='A'):
@@ -228,7 +242,7 @@ def build(mid,quiet=False):
             lv[cw,1]=((ry*VN[cw,1]+rz*VN[cw,2])/np.maximum(np.hypot(ry,rz),.01)>-.25)      # 1 = 外表面，0 = 进气道和喷口的内壁（不上涂装）
     W=V[np.isin(vp,[WING,WINGLET,LIP])]; lt={}
     for sg,n in((1,'R'),(-1,'L')):
-        s=W[W[:,2]*sg>0]; z=np.abs(s[:,2]).max(); t=s[np.abs(s[:,2])>z-.5]; lt['nav'+n]=[float(t[:,0].max()),float(t[np.argmax(t[:,0]),1]),float(sg*z)]; lt['str'+n]=[float(t[:,0].min()),float(t[np.argmin(t[:,0]),1]),float(sg*z)]
+        s=W[W[:,2]*sg>0]; z=np.abs(s[:,2]).max(); t=s[np.abs(s[:,2])>z-.5]; t1=s[np.abs(np.abs(s[:,2])-16.6)<.14] if mid in('b38m','b39m') else t; lt['nav'+n]=[float(t1[:,0].max()),float(t1[np.argmax(t1[:,0]),1]),float(sg*(16.6 if mid in('b38m','b39m') else z))]; lt['str'+n]=[float(t[:,0].min()),float(t[np.argmin(t[:,0]),1]),float(sg*z)]
     Bv=V[vp==BODY]; lt['tail']=[float(Bv[:,0].min()),float(Bv[np.argmin(Bv[:,0]),1]),0]; lt['bcnT']=[float(.05*L),float(prof(np.array([.05*L]))[0,0])+.12,0]; lt['bcnB']=[0.,float(Bv[(np.abs(Bv[:,0])<1)][:,1].min())-.08,0]
     lt={k:[round(x,3) for x in v] for k,v in lt.items()}
     gk=(vp==GLASS)&(V[:,0]>L/2-nose*1.25)&(V[:,1]>-.2); ck_=[]

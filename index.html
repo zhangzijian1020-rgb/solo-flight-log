@@ -134,7 +134,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
   .hg-t{left:18px;top:calc(var(--safe-t,0px) + 16px)}.hg-t h2{font-size:23px}.hg-t p{font-size:12px;max-width:74vw}.hg-x{right:14px;top:calc(var(--safe-t,0px) + 14px)}
   .hg-i{left:12px;right:12px;width:auto;top:auto;bottom:calc(var(--safe-b,0px) + 168px);padding:13px 15px 9px;border-radius:20px}
   .hg-i h3{margin:7px 0 8px;font-size:19px}.hg-i dl{grid-template-columns:1fr 1fr;gap:6px 12px}.hg-i dd{font-size:12.5px;margin-top:1px}.hg-i h4{margin:9px 0 1px}.hg-i ul{max-height:62px}.hg-i li button{padding:5px 8px}
-  .hg-v{left:50%;bottom:calc(var(--safe-b,0px) + 120px)}.hg-v button{padding:7px 12px;font-size:12.5px}
+  .hg-v{left:50%;bottom:calc(var(--safe-b,0px) + 120px);max-width:calc(100vw - 20px);overflow-x:auto;scrollbar-width:none}.hg-v::-webkit-scrollbar{display:none}.hg-v button{padding:7px 11px;font-size:12.5px;flex:none}
   .hg-a{top:30%;width:38px;height:38px;line-height:34px;font-size:23px}.hg-a.l{left:10px}.hg-a.r{right:10px}.hg-load{left:50%;top:32%}
   .hg-s{bottom:calc(var(--safe-b,0px) + 24px);padding:0 14px;gap:7px}.hg-s button{width:118px;padding:6px 7px}.hg-s img{width:104px;height:33px;margin-bottom:3px}.hg-s b{font-size:11.5px}.hg-s span{font-size:10.5px}
   .hg-h{display:none}.hg-c{left:14px;right:14px;bottom:calc(var(--safe-b,0px) + 6px);max-width:none;text-align:center;font-size:8.5px;line-height:1.3}
@@ -1850,15 +1850,36 @@ function bindInput(cv){
   });
   const up=e=>{
     if(!down) return; const t=Math.max(travel,Math.hypot(e.clientX-down[0],e.clientY-down[1])); down=null; drag=false;
-    if(t<6){ const q=G.planeOn&&G.planeScr, PL=playLeg(); if(q&&PL&&PL.type&&typeof hgOpen==="function"&&Math.hypot(q[0]-e.clientX,(q[1]-e.clientY)*1.6)<PLPX()*.42){ hgOpen(PL); return; }   /* 点飞机：进机库看细节 */
+    if(t<6){ const q=G.planeOn&&G.planeScr, PL=playLeg(); if(q&&PL&&PL.type&&typeof hgOpen==="function"&&Math.hypot(q[0]-e.clientX,(q[1]-e.clientY)*1.6)<Math.max(22,PLPX()*.42)){ hgOpen(PL); return; }   /* 点飞机：进机库看细节 */
       const c=pick(e.clientX,e.clientY); if(c) openCity(c); else if(selected) closeCity(); }
   };
   cv.addEventListener("pointerup",up);
   cv.addEventListener("pointercancel",()=>{down=null;drag=false;});
   cv.addEventListener("pointerleave",()=>{ if(!down) hovered=null; });
   cv.addEventListener("wheel",e=>{ lastInput=performance.now(); fly=null; CZ.orbit=0; $("hint").classList.add("gone");
-    if(e.deltaY>0&&typeof solPull==="function") solPull(e.deltaY); },{passive:true});
+    const dy=e.deltaY*(e.deltaMode===1?33:e.deltaMode===2?400:1)*(e.ctrlKey?6:1);
+    if(play.on&&!REC){ zoomFree(); flightZoom(dy); return; }
+    if(view.alt) read();      /* 刚暂停时镜头还对着空中的飞机：立刻换成对着地面，手一动就跟手 */
+    if(e.deltaY>0){ if(typeof solPull==="function") solPull(e.deltaY); zoomBack(dy); } else zoomFree(); },{passive:true});
+  cv.addEventListener("pointerdown",()=>{ zoomFree(); if(!play.on&&view.alt) read(); });
   cv.addEventListener("contextmenu",e=>e.preventDefault());
+}
+
+/* 斜着看的时候往外滚：以画面中心为准往后退，一边退一边摆正，退到看得见整个地球时，地球正好在画面中间、北朝上。
+   （Cesium 自己的做法是朝鼠标指的地方后退，斜着看时地球会滑到画面底下去） */
+const ZO={on:0};
+/* 播放时、自己接管后退时，关掉 Cesium 的滚轮；其余时候都开着（手机上的双指缩放也走它） */
+function zoomSync(){ if(!CZ.w) return; const s=CZ.w.scene.screenSpaceCameraController, v=!(play.on&&!REC)&&!ZO.on; if(s.enableZoom!==v) s.enableZoom=v; }
+function zoomFree(){ ZO.on=0; zoomSync(); }
+function zoomBack(dy){
+  if(!ZO.on){ if(view.tilt<9||view.k>9||view.k<.6) return; Object.assign(ZO,{on:1,l0:Math.log(view.k),lk:Math.log(view.k),t0:view.tilt,b0:view.bearing,lon:view.lon,lat:view.lat,last:performance.now()}); zoomSync(); }
+  ZO.at=performance.now(); ZO.lk=Math.log(Math.max(.5,kAt(dAt(Math.exp(ZO.lk))*Math.exp(Math.min(300,dy)*.0019))));
+}
+function zoomTick(now){
+  if(play.on||fly||REC) ZO.on=0; zoomSync(); if(!ZO.on) return;
+  const dt=Math.min(60,Math.max(1,now-ZO.last)), a=Math.log(view.k), n=a+(ZO.lk-a)*(1-Math.exp(-dt/110)), w=Math.max(0,Math.min(1,(n-.14)/Math.max(.2,ZO.l0-.14))); ZO.last=now;
+  view.k=Math.exp(n); view.tilt=ZO.t0*Math.pow(w,.8); view.bearing=ZO.b0*w*w*(3-2*w); view.lon=ZO.lon; view.lat=ZO.lat; view.alt=0;
+  if(Math.abs(ZO.lk-n)<.002&&now-ZO.at>240) zoomFree();
 }
 
 /* ---------- 镜头：view（经纬度 / 缩放 / 倾斜 / 方位） ⇄ Cesium 相机 ---------- */
@@ -1942,6 +1963,7 @@ function matrices(){
 /* ---------- 每帧 ---------- */
 window.czFrame=function(now){
   const w=CZ.w; if(!w) return;
+  zoomTick(now);
   const appMoved=viewMoved();
   if(appMoved) push();
   preFlight();
@@ -3678,7 +3700,11 @@ const FSH={chase:{o:16,t:64,m:1,l:1},side:{o:82,t:68,m:1.10,l:.55},wing:{o:36,t:
    从镜头现在的朝向出发，挑离得最近的那一侧，所以接下一班（或者经停再起飞）时不用绕到另一边去。
    跨半个地球的航线，航向本身会慢慢变一百多度：镜头和飞机各分担一部分，看起来都不大。 */
 const FAU=[{g:62,t:67,m:1.10},{g:88,t:64,m:1.02},{g:74,t:70,m:1.20},{g:98,t:66,m:1.06},{g:54,t:69,m:1.16}], ALO=36, AHI=122, AMV=30;
-const FC={v:{},sg:1,a0:70,a1:70,p0:0,p1:1,si:0};
+const FC={v:{},sg:1,a0:70,a1:70,p0:0,p1:1,si:0,z:1,zt:-9e9,kb:8};
+/* 缩放 ⇄ 镜头到地面的距离（地球半径）。滚轮按距离走，远近的手感一样 */
+const kAt=d=>1/Math.sqrt(d*(d+2))/(TANF*.88*Math.min(W,H)/H), dAt=k=>{ const q=TANF*.88*k*Math.min(W,H)/H; return Math.sqrt(1+q*q)/q-1; };
+/* 播放时滚轮：飞行不停，只改镜头离飞机多远。一直往外就是整个地球：镜头摆正、北朝上，小飞机在上面飞 */
+function flightZoom(dy){ const k=Math.max(.95,Math.min(40,FC.kb*FC.z)), n=Math.max(.95,Math.min(40,kAt(dAt(k)*Math.exp(Math.max(-300,Math.min(300,dy))*.0019)))); FC.z=n/FC.kb; if(Math.abs(FC.z-1)<.02) FC.z=1; FC.zt=performance.now(); }
 function camBase(L,t){
   const [si,,t1]=L.si(t), c=L.course(t), D=angDiff(L.course(Math.max(t,t1-1e-6)),c), rel=angDiff(view.bearing,c), a=Math.abs(rel), g=FAU[L.i%FAU.length].g, mv=AMV/Math.sqrt(Math.max(1,speed)), cl=x=>Math.max(ALO,Math.min(AHI,x));
   FC.si=si; FC.p0=t; FC.p1=t1; FC.sg=a<1||a>179?(L.i%2?1:-1):Math.sign(rel);
@@ -3709,7 +3735,8 @@ function flightCam(PL,now,dt){
   const s=Math.min(.05,dt/1000), sp=Math.sqrt(Math.max(1,speed)), t=play.t, [f,d,c,e]=PL.fr(t), sm=(a,b,x)=>{ x=Math.max(0,Math.min(1,(x-a)/(b-a))); return x*x*(3-2*x); };
   const cm=camShot(), au=camMode==="auto", S=au?FAU[PL.i%FAU.length]:FSH[cm]||FSH.chase, near=1+.30*(1-sm(0,c*1.1,f))+.32*sm(1-e*.8,1,f);
   if(cm!==lastShot){ lastShot=cm; shotN++; camTag(cm); }
-  const kt=Math.max(2.1,Math.min(12,7600/d))*S.m*near, tb=camAim(PL,t,cm), tt=S.abs?S.t:Math.min(77,S.t+7*(1-sm(0,c,f))+5*sm(1-e*.7,1,f));
+  const kb=FC.kb=Math.max(2.1,Math.min(12,7600/d))*S.m*near, kt=FC.z===1?kb:Math.max(.95,Math.min(40,kb*FC.z)), wz=FC.z<1?Math.max(0,Math.min(1,Math.log(kt/1.15)/Math.log(Math.max(1.3,kb/1.15)))):1;      /* wz：1 = 平时的距离，0 = 看得见整个地球 */
+  const tb=wz<.3&&cm!=="orbit"?0:camAim(PL,t,cm), tt=(S.abs?S.t:Math.min(77,S.t+7*(1-sm(0,c,f))+5*sm(1-e*.7,1,f)))*Math.pow(wz,.8);
   /* 画面中心放在飞机前方一点，看得见它要去的方向；快落地时收回来 */
   const lead=Math.min(.14*d,1250/view.k)/PL.km*(au?.6:S.l)*(1-sm(.70,.97,t)), g=PL.interp(Math.min(1,t+lead)), jp=play.el<FC.j, jq=jp?play.el/FC.j:1, je=jq<.5?4*jq*jq*jq:1-Math.pow(-2*jq+2,3)/2, jump=FC.cu/900, e1=1-Math.exp(-dt/(120+420*jump)/sp);
   const cc=jp?FC.ip(je):d3.geoInterpolate([view.lon,view.lat],g)(e1); view.lon=cc[0]; view.lat=cc[1]; view.alt+=(PL.alt(t)*.92-view.alt)*e1;
@@ -3717,12 +3744,27 @@ function flightCam(PL,now,dt){
   /* 转动限速：起步时允许快一点，飞起来以后很慢；自己选“环绕”时匀速慢转 */
   if(cm==="orbit"&&!au) view.bearing+=7*s*sp;
   else{ const b=view.bearing, lim=(au?(play.el<1900?48:22):(play.el<2600?112:40))*sp; let d=sdamp(FC.v,"b",b,b+angDiff(tb,b),T*(au?1.5:1.2),s)-b; if(Math.abs(d)>lim*s){ d=Math.sign(d)*lim*s; FC.v.b=Math.sign(d)*lim; } view.bearing=b+d; }
-  view.tilt=sdamp(FC.v,"t",view.tilt,tt,T*1.1,s); if(jp) view.k=Math.exp(FC.lk+(Math.log(kt)-FC.lk)*je-FC.dip*4*je*(1-je)); else view.k=Math.exp(sdamp(FC.v,"k",Math.log(view.k),Math.log(kt),T*1.25,s));
+  view.tilt=sdamp(FC.v,"t",view.tilt,tt,T*1.1,s); if(jp) view.k=Math.exp(FC.lk+(Math.log(kt)-FC.lk)*je-FC.dip*4*je*(1-je)); else view.k=Math.exp(sdamp(FC.v,"k",Math.log(view.k),Math.log(kt),now-FC.zt<1400?.30:T*1.25,s));
+}
+/* 机型标签放在飞机的四个角之一：挑一个不压住起降城市名字的；没必要就不换，免得跳来跳去 */
+const tagBox=[]; let tagI=0;
+function tagSpot(x,p,PL,F,w){
+  const z=PLPX(), dx=z*F.L*.42+8, dy=z*.5+14, C=[[dx,-dy],[-dx-w,-dy],[dx,dy-20],[-dx-w,dy-20]].map(a=>[p[0]+a[0],p[1]+a[1]]); x.font='700 15px "SF Pro Text",-apple-system,BlinkMacSystemFont,Inter,"PingFang SC",sans-serif';
+  const B=[PL.a,PL.b,PL.via].filter(c=>c&&CITIES[c]).map(c=>{ const g=CITIES[c], q=PJ([g.lon,g.lat],(g.h||0)/6378137); return q&&[q[0]-8,q[1]-13,x.measureText(cn(c)).width+46,26]; }).filter(Boolean);
+  const ok=i=>{ const a=C[i]; return a[0]>6&&a[0]+w<W-6&&!B.some(b=>a[0]<b[0]+b[2]&&a[0]+w>b[0]&&a[1]<b[1]+b[3]&&a[1]+20>b[1]); };
+  if(z>=170) tagI=0; else if(!ok(tagI)){ const n=[0,2,1,3].find(ok); if(n!==undefined) tagI=n; } else if(tagI&&ok(0)&&z>130) tagI=0;
+  return C[tagI];
+}
+/* 飞机很小的时候（看整个地球）：周围一圈淡淡的光，一眼找得到它；拉近以后慢慢消失 */
+function plGlow(x,p,z,now){
+  const q=Math.max(0,Math.min(1,(120-z)/62)); if(q<=0) return; const r=z*.9+11, g=x.createRadialGradient(p[0],p[1],z*.28,p[0],p[1],r);
+  g.addColorStop(0,"rgba(255,210,140,0)"); g.addColorStop(.42,"rgba(255,210,140,.34)"); g.addColorStop(1,"rgba(255,210,140,0)"); x.save(); x.globalAlpha=q; x.fillStyle=g; x.beginPath(); x.arc(p[0],p[1],r,0,7); x.fill();
+  if(!REDUCED){ const k=(now%2600)/2600; x.globalAlpha=q*.7*(1-k); x.strokeStyle="#ffe0ad"; x.lineWidth=1.3; x.beginPath(); x.arc(p[0],p[1],z*.5+5+k*z*.8,0,7); x.stroke(); } x.restore();
 }
 /* ---------- 画面：帷幕、前方航线、尾迹、起飞和落地的波纹 ---------- */
 function ringPath(x,g,deg){ x.beginPath(); let pen=false; const c=Math.max(.05,Math.cos(g[1]*D2R)); for(let i=0;i<=36;i++){ const a=i/36*Math.PI*2, p=PJ([g[0]+Math.cos(a)*deg/c,g[1]+Math.sin(a)*deg],0); if(!p){ pen=false; continue; } if(pen) x.lineTo(p[0],p[1]); else x.moveTo(p[0],p[1]); pen=true; } }
 function flightFx(x,PL,now,RC){
-  const t=Math.min(1,play.t), [f,d]=PL.fr(t), px=57.3/(.40*Math.min(W,H)*view.k), P=q=>{ const g=PL.interp(q); return PJ(g,PL.alt(q)); }, G0=q=>PJ(PL.interp(q),0), sm=(a,b,v)=>{ v=Math.max(0,Math.min(1,(v-a)/(b-a))); return v*v*(3-2*v); };
+  const t=Math.min(1,play.t), [f,d]=PL.fr(t), px=57.3/(.40*Math.min(W,H)*view.k), P=q=>{ const g=PL.interp(q); return PJ(g,PL.alt(q)); }, G0=q=>PJ(PL.interp(q),0), sm=(a,b,v)=>{ v=Math.max(0,Math.min(1,(v-a)/(b-a))); return v*v*(3-2*v); }, rs=Math.max(.28,Math.min(1,PLPX()/(PLMAX()*.75)))*px;      /* 波纹、圆圈跟着飞机一起变小 */
   x.save(); x.lineCap="round"; x.lineJoin="round";
   /* 航线到地面之间的帷幕：一眼看出飞得多高 */
   { const n=34, a0=Math.max(0,t-.62); let a=null, b=null; x.fillStyle=RC; for(let i=0;i<=n;i++){ const q=a0+(t-a0)*i/n, u=P(q), v=G0(q); if(u&&v&&a&&b){ x.globalAlpha=(.03+.15*Math.pow(i/n,1.6))*(1-.85*sm(.86,1,i/n)); x.beginPath(); x.moveTo(a[0],a[1]); x.lineTo(u[0],u[1]); x.lineTo(v[0],v[1]); x.lineTo(b[0],b[1]); x.closePath(); x.fill(); } a=u; b=v; } }
@@ -3731,9 +3773,9 @@ function flightFx(x,PL,now,RC){
   /* 目的地：一道淡淡的光柱和呼吸的圆圈 */
   const gb=PL.interp(1), ga=PL.interp(0), pb=PJ(gb,0), near=sm(.30,.62,f);
   if(pb&&near>0){ const top=PJ(gb,.028/Math.sqrt(view.k)); if(top){ const g=x.createLinearGradient(pb[0],pb[1],top[0],top[1]); g.addColorStop(0,RC); g.addColorStop(1,"rgba(255,255,255,0)"); x.strokeStyle=g; x.globalAlpha=.75*near; x.lineWidth=2.2; x.beginPath(); x.moveTo(pb[0],pb[1]); x.lineTo(top[0],top[1]); x.stroke(); }
-    const q=(now%2200)/2200; ringPath(x,gb,(12+34*q)*px); x.strokeStyle=RC; x.globalAlpha=.7*near*(1-q); x.lineWidth=1.6; x.stroke(); }
+    const q=(now%2200)/2200; ringPath(x,gb,(12+34*q)*rs); x.strokeStyle=RC; x.globalAlpha=.7*near*(1-q); x.lineWidth=1.6; x.stroke(); }
   /* 起飞、落地时地面上的波纹 */
-  const rip=(g,ms)=>{ for(let i=0;i<3;i++){ const q=(ms-i*230)/1300; if(q<=0||q>=1) continue; ringPath(x,g,(8+105*(1-Math.pow(1-q,2.2)))*px); x.strokeStyle="#fff"; x.globalAlpha=.75*Math.pow(1-q,1.6); x.lineWidth=2.6*(1-q)+.6; x.stroke(); } };
+  const rip=(g,ms)=>{ for(let i=0;i<3;i++){ const q=(ms-i*230)/1300; if(q<=0||q>=1) continue; ringPath(x,g,(8+105*(1-Math.pow(1-q,2.2)))*rs); x.strokeStyle="#fff"; x.globalAlpha=.75*Math.pow(1-q,1.6); x.lineWidth=2.6*(1-q)+.6; x.stroke(); } };
   if(play.el-FC.j<2200) rip(ga,(play.el-FC.j*.92)*Math.max(1,speed)-120); if(play.t>=1) rip(gb,(play.settle||0)+260);
   /* 尾迹：两道，越往后越宽越淡；高度越高越明显 */
   const len=Math.min(.30,2300/(view.k*d)), hi=.35+.65*sm(0,.8,PL.alt(t)/Math.max(1e-6,PL.alt(.5))), sp=PLPX()*.085; let p1=P(t);
@@ -4227,7 +4269,7 @@ function renderPlane(){
   /* 机头转向有上限：经停再起飞时是慢慢转过去，不会一下子甩过去 */
   if(FC.hd!==undefined&&play.on){ const h=angDiff(FC.hd,heading(PL,t))*D2R; if(Math.abs(h)>.003){ f.multiplyScalar(Math.cos(h)).addScaledVector(z,Math.sin(h)).normalize(); z.crossVectors(f,up).normalize(); } }
   { const a=at[0]*D2R, r=at[1]*D2R+Math.sin(performance.now()*.0011)*.012, ca=Math.cos(a), sa=Math.sin(a), cr=Math.cos(r), sr=Math.sin(r), x0=f.x, y0=f.y, z0=f.z; f.multiplyScalar(ca).addScaledVector(up,sa); up.multiplyScalar(ca); up.x-=x0*sa; up.y-=y0*sa; up.z-=z0*sa; const u1=up.x, u2=up.y, u3=up.z; up.multiplyScalar(cr).addScaledVector(z,sr); z.multiplyScalar(cr); z.x-=u1*sr; z.y-=u2*sr; z.z-=u3*sr; }
-  const {grp,shadow}=G.cur, [R,Ri,q,cp,v,w]=G.b, C=G.cam, dist=C.position.distanceTo(P), sc=PLPX()*dist*2*TANF/H;
+  const {grp,shadow}=G.cur, [R,Ri,q,cp,v,w]=G.b, C=G.cam, dist=C.position.distanceTo(P), sc=plFit(dist,G.cur.len)*dist*2*TANF/H;
   R.makeBasis(f,up,z); Ri.copy(R).transpose();
   /* 镜头 → 飞机坐标系 */
   const cl=G.camL; cl.position.copy(C.position).sub(P).applyMatrix4(Ri).divideScalar(sc); q.setFromRotationMatrix(Ri); cl.quaternion.copy(C.quaternion).premultiply(q);
@@ -4242,7 +4284,14 @@ function renderPlane(){
   const now=performance.now(); blinkLights(G.cur,now); if(G.cur.fans) G.cur.fans.forEach(o=>o.rotation.x=now*.011);
   G.rp.render(G.pscene,cl); G.planeOn=true;
 }
-const PLPX=()=>W<=860?124:230;
+let plNow=0;
+const PLMAX=()=>W<=860?124:222, PLPX=()=>plNow||PLMAX();
+/* 看整个地球时，飞机约占地球直径的 6～7%（各种机型都差不多大）；拉近时和地球一起变大，靠近以后停在 PLMAX，不会无限大 */
+function plFit(dist,len){
+  const m=Math.min(W,H), M=PLMAX(), k=1/Math.sqrt(dist*(dist+2))/(TANF*.88*m/H), x=Math.max(W<=860?28:38,.056*m)*k/M;
+  const z=M*x/Math.pow(1+Math.pow(x,2.5),.4), q=Math.max(0,Math.min(1,(z/M-.18)/.5));   /* 很小的时候大飞机、小飞机差不多大；拉近了才按真实比例，777 比 737 长一大截 */
+  return plNow=Math.max(W<=860?19:24,z)*Math.pow(Math.max(.6,len||1),-.75+.55*q*q*(3-2*q));
+}
 
 /* ================= 状态 ================= */
 let selected=null, hovered=null, hotLeg=-1, cardLeg=-1;
@@ -4343,7 +4392,7 @@ function drawOverlay(now){
     const p=three?G.planeScr:PJ(PL.interp(t));
     if(p){
       let lx=p[0]+34, ly=p[1]-44;
-      if(three){lx=p[0]+PLPX()*F.L*.42+8; ly=p[1]-PLPX()*.5-14;}
+      if(three){plGlow(x,p,PLPX(),now);}
       else{
         const a=PJ(PL.interp(Math.max(0,t-.01))), b=PJ(PL.interp(Math.min(1,t+.01)));
         if(a&&b){
@@ -4354,14 +4403,14 @@ function drawOverlay(now){
         }
       }
       const label=PL.al+"  "+(PL.type||"—"); x.font='700 11px "SF Pro Rounded",ui-rounded,-apple-system,BlinkMacSystemFont,Inter,"PingFang SC",sans-serif';
-      const tw=x.measureText(label).width;
+      const tw=x.measureText(label).width; if(three){ [lx,ly]=tagSpot(x,p,PL,F,tw+16); x.font='700 11px "SF Pro Rounded",ui-rounded,-apple-system,BlinkMacSystemFont,Inter,"PingFang SC",sans-serif'; tagBox.push([lx-4,ly-3,tw+24,26]); const z=PLPX()*F.L; if(z<150) tagBox.push([p[0]-z*.42,p[1]-z*.42,z*.84,z*.84]); }
       x.globalAlpha=.92; x.fillStyle="rgba(10,14,36,.85)"; x.beginPath(); x.roundRect(lx,ly,tw+16,20,6); x.fill();
       x.fillStyle=col; x.beginPath(); x.roundRect(lx,ly,5,20,[6,0,0,6]); x.fill();
       x.globalAlpha=1; x.fillStyle="#fff3dc"; x.textBaseline="middle"; x.fillText(label,lx+10,ly+10.5);
     }
   }
   /* 城市 */
-  const placed=[], fl=focus>=0?LEGS[focus]:null;
+  const placed=tagBox.splice(0), fl=focus>=0?LEGS[focus]:null;
   const order=CODES.filter(c=>VIS.has(c)).sort((a,b)=>score(b)-score(a));
   for(const k in screenPts) delete screenPts[k];
   for(const k in pinPts) delete pinPts[k];
@@ -4390,11 +4439,12 @@ function drawOverlay(now){
     const n=(photosBy[code]||[]).length, tw=x.measureText(cn(code)).width;
     /* 照片图钉：有照片的城市，在点的上方立一枚圆形小相片（放不下就退回成数字角标） */
     let pinned=false;
-    if(n&&!dim&&pinsOn()){
+    const pq=PL&&three&&G.planeScr, pa=pq?Math.max(0,Math.min(1,(Math.hypot(p[0]-pq[0],p[1]-24-pq[1])-PLPX()*.52-26)/30)):1;
+    if(n&&!dim&&pa>.03&&pinsOn()){
       const R=on||hov?20:big?17:14, cy=p[1]-R-11, pb=[p[0]-R-3,cy-R-3,2*R+6,2*R+4];
       const ph=placed.some(b=>pb[0]<b[0]+b[2]&&pb[0]+pb[2]>b[0]&&pb[1]<b[1]+b[3]&&pb[1]+pb[3]>b[1]);
       const im=pinImg(photosBy[code][0]);
-      if((!ph||big)&&im){ placed.push(pb); drawPin(x,p[0],cy,R,im,n,on||hov); pinPts[code]=[p[0],cy,R]; pinned=true; }
+      if((!ph||big)&&im){ placed.push(pb); x.globalAlpha=pa; drawPin(x,p[0],cy,R,im,n,on||hov); x.globalAlpha=1; pinPts[code]=[p[0],cy,R]; pinned=true; }
     }
     const box=[p[0]+9,p[1]-9,tw+(n&&!pinned?26:4),18];
     const hit=placed.some(b=>box[0]<b[0]+b[2]&&box[0]+box[2]>b[0]&&box[1]<b[1]+b[3]&&box[1]+box[3]>b[1]);
@@ -4419,7 +4469,7 @@ function drawOverlay(now){
     x.globalAlpha=1;
   });
 }
-function score(code){return (code===selected?10:0)+(code===hovered?9:0)+CITIES[code].pri;}
+function score(code){const PL=playLeg();return (PL&&(PL.a===code||PL.b===code||PL.via===code)?8:0)+(code===selected?10:0)+(code===hovered?9:0)+CITIES[code].pri;}
 function connected(code){return ACTIVE.some(L=>(L.a===selected&&L.b===code)||(L.b===selected&&L.a===code));}
 function flown(code){const PL=playLeg();return ACTIVE.some(L=>L.i<(PL?PL.i:0)&&(L.a===code||L.b===code));}
 
@@ -4990,7 +5040,7 @@ function pmodeLabel(){const b=$("bPMode"); b.setAttribute("aria-pressed",photoMo
 $("bPMode").addEventListener("click",()=>{photoMode=!photoMode; try{localStorage.setItem("sfl-pmode",photoMode?"1":"0");}catch(e){} pmodeLabel(); if(!photoMode&&arr.on) endArrive();});
 $("arrive").addEventListener("click",()=>{ if(arr.on) endArrive(); });
 setTimeout(pmodeLabel,0);
-function startPlay(from=0){if(selected)closeCity();closeCard();fly=null;play.on=true;startLeg(from);setIcon();}
+function startPlay(from=0){FC.z=1;if(selected)closeCity();closeCard();fly=null;play.on=true;startLeg(from);setIcon();}
 function pausePlay(){play.on=false;FC.cut=1;setIcon();if(arr.on)endArrive(true);}
 function stopPlay(){endArrive(true);arr.shown.clear();arr.used.clear();arr.cityDone.clear();arr.nth=0;stampReset();play.stampI=-1;play.on=false;play.i=-1;play.hold=0;lastCi=-1;hideStory();setIcon();updateChapterBars();}
 function finishPlay(){
@@ -6375,6 +6425,7 @@ const HG_T={
   nose:["机头","機頭","Nose","Morro","Nez","Bug","Nariz","Нос","機首","기수"],
   eng:["发动机","發動機","Engine","Motor","Moteur","Triebwerk","Motor","Двигатель","エンジン","엔진"],
   tail:["尾翼","尾翼","Tail","Cola","Dérive","Leitwerk","Cauda","Хвост","尾翼","꼬리"],
+  tip:["翼尖","翼尖","Wingtip","Punta de ala","Bout d’aile","Flügelspitze","Ponta da asa","Законцовка","翼端","날개 끝"],
   top:["俯视","俯視","Top","Arriba","Dessus","Oben","Topo","Сверху","上面","위"],
   reg:["注册号","註冊號","Registration","Matrícula","Immatriculation","Kennzeichen","Matrícula","Рег. номер","機体記号","등록기호"],
   len:["机长","機長","Length","Longitud","Longueur","Länge","Comprimento","Длина","全長","전장"],
@@ -6383,7 +6434,8 @@ const HG_T={
   hint:["拖动旋转 · 滚轮缩放 · ← → 换一架","拖曳旋轉 · 滾輪縮放 · ← → 換一架","Drag to rotate · scroll to zoom · ← → to switch","Arrastra para girar · rueda para acercar · ← → cambiar","Glisser pour tourner · molette pour zoomer · ← → changer","Ziehen zum Drehen · Mausrad zum Zoomen · ← → wechseln","Arraste para girar · role para ampliar · ← → trocar","Тяните, чтобы повернуть · колесо — масштаб · ← → сменить","ドラッグで回転 · ホイールで拡大 · ← → で切替","드래그 회전 · 휠 확대 · ← → 전환"],
   cred:["模型改自 FlightGear 社区的开源机型（GPL）· 涂装是本站自己画的配色，不是航司标志","模型改自 FlightGear 社群的開源機型（GPL）· 塗裝是本站自己畫的配色，不是航司標誌","Models adapted from FlightGear community aircraft (GPL) · liveries are this site's own artwork, not airline logos","Modelos adaptados de aeronaves de la comunidad FlightGear (GPL) · decoración propia, no logotipos","Modèles adaptés de la communauté FlightGear (GPL) · livrées dessinées pour ce site, pas de logos","Modelle nach FlightGear-Community-Flugzeugen (GPL) · eigene Lackierungen, keine Airline-Logos","Modelos adaptados da comunidade FlightGear (GPL) · pinturas próprias, não são logotipos","Модели на основе самолётов сообщества FlightGear (GPL) · раскраска своя, не логотипы","モデルは FlightGear コミュニティの機体（GPL）を改変 · 塗装は当サイト独自で、航空会社のロゴではありません","모델: FlightGear 커뮤니티 기체(GPL) 개작 · 도장은 자체 제작이며 항공사 로고가 아닙니다"],
   share:["行程里记的是{a}；按注册号查，这架飞机属于{b}","行程裡記的是{a}；按註冊號查，這架飛機屬於{b}","Logged as {a}; the registration belongs to {b}","Registrado como {a}; la matrícula pertenece a {b}","Noté {a} ; l’immatriculation appartient à {b}","Eingetragen als {a}; das Kennzeichen gehört {b}","Registrado como {a}; a matrícula pertence à {b}","В журнале — {a}; по регистрации самолёт принадлежит {b}","記録は{a}ですが、この登録記号の機体は{b}の所属です","기록은 {a}이지만 등록기호상 {b} 소속 기체입니다"],
-  c919:["C919 没有公开的精细模型，这架是用 A320 的机身改的","C919 沒有公開的精細模型，這架是用 A320 的機身改的","No detailed public C919 model exists; this one is adapted from the A320 airframe","No hay un modelo público detallado del C919; este parte del A320","Pas de modèle public détaillé du C919 ; adapté de l’A320","Kein detailliertes öffentliches C919-Modell; aus der A320 abgeleitet","Não há modelo público detalhado do C919; adaptado do A320","Подробной открытой модели C919 нет; сделано на основе A320","C919 の詳細な公開モデルがないため、A320 を改変","C919의 상세 공개 모델이 없어 A320을 개조함"],
+  c919:["机身改自 A320 的开源模型；机翼、小翼、发动机和尾翼的位置照中国商飞公开的图纸（ACAP 手册）","機身改自 A320 的開源模型；機翼、小翼、發動機和尾翼的位置照中國商飛公開的圖紙（ACAP 手冊）","Fuselage adapted from an open A320 model; wing, winglets, engines and tail placed from COMAC’s published drawings (ACAP)","Fuselaje adaptado de un A320 abierto; alas, winglets, motores y cola según los planos públicos de COMAC (ACAP)","Fuselage adapté d’un A320 libre ; ailes, winglets, moteurs et empennage d’après les plans publiés par COMAC (ACAP)","Rumpf nach einem freien A320-Modell; Flügel, Winglets, Triebwerke und Leitwerk nach COMACs veröffentlichten Zeichnungen (ACAP)","Fuselagem adaptada de um A320 aberto; asas, winglets, motores e cauda conforme os desenhos publicados pela COMAC (ACAP)","Фюзеляж — на основе открытой модели A320; крыло, винглеты, двигатели и хвост — по опубликованным чертежам COMAC (ACAP)","胴体は公開の A320 モデルを改変。主翼・ウィングレット・エンジン・尾翼は COMAC 公開図面（ACAP）に準拠","동체는 공개 A320 모델 개작. 날개·윙렛·엔진·꼬리는 COMAC 공개 도면(ACAP) 기준"],
+  max:["小翼、发动机和平尾照波音公开的图纸（ACAP 手册）","小翼、發動機和平尾照波音公開的圖紙（ACAP 手冊）","Winglets, engines and tailplane follow Boeing’s published drawings (ACAP)","Winglets, motores y estabilizador según los planos públicos de Boeing (ACAP)","Winglets, moteurs et plan horizontal d’après les plans publiés par Boeing (ACAP)","Winglets, Triebwerke und Höhenleitwerk nach Boeings veröffentlichten Zeichnungen (ACAP)","Winglets, motores e estabilizador conforme os desenhos publicados pela Boeing (ACAP)","Винглеты, двигатели и стабилизатор — по опубликованным чертежам Boeing (ACAP)","ウィングレット・エンジン・水平尾翼は Boeing 公開図面（ACAP）に準拠","윙렛·엔진·수평꼬리는 보잉 공개 도면(ACAP) 기준"],
   look:["3D 看这架飞机","3D 看這架飛機","View in 3D","Ver en 3D","Voir en 3D","In 3D ansehen","Ver em 3D","Смотреть в 3D","3D で見る","3D로 보기"],
   load:["正在推出机库…","正在推出機庫…","Rolling it out…","Preparando…","Sortie du hangar…","Wird herausgerollt…","Preparando…","Выкатываем…","準備中…","준비 중…"]};
 const hT=(k,v)=>{ let s=HG_T[k][LI()]||HG_T[k][2]; if(v) for(const q in v) s=s.replace("{"+q+"}",v[q]); return s; };
@@ -6456,6 +6508,7 @@ function hgGoal(v){
   const h=HG.P&&HG.P.h, L=h?h.L:40, f=h&&h.fans.find(q=>q[2]>0), F=hgFit(), wide=h&&!h.narrow;
   if(v==="nose") return {th:.98,ph:1.40,d:.34*Math.sqrt(F),x:.415,y:.012,z:0};
   if(v==="eng"&&f) return {th:.92,ph:1.47,d:(wide?.30:.27)*Math.sqrt(F),x:f[0]/L-.012,y:f[1]/L,z:f[2]/L};
+  if(v==="tip"&&h&&h.lights&&h.lights.navR){ const a=h.lights.navR, b=h.lights.strR||a, my=innerWidth<=760?.024:0; if(/^b7(72|7w|88|89)$/.test(h.id)) return {th:.30,ph:.92,d:.19*Math.sqrt(F),x:(a[0]+b[0])/2/L+.004,y:(a[1]+b[1])/2/L-my,z:Math.min(a[2],b[2])/L-.028}; return {th:.42,ph:1.36,d:(wide?(h.id==="a359"?.15:.12):.215)*Math.sqrt(F)*(my?1.22:1),x:(a[0]+b[0])/2/L,y:(a[1]+b[1])/2/L-(h.id==="b38m"||h.id==="b39m"?.010:.008)-my,z:Math.min(a[2],b[2])/L-.01}; }
   if(v==="tail") return {th:-.66,ph:1.30,d:.60*Math.sqrt(F),x:-.36,y:.075,z:0};
   if(v==="top") return {th:0,ph:.10,d:1.62*F,x:0,y:0,z:0};
   return {th:.80,ph:1.30,d:1.34*F,x:0,y:.01,z:0};
@@ -6469,7 +6522,7 @@ function hgView(v,now){
 function hgTexts(){
   if(!HG.w) return; const q=HG.q; q(".hg-t h2").textContent=hT("btn"); q(".hg-h").textContent=hT("hint"); q(".hg-c").textContent=hT("cred"); q(".hg-load").textContent=hT("load"); q(".hg-x").setAttribute("aria-label",T("close"));
   const n=HG.items.length; q(".hg-t p").textContent=n?hT("sub",{n,t:new Set(HG.items.map(x=>HGM[x.id][0])).size}):"";
-  q(".hg-v").innerHTML=["all","nose","eng","tail","top"].map(v=>`<button type="button" data-v="${v}" aria-pressed="${v===HG.view}">${esc(hT(v))}</button>`).join("");
+  q(".hg-v").innerHTML=["all","nose","eng","tip","tail","top"].map(v=>`<button type="button" data-v="${v}" aria-pressed="${v===HG.view}">${esc(hT(v))}</button>`).join("");
   q(".hg-v").querySelectorAll("button").forEach(b=>b.onclick=()=>hgView(b.dataset.v)); if(HG.i>=0) hgInfo();
 }
 function hgLang(){ const b=$("bHangar"); if(b) b.lastElementChild.textContent=hT("btn"); hgTexts(); }
@@ -6477,7 +6530,7 @@ function hgInfo(){
   const it=HG.items[HG.i], q=HG.q; if(!it) return; const m=HGM[it.id], reg=it.L.reg||"";
   const al=q(".hg-k .al"); al.textContent=it.al; al.style.setProperty("--c",(AIRLINES[it.al]||{}).c||"#444"); q(".hg-k b").textContent=aln(it.al); q(".hg-i h3").textContent=m[0];
   q(".hg-i dl").innerHTML=[[hT("reg"),reg||"—"],m[1]&&[hT("eng"),m[1]],[hT("len"),m[2].toFixed(1)+" m"],[hT("span"),m[3].toFixed(1)+" m"]].filter(Boolean).map(([a,b])=>`<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join("");
-  const nt=[]; if(it.al!==it.L.al) nt.push(hT("share",{a:aln(it.L.al),b:aln(it.al)})); if(it.id==="c919") nt.push(hT("c919")); const n=q(".hg-n"); n.hidden=!nt.length; n.textContent=nt.join(" ");
+  const nt=[]; if(it.al!==it.L.al) nt.push(hT("share",{a:aln(it.L.al),b:aln(it.al)})); if(it.id==="c919") nt.push(hT("c919")); if(it.id==="b38m"||it.id==="b39m") nt.push(hT("max")); const n=q(".hg-n"); n.hidden=!nt.length; n.textContent=nt.join(" ");
   q(".hg-i h4").textContent=hT("fl"); const ul=q(".hg-i ul"); ul.textContent="";
   it.legs.forEach(L=>{ const li=document.createElement("li"), b=document.createElement("button"); b.type="button"; b.innerHTML="<b></b><span></span><i></i>"; b.children[0].textContent=L.fl; b.children[1].textContent=cn(L.a)+" → "+cn(L.b); b.children[2].textContent=L.date.replace(/-/g,"."); b.onclick=()=>{ hgClose(); openCard(L.i); }; li.appendChild(b); ul.appendChild(li); });
 }

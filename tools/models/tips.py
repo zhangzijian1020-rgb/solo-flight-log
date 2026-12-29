@@ -77,6 +77,31 @@ def flat(le,te,foil,ch,sg,z,LE,TE,Y,tcr,n=26,sm=.5):
         u=(q-z[0])/(z[-1]-z[0]); w=1-smooth(0,sm,u); f1=naca(tcr(u)); f=np.c_[foil[:,0],foil[:,1]*w+f1[:,1]*(1-w)]; c=float(fl(q)-ft(q)); a=math.atan(sl[i]); dy=(te[1]-le[1])*w
         d=np.array([-c,dy,0]); d/=np.linalg.norm(d); ST.append(dict(o=np.array([float(fl(q)),float(fy(q)),q*sg]),d=d,n=np.array([0,math.cos(a),-math.sin(a)*sg]),c=c,f=f))
     return loft(ST,sg)[0]
+# ---------------------------------------------------------------- 737 MAX、C919：数字全部从厂家的图纸上量
+# 波音《737 MAX Airplane Characteristics for Airport Planning》D6-38A004 Rev K（2025-07）：第 2-10 页三视图、第 2-14 页侧视图。
+#   翼展 35.92 米，小翼总高 2.92 米（9 ft 7 in），上羽离地 5.72～6.07 米，下羽离地 2.79～3.15 米。
+#   上羽和水平面夹角 60°，下羽 28.6°；两片的翼尖都到 35.92 米这条线。
+# 表里每一行：(离接口的高度或深度, 前缘, 后缘)，前后缘是相对接口后缘往后的距离，单位米
+MAX_J=16.64; MAX_UP=60.; MAX_DN=28.6
+MAX_U=[(.098,-1.390,0),(.184,-1.238,0),(.279,-1.118,.001),(.375,-1.021,.015),(.47,-.944,.046),(.80,-.692,.167),(1.30,-.309,.350),(2.12,.318,.650),(2.165,.354,.667),(2.19,.415,.676)]
+MAX_D=[(.052,-1.388,0),(.100,-1.277,.001),(.149,-1.164,.020),(.197,-1.053,.061),(.36,-.677,.220),(.52,-.307,.376),(.68,.062,.532),(.70,.110,.552),(.72,.190,.571)]
+# 中国商飞《C919 用于机场计划的飞机特性手册》C919-SVV19-50009-00：02-02 三视图（ICN-C919-A-192002-A-SVV19-69157-A-004-01）、02-03 侧视图。
+#   翼展 35.80 米；小翼从离中心线 16.51 米开始，只抬高 0.9 米，从正面看是一条越来越陡的弧线。
+# 俯视图：(离接口往外, 前缘, 后缘)，相对接口前缘往后；正视图：(离接口往外, 抬高)
+C9_J=16.51
+C9_T=[(0,0,1.61),(.075,.045,1.640),(.169,.085,1.688),(.264,.134,1.725),(.358,.205,1.760),(.453,.291,1.804),(.547,.394,1.848),(.642,.500,1.893),(.736,.630,1.945),(.831,.776,2.005),(.925,.941,2.066),(1.020,1.122,2.133),(1.115,1.339,2.207),(1.209,1.579,2.290),(1.304,1.867,2.400),(1.340,2.010,2.460),(1.357,2.110,2.478),(1.367,2.300,2.490)]
+C9_F=[(0,0),(.24,.031),(.49,.085),(.71,.169),(.87,.261),(.96,.322),(1.05,.399),(1.14,.506),(1.235,.629),(1.31,.765),(1.367,.905)]
+def spine_pts(z0,y0,pts,n=38):
+    """正视图里的一串点连成光滑曲线，按弧长取站，越靠近尖端越密"""
+    Q=np.array([(z0+a,y0+b) for a,b in pts]); t=np.r_[0,np.cumsum(np.hypot(*np.diff(Q,axis=0).T))]; f,g=PC(t,Q[:,0]),PC(t,Q[:,1]); u=t[-1]*(1-(1-np.linspace(0,1,n))**1.7); z,y=f(u),g(u); a=np.arctan2(g.derivative()(u),f.derivative()(u)); a=np.convolve(np.r_[a[0],a,a[-1]],[.25,.5,.25],'valid')
+    return list(zip(z,y,a,np.r_[0,np.cumsum(np.hypot(np.diff(z),np.diff(y)))]))
+def drawn(le,te,foil,sp,sg,LE,TE,thick,sm=.3):
+    """按图纸给的前后缘放样。LE、TE：弧长 → 相对 le 往后的距离"""
+    L=sp[-1][3]; ST=[]
+    for z,y,a,s in sp:
+        u=s/L; w=1-smooth(0,sm,u); f1=naca(thick(u)); f=np.c_[foil[:,0],foil[:,1]*w+f1[:,1]*(1-w)]; c=float(TE(s)-LE(s)); dy=(te[1]-le[1])*w
+        d=np.array([-c,dy*math.cos(a),-dy*math.sin(a)*sg]); d/=np.linalg.norm(d); ST.append(dict(o=np.array([le[0]-float(LE(s)),y,z*sg]),d=d,n=np.array([0,math.cos(a),-math.sin(a)*sg]),c=c,f=f))
+    return loft(ST,sg)[0]
 D2=math.pi/180
 def tip(kind,le,te,foil,ch,z0,sl,sg):
     """返回 [(三角形, 部件符号)]：+1 上翼片 / 平尖，-1 下翼片"""
@@ -87,17 +112,23 @@ def tip(kind,le,te,foil,ch,z0,sl,sg):
         sp=spine(z0,y0,sl,.95,77*D2,2.52,14,18); up=blade(le,te,foil,ch,sp,sg,lambda u:.10*u+1.46*u**1.25+.52*max(0,(u-.80)/.20)**2,lambda u:(ch*(1-u)+.52*u-.08*math.sin(math.pi*u))*(1-.72*max(0,(u-.80)/.20)**1.8),lin(.10,.08))
         k=5; z,y,a,s=sp[k]; u=s/sp[-1][3]; cc=ch*(1-u)+.5*u; o=np.array([le[0]-(.10*u+1.46*u**1.25)-.30*cc,y+.02,z-.02]); L=1.08; b=-50*D2; sp2=[(o[2]+math.cos(b)*L*t,o[1]+math.sin(b)*L*t,b,L*t) for t in np.linspace(0,1,15)]; f=naca(.09)
         lo=blade(o,o-np.array([cc*.62,0,0]),f,cc*.62,sp2,sg,lambda u:.48*u+.50*u**2.2,lambda u:(cc*.62)*(1-u)**.75*.86+.10,lin(.09,.07)); return [(up,1),(lo,-1)]
-    if kind=='max':          # 737 MAX 双羽式：上下两片共用一个根部，都往外撇、往后掠
-        sp=spine(z0,y0,sl,.42,71*D2,2.10,10,14); up=blade(le,te,foil,ch,sp,sg,lambda u:.06*u+1.52*u**1.12+.20*max(0,(u-.82)/.18)**2,lambda u:(ch*1.02*(1-u)+.50*u-.06*math.sin(math.pi*u))*(1-.42*max(0,(u-.82)/.18)**1.6),lin(.10,.08))
-        k=3; z,y,a,s=sp[k]; o=np.array([le[0]-.16,y0+.05,z0+.10]); L=1.24; b=-41*D2; sp2=[(o[2]+math.cos(b)*L*t,o[1]+math.sin(b)*L*t,b,L*t) for t in np.linspace(0,1,15)]; f=naca(.095); c1=ch*.86
-        lo=blade(o,o-np.array([c1,0,0]),f,c1,sp2,sg,lambda u:.92*u**1.08+.13*max(0,(u-.8)/.2)**2,lambda u:(c1*(1-u)+.40*u)*(1-.40*max(0,(u-.8)/.2)**1.6),lin(.095,.08)); return [(up,1),(lo,-1)]
-    if kind=='c919':         # C919：弯起半径大、后掠大，比 A320 的鲨鳍矮
-        sp=spine(z0,y0,sl,1.30,66*D2,1.86,14,12); return [(blade(le,te,foil,ch,sp,sg,lambda u:.35*u+1.62*u**1.5,lambda u:ch*(1-u)**1.02+.42*u,lin(.11,.085)),1)]
+    if kind=='max':          # 737 MAX 双羽式小翼（AT winglet）：上下两片从同一个翼尖截面分开
+        c=le[0]-te[0]; a0=math.atan(sl); out=[]; yj=y0+sl*(MAX_J-z0); q=MAX_J-z0      # q：接口到折点的水平距离，两段圆弧都以折点为切线交点
+        for tab,ang,sn in((MAX_U,MAX_UP*D2,1),(MAX_D,-MAX_DN*D2,-1)):
+            R=q/math.cos(a0)/math.tan(abs(ang-a0)/2); sp=spine(z0,y0,sl,R,ang,(tab[-1][0]*sn+yj-y0),12,20); S=np.array([s for _,_,_,s in sp]); H=np.array([(y-yj)*sn for _,y,_,_ in sp]); k=12
+            T=[(0.,0.,c)]+[(float(np.interp(h,H[k:],S[k:])),a+c,b+c) for h,a,b in tab if h>=H[k]-.004]; T=np.array([t for i,t in enumerate(T) if i==0 or t[0]>T[i-1][0]+1e-4]); LE,TE=PC(T[:,0],T[:,1]),PC(T[:,0],T[:,2])
+            out.append((drawn(le,te,foil,sp,sg,LE,TE,lin(.105,.085)),sn))
+        return out
+    if kind=='c919':         # C919：矮、弯、后掠的一体化小翼
+        e=C9_J-z0; w=e*.533; c=le[0]-te[0]; dc=c-(1.61-e*.333+w)      # 图纸的接口在 16.51 米；机翼在 16.26 米切开，中间先直着接出去
+        F=[(0,0)]+[(a+e,b+(a+e)*sl-a*.115+(0 if a<.0 else 0)) for a,b in C9_F]; sp=spine_pts(z0,y0,F); Z=np.array([z-z0 for z,_,_,_ in sp]); S=np.array([s_ for _,_,_,s_ in sp])
+        T=np.array([(0,0,c)]+[(a+e,l+w,t+w+dc*max(0,1-a/.8)) for a,l,t in C9_T]); q=np.interp(T[:,0],Z,S)+np.arange(len(T))*1e-7
+        return [(drawn(le,te,foil,sp,sg,PC(q,T[:,1]),PC(q,T[:,2]),lin(.11,.085)),1)]
     if kind=='a330':         # A330：小半径折起、外倾大
         sp=spine(z0,y0,sl,.80,56*D2,1.72,10,12); return [(blade(le,te,foil,ch,sp,sg,lambda u:.25*u+2.55*u**1.05,lambda u:ch*(1-u)+.98*u-.10*math.sin(math.pi*u),lin(.10,.075)),1)]
     if kind=='rake787': return [(flat(le,te,foil,ch,sg,[z0,27.2,27.8,28.4,29.0,29.5,29.82,30.02],[le[0],-9.60,-10.24,-11.0,-11.90,-12.80,-13.50,-14.08],[te[0],-11.79,-12.12,-12.53,-13.06,-13.62,-14.02,-14.30],[y0,3.42,3.52,3.62,3.72,3.81,3.87,3.91],lambda u:.12-.03*u),0)]
     if kind=='rake777': return [(flat(le,te,foil,ch,sg,[z0,30.2,30.7,31.2,31.7,32.1,32.4],[le[0],-14.93,-15.38,-15.98,-16.70,-17.36,-17.98],[te[0],-16.90,-17.21,-17.56,-17.96,-18.31,-18.60],[y0,1.52,1.58,1.64,1.70,1.745,1.78],lambda u:.10-.02*u),0)]
-CFG={'b738':('blended',16.66),'b737':('blended',16.66),'b738s':('ssw',16.66),'b38m':('max',16.93),'b39m':('max',16.93),'c919':('c919',16.26),'a333':('a330',28.05),'a332':('a330',28.05),'b788':('rake787',26.6),'b789':('rake787',26.6),'b77w':('rake777',29.6)}
+CFG={'b738':('blended',16.66),'b737':('blended',16.66),'b738s':('ssw',16.66),'b38m':('max',16.53),'b39m':('max',16.53),'c919':('c919',16.26),'a333':('a330',28.05),'a332':('a330',28.05),'b788':('rake787',26.6),'b789':('rake787',26.6),'b77w':('rake777',29.6)}
 def apply(mid,P,U,pt,tx,nm,names,cut,WING,LIP,WINGLET,PYLON):
     if mid not in CFG: return P,U,pt,tx,nm
     kind,z0=CFG[mid]; k=pt!=WINGLET; J=[]; P,U,pt,tx,nm=P[k],U[k],pt[k],tx[k],nm[k]; new=[]
