@@ -10,9 +10,18 @@
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=B612+Mono:wght@400;700&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@600;900&display=swap"></noscript>
 <meta name="description" content="独行航迹 · Solo Flight Log — 一个人飞过的 55 班航班、14 个国家与地区，在 3D 地球上重放。">
 <meta name="theme-color" content="#080c20">
+<script>(function(){var s=0,q=location.search+location.hash;try{s=localStorage.getItem("sfl-intro")}catch(e){}if(!s&&!/[?&](f|seat|guess|watch|windows|edit|nointro)(=|&|$)|#share/.test(q))document.documentElement.className+=" intro"})()</script>
 <meta property="og:title" content="独行航迹 · Solo Flight Log">
-<meta property="og:description" content="一个人飞过的航线、城市和照片，在写实 3D 地球上重放。">
+<meta property="og:description" content="一个人飞过的航线。坐回每一班的座位看看窗外，九十秒看完全部，或者猜猜照片是在哪里拍的。">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="独行航迹 · Solo Flight Log">
+<meta property="og:url" content="https://zhangzijian1020-rgb.github.io/solo-flight-log/">
+<meta property="og:image" content="https://zhangzijian1020-rgb.github.io/solo-flight-log/share/cover.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://zhangzijian1020-rgb.github.io/solo-flight-log/share/cover.jpg">
 <link rel="preconnect" href="https://api.cesium.com" crossorigin>
 <link rel="preconnect" href="https://assets.ion.cesium.com" crossorigin>
 <link rel="preconnect" href="https://tile.googleapis.com" crossorigin>
@@ -1465,8 +1474,237 @@ button.primary{background:var(--lamp)!important;color:var(--on-tint)!important;f
 }
 @media (prefers-reduced-motion:reduce){.md{animation:none;opacity:1;transform:none}.awb.on .md3{animation:none}}
 </style>
+<style>
+/* ================= 开场：一扇关着的舷窗 =================
+   墙和窗是按真实尺寸建模、用光线追踪算出来的图（见 tools/cabin），1 米 = --S 像素，窗口中心在 (--cx,--cy)。 */
+#intro{display:none}
+html.intro #intro{display:block;position:fixed;inset:0;z-index:1200;overflow:hidden;color:#f4efe4;font-family:var(--ui);-webkit-user-select:none;user-select:none;touch-action:none;
+  --S:189.8vh;--cx:64vw;--cy:49vh}
+@supports(height:1dvh){html.intro #intro{--S:189.8dvh;--cy:49dvh}}
+.in-wall{position:absolute;left:calc(var(--cx) - var(--S));top:calc(var(--cy) - .62*var(--S));width:calc(2*var(--S));height:calc(1.24*var(--S));transform-origin:50% 50%;will-change:transform,opacity;pointer-events:none}
+.in-wall img{position:absolute;inset:0;width:100%;height:100%;display:block;-webkit-user-drag:none}
+.in-wall img.m{left:34%;width:32%}
+.in-wall .in-r{left:43.25%;top:35.08%;width:13.5%;height:29.84%}
+.in-wall:not(.x) .in-sh,.in-wall:not(.x) .in-r{visibility:hidden}.in-ok .in-wall .in-sh,.in-ok .in-wall .in-r{visibility:visible}
+.in-lq{background-size:100% 100%;position:absolute;inset:0;transition:opacity .5s}.in-ok .in-lq{opacity:0}
+.in-a,.in-b{opacity:0}.in-ok .in-a{opacity:1;transition:opacity .5s}
+.in-sh{position:absolute;inset:0;-webkit-clip-path:polygon(55.893% 50.000%,55.881% 47.777%,55.845% 46.421%,55.785% 45.282%,55.699% 44.273%,55.588% 43.361%,55.453% 42.527%,55.292% 41.763%,55.106% 41.063%,54.894% 40.422%,54.657% 39.840%,54.393% 39.313%,54.103% 38.843%,53.784% 38.428%,53.435% 38.067%,53.054% 37.762%,52.636% 37.513%,52.173% 37.318%,51.649% 37.179%,51.025% 37.096%,50.000% 37.068%,48.975% 37.096%,48.351% 37.179%,47.827% 37.318%,47.364% 37.513%,46.946% 37.762%,46.565% 38.067%,46.216% 38.428%,45.897% 38.843%,45.607% 39.313%,45.343% 39.840%,45.106% 40.422%,44.894% 41.063%,44.708% 41.763%,44.547% 42.527%,44.412% 43.361%,44.301% 44.273%,44.215% 45.282%,44.155% 46.421%,44.119% 47.777%,44.107% 50.000%,44.119% 52.223%,44.155% 53.579%,44.215% 54.718%,44.301% 55.727%,44.412% 56.639%,44.547% 57.473%,44.708% 58.237%,44.894% 58.937%,45.106% 59.578%,45.343% 60.160%,45.607% 60.687%,45.897% 61.157%,46.216% 61.572%,46.565% 61.933%,46.946% 62.238%,47.364% 62.487%,47.827% 62.682%,48.351% 62.821%,48.975% 62.904%,50.000% 62.932%,51.025% 62.904%,51.649% 62.821%,52.173% 62.682%,52.636% 62.487%,53.054% 62.238%,53.435% 61.933%,53.784% 61.572%,54.103% 61.157%,54.393% 60.687%,54.657% 60.160%,54.894% 59.578%,55.106% 58.937%,55.292% 58.237%,55.453% 57.473%,55.588% 56.639%,55.699% 55.727%,55.785% 54.718%,55.845% 53.579%,55.881% 52.223%);clip-path:polygon(55.893% 50.000%,55.881% 47.777%,55.845% 46.421%,55.785% 45.282%,55.699% 44.273%,55.588% 43.361%,55.453% 42.527%,55.292% 41.763%,55.106% 41.063%,54.894% 40.422%,54.657% 39.840%,54.393% 39.313%,54.103% 38.843%,53.784% 38.428%,53.435% 38.067%,53.054% 37.762%,52.636% 37.513%,52.173% 37.318%,51.649% 37.179%,51.025% 37.096%,50.000% 37.068%,48.975% 37.096%,48.351% 37.179%,47.827% 37.318%,47.364% 37.513%,46.946% 37.762%,46.565% 38.067%,46.216% 38.428%,45.897% 38.843%,45.607% 39.313%,45.343% 39.840%,45.106% 40.422%,44.894% 41.063%,44.708% 41.763%,44.547% 42.527%,44.412% 43.361%,44.301% 44.273%,44.215% 45.282%,44.155% 46.421%,44.119% 47.777%,44.107% 50.000%,44.119% 52.223%,44.155% 53.579%,44.215% 54.718%,44.301% 55.727%,44.412% 56.639%,44.547% 57.473%,44.708% 58.237%,44.894% 58.937%,45.106% 59.578%,45.343% 60.160%,45.607% 60.687%,45.897% 61.157%,46.216% 61.572%,46.565% 61.933%,46.946% 62.238%,47.364% 62.487%,47.827% 62.682%,48.351% 62.821%,48.975% 62.904%,50.000% 62.932%,51.025% 62.904%,51.649% 62.821%,52.173% 62.682%,52.636% 62.487%,53.054% 62.238%,53.435% 61.933%,53.784% 61.572%,54.103% 61.157%,54.393% 60.687%,54.657% 60.160%,54.894% 59.578%,55.106% 58.937%,55.292% 58.237%,55.453% 57.473%,55.588% 56.639%,55.699% 55.727%,55.785% 54.718%,55.845% 53.579%,55.881% 52.223%)}
+.in-sh>div{position:absolute;left:43.25%;top:35.08%;width:13.5%;height:28.24%;will-change:transform}
+.in-sh>div::after{content:"";position:absolute;left:0;right:0;top:100%;height:calc(.018*var(--S));background:linear-gradient(rgba(0,0,0,.42),rgba(0,0,0,0))}
+.in-sh img{opacity:1}
+.in-tri{position:absolute;left:50%;top:26.4%;width:0;height:0;margin-left:-.35vh;border:.36vh solid transparent;border-bottom:.62vh solid rgba(16,16,18,.72);border-top:0}
+#inPull{position:absolute;left:calc(var(--cx) - .2*var(--S));top:calc(var(--cy) - .27*var(--S));width:calc(.4*var(--S));height:calc(.54*var(--S));border-radius:36%/30%;cursor:grab;touch-action:none}
+#inPull:active{cursor:grabbing}
+#inPull:focus-visible{outline:2px solid var(--lamp);outline-offset:-10px;border-radius:36%/30%}
+.in-copy{position:absolute;left:clamp(28px,7.2vw,132px);top:50%;transform:translateY(-52%);width:min(35vw,30em);transition:opacity .45s ease}
+.in-copy h1{margin:0;font-family:var(--ui-d);font-weight:700;font-size:clamp(42px,5.1vw,82px);line-height:1.12;letter-spacing:.05em;text-shadow:0 1px 0 rgba(0,0,0,.28),0 10px 40px rgba(0,0,0,.25)}
+html:not([lang^="zh"]):not([lang="ja"]) .in-copy h1{letter-spacing:-.01em;font-size:clamp(38px,4.6vw,72px)}
+.in-copy p{margin:20px 0 0;font-size:clamp(15px,1.22vw,19px);line-height:1.8;max-width:24em;color:rgba(247,240,226,.9);text-wrap:pretty;text-shadow:0 1px 10px rgba(0,0,0,.35)}
+.in-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px;margin-top:30px}
+.in-go{display:inline-flex;align-items:center;gap:10px;height:50px;padding:0 24px 0 20px;border-radius:25px;background:var(--lamp);color:var(--on-tint);font-size:16px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.45)}
+.in-go:hover{background:#ffab2e}.in-go:active{transform:scale(.97)}
+.in-go svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.in-skip{font-size:14.5px;color:rgba(247,240,226,.78);padding:12px 2px;text-decoration:underline;text-decoration-color:rgba(247,240,226,.3);text-underline-offset:5px}
+.in-skip:hover{color:#fff;text-decoration-color:currentColor}
+.in-sum{position:absolute;left:clamp(28px,7.2vw,132px);top:50%;transform:translateY(-50%);opacity:0;transition:opacity .5s;font-family:var(--ui-r);font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums;pointer-events:none;text-shadow:0 2px 24px rgba(0,0,0,.4)}
+.in-sum b{display:block;font-size:clamp(76px,11vw,176px);letter-spacing:-.03em;font-weight:600}
+.in-sum span{display:block;margin-top:6px;font-size:clamp(16px,1.5vw,23px);font-weight:500;color:rgba(247,240,226,.9);letter-spacing:.01em}
+.in-run .in-copy{opacity:0;pointer-events:none}.in-run .in-sum{opacity:1}
+.in-thru .in-sum{opacity:0;transition-duration:.3s}
+html.intro :is(.mast,.hud,.dock,.player,.hint,.veil,.toast,.cinebar){opacity:0!important;pointer-events:none!important}
+html.in-fade :is(.mast,.hud,.dock,.player,.veil){transition:opacity 1s ease}
+@media (max-aspect-ratio:1/1){
+  html.intro #intro{--S:min(126vh,285vw);--cx:50vw;--cy:35.5vh}
+  @supports(height:1dvh){html.intro #intro{--S:min(126dvh,285vw);--cy:35.5dvh}}
+  .in-copy{left:24px;right:24px;width:auto;top:auto;bottom:max(20px,env(safe-area-inset-bottom));transform:none}
+  .in-copy h1{font-size:clamp(34px,9.4vw,60px)}.in-copy p{margin-top:8px;font-size:15px;line-height:1.65;max-width:none}
+  .in-row{margin-top:16px;gap:4px 18px}.in-go{height:48px;flex:1 1 auto;justify-content:center}
+  .in-sum{left:24px;right:24px;top:auto;bottom:8vh;transform:none}.in-sum b{font-size:22vw}
+}
+@media (max-height:520px) and (min-aspect-ratio:1/1){.in-copy h1{font-size:34px}.in-copy p{margin-top:8px;font-size:14px;line-height:1.6}.in-row{margin-top:14px}.in-go{height:42px}}
+/* ================= 坐回我的座位 ================= */
+#seat{position:fixed;inset:0;z-index:880;visibility:hidden;opacity:0;transition:opacity .5s ease,visibility 0s linear .5s;color:rgba(248,243,233,.94);font-family:var(--ui);--ink2:rgba(248,243,233,.68);overflow:hidden}
+#seat.on{visibility:visible;opacity:1;transition:opacity .5s ease}
+body.seat-on #glp{z-index:879;background:transparent}
+body.seat-on :is(.mast,.hud,.dock,.player,.msheet,.hint,.veil,.toast,.pop,.camTag,#ov,#stars,.story,.awb){opacity:0!important;pointer-events:none!important}
+body.seat-on :is(.book,.light){z-index:1000}
+body.seat-on #gl .cesium-widget-credits{z-index:881;opacity:.4}
+.st-hit{position:absolute;inset:0;touch-action:none;cursor:grab}.st-hit:active{cursor:grabbing}
+#seat header,#seat section,#seat footer{pointer-events:none}#seat :is(button,input,select,.st-r){pointer-events:auto}
+.st-top{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:20px 24px}
+#seat button{transition:background-color .2s,color .2s,transform .28s var(--spring)}
+#seat button:active{transform:scale(.96)}
+.st-x{display:flex;align-items:center;gap:8px;height:38px;padding:0 16px 0 12px;border-radius:19px;background:rgba(12,13,17,.42);font-size:14px;font-weight:500}
+.st-x:hover,.st-n:hover,.st-b:hover{background:rgba(12,13,17,.66)}
+#seat svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.st-pick{display:flex;align-items:center;gap:6px}
+.st-n{width:38px;height:38px;border-radius:50%;background:rgba(12,13,17,.42);font-size:21px;line-height:34px}
+.st-pick select{appearance:none;-webkit-appearance:none;height:38px;max-width:min(52vw,360px);padding:0 34px 0 16px;border:0;border-radius:19px;color:inherit;font:500 13.5px var(--ui);font-variant-numeric:tabular-nums;text-overflow:ellipsis;cursor:pointer;background:rgba(12,13,17,.42) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23f3ecd9' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E") right 12px center/14px no-repeat}
+.st-pick option{color:#111;background:#fff}
+.st-l{position:absolute;left:max(18px,var(--cl));top:calc(var(--cy) - 150px);width:var(--cw);min-width:176px;transition:opacity .35s}
+.st-no{margin:0;font-family:var(--ui-r);font-weight:600;font-size:clamp(56px,9.6vh,118px);line-height:.95;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.st-se{margin:12px 0 0;font-size:15px;font-weight:600;line-height:1.5}
+.st-wi,.st-now{margin:8px 0 0;font-size:13.5px;line-height:1.75;color:var(--ink2);text-wrap:pretty}
+.st-now{margin-top:16px;color:rgba(248,243,233,.88)}
+.st-nt{margin:14px 0 0;font-size:12px;line-height:1.65;color:rgba(248,243,233,.52);text-wrap:pretty}
+.st-r{position:absolute;right:max(18px,var(--cl));top:calc(var(--cy) - 196px);width:var(--cw);min-width:176px}
+.st-r.none{display:none}
+.st-pg{display:block;width:min(100%,210px);aspect-ratio:1/1.04;margin:0 auto;border-radius:3px;overflow:hidden;box-shadow:0 1px 0 rgba(255,255,255,.18) inset,0 16px 34px rgba(0,0,0,.45);transform:rotate(1.6deg);background:#d9d2c0}
+.st-pg[hidden]{display:none}.st-pg:hover{transform:rotate(.4deg) scale(1.02)}
+.st-pg img{width:100%;height:100%;object-fit:cover;object-position:92% 46%;transform:scale(1.5);transform-origin:91% 46%;filter:saturate(.9) brightness(.94)}
+.st-r .hand{margin:20px 0 0;font-size:21px;line-height:1.32;color:rgba(252,246,232,.94);white-space:normal;background:none}
+.st-tri{display:inline-block;width:17px;height:17px;margin:0 7px 0 0;vertical-align:-3.5px;border-radius:3px;background:#e9e6df conic-gradient(from 150deg at 50% 22%,#0b0b0d 60deg,#0000 0);clip-path:inset(0 round 3px);cursor:help}
+.st-f{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);width:min(760px,calc(100vw - 48px));display:flex;flex-direction:column;align-items:center;gap:14px}
+.st-t{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;width:100%;font-size:13px;font-variant-numeric:tabular-nums;text-shadow:0 1px 8px rgba(0,0,0,.55)}
+.st-t b{font-weight:500}
+.st-t input{appearance:none;-webkit-appearance:none;width:100%;height:30px;margin:0;background:none;cursor:pointer}
+.st-t input::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--tr,#567);box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+.st-t input::-moz-range-track{height:6px;border-radius:3px;background:var(--tr,#567)}
+.st-t input::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-7px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.st-t input::-moz-range-thumb{width:20px;height:20px;border:0;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.st-bs{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.st-b{display:flex;align-items:center;gap:7px;height:36px;padding:0 14px 0 11px;border-radius:18px;background:rgba(12,13,17,.42);font-size:13px;font-weight:500}
+.st-b[hidden]{display:none}.st-b[aria-pressed="true"]{background:rgba(255,159,10,.9);color:var(--on-tint)}
+.st-ph{background:var(--lamp);color:var(--on-tint);font-weight:600}.st-ph:hover{background:#ffab2e}
+.st-hi{position:absolute;left:50%;bottom:calc(100% + 14px);transform:translateX(-50%);margin:0;white-space:nowrap;font-size:12.5px;color:var(--ink2);text-shadow:0 1px 6px rgba(0,0,0,.7);transition:opacity .6s}
+.st-hi.gone{opacity:0}
+#seat.lean .st-l,#seat.lean .st-r{opacity:0;pointer-events:none}#seat.lean .st-r *{pointer-events:none}
+/* 手机：窗在上面，下面依次是他写的话、座位、时间轴、按钮 */
+#seat.tall{display:flex;flex-direction:column;justify-content:flex-end;gap:14px;padding:0 18px calc(var(--safe-b) + 14px)}
+#seat.tall :is(.st-l,.st-r,.st-f){position:relative;left:auto;right:auto;top:auto;bottom:auto;width:100%;max-width:560px;min-width:0;margin:0 auto;transform:none}
+#seat.tall .st-r{display:grid;grid-template-columns:62px 1fr;gap:14px;align-items:center;order:1;transition:opacity .35s}#seat.tall .st-r.none{display:none}
+#seat.tall .st-pg{width:62px}#seat.tall .st-r .hand{margin:0;font-size:19px;line-height:1.2;max-height:69px;overflow:hidden;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+#seat.tall .st-l{display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:center;order:2}
+#seat.tall .st-no{grid-row:1/3;font-size:50px;line-height:.92}#seat.tall .st-se{margin:0;font-size:14px;line-height:1.35}#seat.tall .st-wi{margin:2px 0 0;font-size:12.5px;line-height:1.45}#seat.tall .st-tri{width:14px;height:14px;margin-right:5px;vertical-align:-2.5px}#seat.tall .st-now{grid-column:1/-1;margin-top:10px;font-size:12.5px;line-height:1.55}
+#seat.tall .st-f{order:3;gap:12px}#seat.tall .st-t{gap:10px;font-size:12.5px}
+#seat.tall .st-bs{flex-wrap:wrap;gap:7px}#seat.tall .st-b{height:40px;border-radius:20px;padding:0 13px 0 11px}#seat.tall .st-b span{font-size:13px}
+#seat.tall .st-b:is([data-k="sn"],[data-k="ln"]):not(.ok){width:40px;padding:0;justify-content:center}#seat.tall .st-b:is([data-k="sn"],[data-k="ln"]):not(.ok) span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#seat.tall .st-top{padding:calc(var(--safe-t) + 12px) 14px 8px}#seat.tall .st-x span{display:none}#seat.tall .st-x{width:38px;padding:0;justify-content:center}#seat.tall .st-pick select{max-width:calc(100vw - 220px)}
+#seat.tall .st-hi{position:fixed;left:0;right:0;bottom:auto;top:calc(var(--cy) + var(--wh) + 30px);transform:none;text-align:center;color:rgba(255,255,255,.9)}
+#seat.tall .st-nt{display:none}
+#seat.tall .tight .st-b[data-k="sh"]{width:40px;padding:0;justify-content:center}#seat.tall .tight .st-b[data-k="sh"] span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (max-height:740px){#seat.tall .st-r,#seat.tall .st-hi{display:none}}
+@media (max-width:1180px) and (min-aspect-ratio:122/100){.st-pg{width:min(100%,150px)}.st-r .hand{font-size:18px}.st-no{font-size:58px}}
+@media (max-height:640px) and (min-aspect-ratio:122/100){.st-pg{display:none}.st-l{top:84px}.st-r{top:84px}.st-r .hand{margin:0;font-size:17px}.st-no{font-size:52px}.st-now{margin-top:8px}}
+/* ================= 五十五扇窗 ================= */
+#wins{position:fixed;inset:0;z-index:870;visibility:hidden;opacity:0;transition:opacity .45s ease,visibility 0s linear .45s;overflow:auto;overscroll-behavior:contain;color:rgba(248,243,233,.95);font-family:var(--ui);
+  background:radial-gradient(130% 100% at 50% 8%,#67676b 0,#4d4d51 48%,#353539 100%)}
+#wins.on{visibility:visible;opacity:1;transition:opacity .45s ease}
+body.seat-on #wins.on{visibility:hidden;transition:visibility 0s linear .55s}      /* 坐进去以后要收起来，不然隔着玻璃看得见 */
+#wins header{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;padding:calc(var(--safe-t) + 24px) 36px 20px}
+#wins h2{margin:0;font-family:var(--ui-d);font-size:clamp(24px,2.3vw,36px);font-weight:700;line-height:1.2;letter-spacing:.01em}
+#wins header p{margin:6px 0 0;font-size:14.5px;line-height:1.6;color:rgba(248,243,233,.76);text-wrap:pretty}
+.wn-x{flex:none;display:flex;align-items:center;gap:8px;height:38px;padding:0 16px 0 12px;border-radius:19px;background:rgba(12,13,17,.42);font-size:14px;font-weight:500}.wn-x:hover{background:rgba(12,13,17,.66)}
+.wn-x svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round}
+.wn-g{display:grid;grid-template-columns:repeat(var(--c,11),minmax(0,1fr));row-gap:var(--rg,16px);padding:4px 36px 26px}
+.wn{display:flex;flex-direction:column;align-items:center;min-width:0;background:none;color:inherit;border-radius:18px}
+.wn-w{position:relative;display:block;height:var(--wh);aspect-ratio:410/558;transition:transform .38s var(--spring)}
+.wn.k7 .wn-w{aspect-ratio:344/582;height:calc(var(--wh)*1.15);margin:calc(var(--wh)*-.075) 0}      /* 787 的窗真的大一圈 */
+.wn:hover .wn-w,.wn:focus-visible .wn-w{transform:scale(1.09)}
+.wn:focus-visible{outline:none}.wn:focus-visible b{color:var(--lamp)}
+.wn-w::before{content:"";position:absolute;inset:-24% -34%;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,rgba(var(--g,200,210,225),calc(var(--l,.5)*.46)) 40%,rgba(var(--g,200,210,225),0));opacity:0;transition:opacity 1s ease}
+.wn.op .wn-w::before{opacity:1}
+.wn img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.wn i{position:absolute;inset:6.2% 7.6%;border-radius:45%/36%;overflow:hidden}
+.wn i::before,.wn i::after{content:"";position:absolute;transition:transform .8s cubic-bezier(.3,.8,.25,1)}
+.wn i::before{inset:0;background:linear-gradient(#a39c91,#c4bdb1 62%,#b4ada1)}
+.wn i::after{left:33%;right:33%;bottom:7%;height:3.4%;border-radius:3px;background:linear-gradient(#8d877c,#6f6a61)}
+.wn.op i::before,.wn.op i::after{transform:translateY(calc(var(--wh)*-1.1))}
+.wn.no .wn-w{border-radius:47%/37%;box-shadow:inset 0 0 0 1.5px rgba(235,235,235,.75),inset 0 0 0 9px #2c2c2f}
+.wn b{margin-top:9px;font-size:13px;font-weight:600;line-height:1.3;font-variant-numeric:tabular-nums}
+.wn small{max-width:100%;font-size:11.5px;line-height:1.4;color:rgba(248,243,233,.68);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:860px){#wins header{padding:calc(var(--safe-t) + 18px) 16px 20px}.wn-x{width:38px;padding:0;justify-content:center}.wn-x span{display:none}.wn-g{padding:0 12px calc(var(--safe-b) + 28px)}#wins header p{font-size:13.5px}.wn b{margin-top:7px;font-size:12.5px}.wn small{font-size:10.5px}}
+.st-n.st-all{display:grid;place-items:center;line-height:1}
+/* ================= 猜猜这是哪 ================= */
+#guess{display:none}
+body.guess-on :is(.mast,.hud,.dock,.player,.msheet,.hint,.pop,.camTag,.toast,.story,.awb){opacity:0!important;pointer-events:none!important}
+body.guess-on #guess{display:block;position:fixed;left:24px;top:24px;width:min(40vw,600px);z-index:6;padding:14px;border-radius:26px;background:var(--gl-strong);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);box-shadow:var(--gl-shadow);color:#fff;font-family:var(--ui)}
+.gs-t{display:flex;justify-content:space-between;align-items:center;padding:0 2px 10px 8px;font-size:14px;font-weight:600;color:var(--mute);font-variant-numeric:tabular-nums}
+.gs-t .x{position:static}
+#guess figure{margin:0;border-radius:16px;overflow:hidden;background:#111;display:grid;place-items:center}
+#guess figure{position:relative;isolation:isolate}#guess figure::before{content:"";position:absolute;inset:-24px;z-index:-1;background:var(--b) center/cover;filter:blur(18px) brightness(.5) saturate(1.1)}
+#guess figure img{display:block;width:100%;max-height:calc(100dvh - 270px);object-fit:contain}
+#guess h2{margin:18px 8px 0;font-family:var(--ui-d);font-size:clamp(20px,1.9vw,28px);font-weight:700;line-height:1.3;text-wrap:balance}
+#guess .gs-s{margin:6px 8px 0;font-size:14.5px;line-height:1.6;color:var(--mute)}
+.gs-a{display:flex;flex-wrap:wrap;gap:8px;margin:18px 6px 6px}
+.gs-a button{white-space:nowrap;height:42px;padding:0 20px;border-radius:21px;background:var(--fill);font-size:15px;font-weight:600}
+.gs-a button:hover{background:rgba(140,140,150,.4)}
+.gs-a .gs-go{background:var(--lamp);color:var(--on-tint)}.gs-a .gs-go:hover{background:#ffab2e}
+.gs-a .gs-go:disabled{opacity:.34;cursor:default}
+.gs-l{list-style:none;margin:18px 6px 0;padding:0;display:grid;gap:8px}
+.gs-l li{display:grid;grid-template-columns:72px 1fr auto;gap:14px;align-items:center;font-size:15px}
+.gs-l img{width:72px;height:50px;object-fit:cover;border-radius:10px}.gs-l b{font-weight:600;line-height:1.35}.gs-l small{display:block;font-size:12.5px;font-weight:400;color:var(--mute)}.gs-l span{color:var(--mute);font-variant-numeric:tabular-nums}
+#guess.end{padding:22px 18px 16px!important}#guess.end h2{margin-top:0;font-size:clamp(24px,2.3vw,34px)}
+@media (max-width:860px){
+  body.guess-on #guess{left:8px;right:8px;top:auto;bottom:calc(var(--safe-b) + 8px);width:auto;padding:10px 10px 12px;border-radius:28px}
+  #guess figure img{max-height:32dvh}#guess h2{margin:12px 8px 0;font-size:19px}#guess .gs-s{font-size:13.5px;margin-top:3px}.gs-a{margin:12px 4px 2px}.gs-a .gs-go{flex:1 1 auto}.gs-t{padding-bottom:8px}
+  .gs-l{gap:6px;margin-top:12px}.gs-l li{grid-template-columns:56px 1fr auto}.gs-l img{width:56px;height:38px}
+}
+/* ================= 九十秒看完 ================= */
+#hl{display:none}
+body.hl-on :is(.hud,.mast,.dock,.player,.msheet,.cinebar,.camTag,.hint,.toast,.story,.stampfx,.awb,#ctitle){opacity:0!important;pointer-events:none!important;transition:opacity .5s}
+body.hl-on #hl{display:block;position:fixed;left:0;right:0;bottom:0;z-index:5;padding:0 clamp(20px,4.6vw,88px) clamp(18px,4vh,44px);pointer-events:none;color:#fff;font-family:var(--ui)}
+body.hl-on #hl::before{content:"";position:absolute;inset:-120px 0 0;background:linear-gradient(rgba(2,3,9,0),rgba(2,3,9,.72) 62%,rgba(2,3,9,.86));z-index:-1}
+.hl-c,.hl-e{grid-area:1/1}
+.hl-c{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(18px,2.2vw,36px);align-items:center;max-width:980px;min-height:clamp(140px,21vh,230px);opacity:0;transform:translateY(12px);transition:opacity .32s ease,transform .5s var(--ease)}
+.hl-c.on{opacity:1;transform:none;transition-duration:.6s,.8s}
+.hl-c figure{margin:0;width:clamp(120px,15.5vw,246px);aspect-ratio:1.32;border-radius:14px;overflow:hidden;box-shadow:0 14px 40px rgba(0,0,0,.55)}
+.hl-c img{width:100%;height:100%;object-fit:cover;display:block}
+.hl-c img.log{object-position:92% 46%;transform:scale(1.45);transform-origin:91% 46%}
+.hl-d{margin:0;font-size:14px;font-weight:600;color:var(--lamp)}
+#hl .hl-q{margin:6px 0 0;font-size:clamp(25px,2.65vw,44px);line-height:1.14;color:#fff7e6;white-space:normal;background:none;padding:0;text-wrap:balance;text-shadow:0 2px 18px rgba(0,0,0,.6)}
+.hl-z{margin:10px 0 0;font-size:clamp(14px,1.12vw,18px);line-height:1.6;color:rgba(255,255,255,.82);text-wrap:pretty}
+.hl-b{display:flex;align-items:center;gap:14px;margin-top:clamp(12px,2.2vh,24px);pointer-events:auto}
+.hl-b button{flex:none;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.14);display:grid;place-items:center;font-size:21px;line-height:1}
+.hl-b button:hover{background:rgba(255,255,255,.26)}.hl-b svg{width:16px;height:16px;fill:currentColor}
+.hl-s{flex:1;display:flex;gap:5px}
+.hl-b .hl-s button{flex:1;width:auto;height:28px;border-radius:0;background:none;display:grid;align-items:center;place-items:center stretch}
+.hl-s i{display:block;height:3px;border-radius:2px;background:rgba(255,255,255,.24);overflow:hidden}.hl-s button:hover i{background:rgba(255,255,255,.5)}.hl-s b{display:block;height:100%;background:#fff;transform:scaleX(0);transform-origin:0 50%}
+.hl-e{display:none}
+#hl.end .hl-c{display:none}#hl.end .hl-e{display:block;pointer-events:auto;animation:hlIn .9s .35s var(--ease) both}
+@keyframes hlIn{from{opacity:0;transform:translateY(16px)}}
+.hl-e h2{margin:0;font-family:var(--ui-d);font-weight:700;font-size:clamp(40px,5vw,80px);line-height:1.12;letter-spacing:.03em}
+.hl-e p{margin:10px 0 0;font-size:clamp(15px,1.3vw,20px);color:rgba(255,255,255,.84)}
+.hl-e div{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 8px}
+.hl-e button{height:46px;padding:0 22px;border-radius:23px;background:rgba(255,255,255,.16);font-size:15.5px;font-weight:600}.hl-e button:hover{background:rgba(255,255,255,.28)}.hl-e button[hidden]{display:none}
+.hl-e .hl-g{background:var(--lamp);color:var(--on-tint)}.hl-e .hl-g:hover{background:#ffab2e}
+@media (prefers-reduced-motion:reduce){#hl.end .hl-e{animation:none}}
+@media (max-width:860px){.hl-e div{gap:8px;margin-top:18px}.hl-e button{flex:1 1 auto;padding:0 14px}.hl-c{grid-template-columns:1fr;gap:12px;align-items:end;min-height:0}.hl-c figure{width:112px}#hl .hl-q{font-size:27px;text-wrap:pretty}.hl-d{font-size:13px}}
+/* ================= 首页收拢 ================= */
+.pub :is(#bShare,#bBackup,#bRestore){display:none!important}
+.mast h1{pointer-events:auto;cursor:pointer}
+.dk-more{display:none}
+.dock.up{z-index:30}
+#bMore svg path{stroke-linecap:round}
+.hero .s{display:none}
+.ms-q{display:none}
+@media (min-width:861px){
+  .dk-more{position:absolute;left:calc(100% + 10px);bottom:0;min-width:196px;flex-direction:column;gap:2px;padding:8px;border-radius:24px;background:#232327;box-shadow:var(--gl-shadow),0 18px 50px rgba(0,0,0,.45);transform-origin:0 100%}
+  .dk-more.open{display:flex;animation:apPop .32s var(--spring) both}
+  .toast{top:auto;bottom:146px;transform:translate(-50%,14px)}.toast.on{transform:translate(-50%,0)}
+}
+@media (max-width:860px){
+  .hero .s{display:inline}.hero .l{display:none}
+  .ms-q{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:8px;padding:2px 0 12px}
+  .msheet .ms-q>button,.msheet .ms-q>.hero{display:flex!important;flex-direction:column;justify-content:center;align-items:center;gap:5px;min-width:0;width:auto;height:62px;padding:0 6px;border:0;border-radius:18px;background:var(--fill);color:var(--ivory);font-family:var(--ui);font-size:13px;font-weight:600;line-height:1.2;text-align:center;box-shadow:none}
+  .msheet .ms-q>.hero{background:var(--lamp);color:var(--on-tint)}
+  .ms-q svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  .ms-q .hero::before{content:"";width:18px;height:18px;background:currentColor;clip-path:polygon(24% 12%,90% 50%,24% 88%)}
+  .dk-more{display:contents}#bMore{display:none!important}
+  .toast{top:auto;bottom:calc(var(--sheetH,220px) + var(--safe-b) + 18px)}
+}
+.card .acts #cSit{background:var(--lamp);color:var(--on-tint);display:inline-flex;align-items:center;gap:6px}.card .acts #cSit[hidden]{display:none}.card .acts #cSit:hover{background:#ffab2e;color:var(--on-tint)}
+#cSit svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.7}
+</style>
 </head>
 <body>
+<div id="intro" role="dialog" aria-modal="true" aria-labelledby="inH">
+  <div class="in-wall"><div class="in-lq" style="background-image:url(data:image/webp;base64,UklGRoYAAABXRUJQVlA4IHoAAACwBQCdASpAACgAPtFSpEyoJCOiMBqpWQAaCWcAz2QT7ibuR0lVNUJVIdSJRJ/dHsqs5LF0R1gA/uWabj3qqaBwDX49kCwLENlqh4NZFhkdRJ6R/Hul6l1/e3ifKhoOf+pFoMFCg6hE5xtXYliPOZn4CV5z4a+/YgAAAA==)"></div><img class="in-a" data-n="a" alt=""><img class="in-b" data-n="b" alt=""><div class="in-sh"><div><img data-n="s" alt=""></div></div><img class="in-r" data-n="r" alt=""><i class="in-tri"></i></div>
+  <button id="inPull" type="button"></button>
+  <div class="in-copy"><h1 id="inH">独行航迹</h1><p id="inP"></p><div class="in-row"><button id="inGo" class="in-go" type="button"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4 8.500 9 3.500l5 5M9 4v11"/></svg><span>把遮光板推上去</span></button><button id="inSkip" class="in-skip" type="button">直接看地图</button></div></div>
+  <div class="in-sum" id="inSum" aria-hidden="true"><b></b><span></span></div>
+</div>
+<script>function introSrc(){if(!/\bintro\b/.test(document.documentElement.className))return;var m=matchMedia("(max-aspect-ratio:1/1)").matches;document.querySelectorAll("#intro img").forEach(function(i){var n=i.dataset.n+(m&&/^[ab]$/.test(i.dataset.n)?"-m":"");if(i.dataset.s!==n){i.dataset.s=n;i.src="intro/"+n+".webp";i.classList.toggle("m",n.length>1)}})}introSrc()</script>
 <canvas id="stars" aria-hidden="true"></canvas>
 <div id="gl" aria-hidden="true"></div>
 <canvas id="base" aria-hidden="true"></canvas>
@@ -1500,13 +1738,19 @@ button.primary{background:var(--lamp)!important;color:var(--on-tint)!important;f
 
 <nav class="dock" aria-label="地图工具">
   <div class="dk-main">
+    <button id="bSeat"><svg viewBox="0 0 16 16"><rect x="3.500" y="1.800" width="9" height="12.400" rx="3.600"/><path d="M3.500 6.400h9M6.700 8.400h2.600"/></svg><span></span></button>
+    <button id="bGuess"><svg viewBox="0 0 16 16"><path d="M8 14.300S3.300 9.900 3.300 6.300a4.700 4.700 0 0 1 9.400 0C12.700 9.900 8 14.300 8 14.300z"/><path d="M6.700 5.500c.1-.8.7-1.200 1.400-1.200.8 0 1.300.5 1.300 1.100 0 1-1.400 1.100-1.400 2.100M8 9.100v.1"/></svg><span></span></button>
     <button id="bLog"><svg viewBox="0 0 16 16"><path d="M3 2h8.5A1.5 1.5 0 0 1 13 3.5V14H4.5A1.5 1.5 0 0 1 3 12.5z"/><path d="M3 12.5A1.5 1.5 0 0 1 4.5 11H13M6 5h4M6 7.500h4"/></svg>飞行日志</button>
     <button id="bPassport"><svg viewBox="0 0 16 16"><rect x="3" y="1.5" width="10" height="13" rx="1.5"/><circle cx="8" cy="7" r="2.5"/><path d="M6 11.5h4"/></svg>护照</button>
     <button id="bHangar"><svg viewBox="0 0 16 16"><path d="M1.5 13.500V7L8 2.500 14.500 7v6.500z"/><path d="M8 6.200v5.800M4.600 9.700 8 8.300l3.400 1.400M6.600 12 8 11.300 9.400 12"/></svg><span></span></button>
+    <button id="bMore" aria-expanded="false" aria-controls="moreBox"><svg viewBox="0 0 16 16"><path d="M3.200 8h.1M8 8h.1M12.800 8h.1" stroke-width="2.600"/></svg><span></span></button>
+    <div class="dk-more" id="moreBox">
+    <button id="bCine"><svg viewBox="0 0 16 16"><path d="M5 3.200v9.600l7.600-4.800z"/></svg><span></span></button>
     <button id="bMem"><svg viewBox="0 0 16 16"><path d="M8 3.5V8l3 2"/><path d="M2.6 5.2A6 6 0 1 1 2 8"/><path d="M2 2.5v3h3"/></svg><span></span></button>
     <button id="bMemMode" aria-pressed="false"><svg viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="9" rx="1.5"/><path d="M6.5 5.8v3.4L9.5 7.5z"/></svg><span></span></button>
     <button id="bDna"><svg viewBox="0 0 16 16"><path d="M4 1.5c0 4 8 4 8 6.5s-8 2.5-8 6.5M12 1.5c0 4-8 4-8 6.5s8 2.5 8 6.5M5.2 4h5.6M5.2 12h5.6"/></svg><span></span></button>
     <button id="bAdd" class="ownerOnly"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.3"/><path d="M8 5v6M5 8h6"/></svg><span></span></button>
+    </div>
   </div>
   <div class="dk-tools">
     <button id="bStyle" aria-expanded="false" aria-controls="stylePop"><svg viewBox="0 0 16 16"><path d="M8 1.500 1.500 5 8 8.500 14.500 5zM1.500 8 8 11.500 14.500 8M1.500 11 8 14.500 14.500 11"/></svg><span class="lbl">地图图层</span></button>
@@ -1714,7 +1958,7 @@ button.primary{background:var(--lamp)!important;color:var(--on-tint)!important;f
 <script src="data/flights.js?h=485aa12aad"></script>
 <script src="data/world-110m.js"></script>
 <script src="data/world-50m.js"></script>
-<script src="data/gallery.js?h=e6c66fc0b0"></script>
+<script src="data/gallery.js?h=2c23f83eb7"></script>
 <script src="lib/d3.min.js"></script>
 <script src="lib/topojson.min.js"></script>
 <script src="lib/three.min.js"></script>
@@ -1850,7 +2094,7 @@ function bindInput(cv){
   });
   const up=e=>{
     if(!down) return; const t=Math.max(travel,Math.hypot(e.clientX-down[0],e.clientY-down[1])); down=null; drag=false;
-    if(t<6){ const q=G.planeOn&&G.planeScr, PL=playLeg(); if(q&&PL&&PL.type&&typeof hgOpen==="function"&&Math.hypot(q[0]-e.clientX,(q[1]-e.clientY)*1.6)<Math.max(22,PLPX()*.42)){ hgOpen(PL); return; }   /* 点飞机：进机库看细节 */
+    if(t<6){ if(GUESS.on){ guessClick(e.clientX,e.clientY); return; } const q=G.planeOn&&G.planeScr, PL=playLeg(); if(q&&PL&&PL.type&&typeof hgOpen==="function"&&Math.hypot(q[0]-e.clientX,(q[1]-e.clientY)*1.6)<Math.max(22,PLPX()*.42)){ hgOpen(PL); return; }   /* 点飞机：进机库看细节 */
       const c=pick(e.clientX,e.clientY); if(c) openCity(c); else if(selected) closeCity(); }
   };
   cv.addEventListener("pointerup",up);
@@ -1883,7 +2127,7 @@ function zoomTick(now){
 }
 
 /* ---------- 镜头：view（经纬度 / 缩放 / 倾斜 / 方位） ⇄ Cesium 相机 ---------- */
-function offs(){ const narrow=W<=860; return [narrow?0:view.offX/2, narrow?(view.offX>1?H*.14:H*.025):0]; }
+function offs(){ const narrow=W<=860; if(INTRO.on){ const o=introOff(); return [o[0],o[1]+(narrow?H*.025*INTRO.e:0)]; } return [narrow?0:view.offX/2, narrow?(view.offX>1?H*(.5-guessMid()):H*.025):0]; }
 function snapView(){ return {lon:view.lon,lat:view.lat,k:view.k,tilt:view.tilt,bearing:view.bearing,alt:view.alt||0,offX:view.offX,W,H}; }
 function camKey(cam){ const p=cam.positionWC,d=cam.directionWC,u=cam.upWC; return [p.x,p.y,p.z,d.x,d.y,d.z,u.x,u.y,u.z]; }
 function camChanged(cam){
@@ -1908,7 +2152,7 @@ function push(){
   CZ.hpr.heading=v.bearing*RAD; CZ.hpr.pitch=-(90-Math.max(0,Math.min(89.5,v.tilt)))*RAD; CZ.hpr.range=Math.max(1,d);
   cam.lookAt(T,CZ.hpr); cam.lookAtTransform(C.Matrix4.IDENTITY);
   const [ox,oy]=offs();
-  if(ox>.5||oy>.5){ const ty=Math.tan(FOV/2*RAD), tx=ty*W/H; if(ox>.5) cam.lookRight(Math.atan(ox/(W/2)*tx)); if(oy>.5) cam.lookDown(Math.atan(oy/(H/2)*ty)); }
+  if(Math.abs(ox)>.5||Math.abs(oy)>.5){ const ty=Math.tan(FOV/2*RAD), tx=ty*W/H; if(Math.abs(ox)>.5) cam.lookRight(Math.atan(ox/(W/2)*tx)); if(Math.abs(oy)>.5) cam.lookDown(Math.atan(oy/(H/2)*ty)); }
   clearTerrain(cam);
   CZ.key=camKey(cam); CZ.snap=snapView();
 }
@@ -1970,7 +2214,7 @@ window.czFrame=function(now){
   const h=w.camera.positionCartographic.height;
   fades(h);
   w.scene.requestRenderMode=!REC;
-  C.JulianDate.now(CZ.jd); w.clock.currentTime=CZ.jd;
+  C.JulianDate.now(CZ.jd); if(CZ.tOff) C.JulianDate.addSeconds(CZ.jd,CZ.tOff,CZ.jd); w.clock.currentTime=CZ.jd;
   b3Probe(now,h);
   try{ w.render(); }catch(e){ console.warn("[独行航迹] Cesium render",e); }
   b3Read(now);
@@ -1978,6 +2222,26 @@ window.czFrame=function(now){
   if(userMoved) read();
   refine(now,appMoved||userMoved); qTick(now,appMoved||userMoved);
   matrices();
+};
+/* ---------- “坐回我的座位”：镜头放在飞机当时真实的位置和高度上，朝窗外看；天空由座位视角自己画，这里只画地面 ---------- */
+let seat0=null;
+/* 屏幕上的一点 → 经纬度（猜地点用） */
+window.czLL=function(x,y){ CZ.c2.x=x; CZ.c2.y=y; const h=CZ.w.camera.pickEllipsoid(CZ.c2,C.Ellipsoid.WGS84,CZ.t1); if(!h) return null; const g=C.Cartographic.fromCartesian(h,C.Ellipsoid.WGS84); return [g.longitude/RAD,g.latitude/RAD]; };
+window.czSeat=function(o){
+  const w=CZ.w; if(!w) return; const sc=w.scene, g=sc.globe, cam=w.camera, L=CZ.L, f=cam.frustum, asp=W/H;
+  if(!seat0){ seat0={a:g.lightingFadeOutDistance,b:g.lightingFadeInDistance,c:g.nightFadeOutDistance,d:g.nightFadeInDistance,e:g.maximumScreenSpaceError,lit:g.enableLighting,sky:sc.skyBox&&sc.skyBox.show,at:sc.skyAtmosphere&&sc.skyAtmosphere.show,sun:sc.sun&&sc.sun.show,moon:sc.moon&&sc.moon.show,fog:sc.fog.enabled};
+    g.lightingFadeOutDistance=1; g.lightingFadeInDistance=2; g.nightFadeOutDistance=1; g.nightFadeInDistance=2; g.maximumScreenSpaceError=MOBZ?4:2.6; if(sc.skyBox) sc.skyBox.show=false; if(sc.skyAtmosphere) sc.skyAtmosphere.show=false; if(sc.sun) sc.sun.show=false; if(sc.moon) sc.moon.show=false;
+    sc.fog.enabled=false;      /* 不关的话，一百公里以外的地面根本不画，地平线下面会空出一条灰带 */
+    if(CZ.tiles) CZ.tiles.show=false; if(B3.ts) B3.ts.show=false; g.show=true; }
+  g.enableLighting=true; (L.night||[]).forEach(l=>{ l.show=true; l.alpha=1; l.nightAlpha=.13; l.brightness=1.1; l.contrast=1.3; });      /* 灯光由座位视角自己画，这里只留一点底子 */ (L.day||[]).forEach(l=>{ l.nightAlpha=styleId==="sat"?.10:1; }); [L.labels,L.vis,L.capFar].forEach(l=>{ if(l) l.alpha=0; });
+  f.fov=asp>1?2*Math.atan(o.tx):2*Math.atan(o.ty); f.xOffset=0; f.yOffset=0; { const q="translate("+(o.ox*W/2).toFixed(2)+"px,"+(-o.oy*H/2).toFixed(2)+"px)"; if(w.canvas.style.transform!==q) w.canvas.style.transform=q; }      /* 窗户不在屏幕正中：把整张地面挪过去。用视锥偏移不行，Cesium 画地面时会换近平面，偏移就没了，地平线对不上 */
+  const lo=o.lon*RAD, la=o.lat*RAD, sl=Math.sin(lo), cl=Math.cos(lo), sp=Math.sin(la), cp=Math.cos(la), mk=(v,t)=>{ t.x=-sl*v[0]-sp*cl*v[1]+cp*cl*v[2]; t.y=cl*v[0]-sp*sl*v[1]+cp*sl*v[2]; t.z=cp*v[1]+sp*v[2]; return C.Cartesian3.normalize(t,t); };
+  C.Cartesian3.fromDegrees(o.lon,o.lat,o.h,C.Ellipsoid.WGS84,cam.position); mk(o.d,cam.direction); mk(o.u,cam.up); C.Cartesian3.cross(cam.direction,cam.up,cam.right); C.Cartesian3.normalize(cam.right,cam.right);
+  C.JulianDate.fromDate(new Date(o.ms),CZ.jd); w.clock.currentTime=CZ.jd; sc.requestRender(); try{ w.render(); }catch(e){ console.warn("[独行航迹] 座位视角的地面",e); }
+};
+window.czSeatOff=function(){
+  const w=CZ.w; if(!w||!seat0) return; const sc=w.scene, g=sc.globe, q=seat0, f=w.camera.frustum; seat0=null; g.lightingFadeOutDistance=q.a; g.lightingFadeInDistance=q.b; g.nightFadeOutDistance=q.c; g.nightFadeInDistance=q.d; g.maximumScreenSpaceError=q.e; g.enableLighting=q.lit;
+  if(sc.skyBox) sc.skyBox.show=q.sky; if(sc.skyAtmosphere) sc.skyAtmosphere.show=q.at; if(sc.sun) sc.sun.show=q.sun; if(sc.moon) sc.moon.show=q.moon; sc.fog.enabled=q.fog; w.canvas.style.transform=""; f.xOffset=0; f.yOffset=0; setFov(); CZ.snap=null; CZ.lab=undefined; if(CZ.L.vis) CZ.L.vis.alpha=(CZ.L.vis._base||1); sc.requestRender();
 };
 window.czResize=function(){
   const w=CZ.w; if(!w) return; const el=$("gl");
@@ -1990,18 +2254,20 @@ window.czResize=function(){
 const smooth=(a,b,x)=>{ const t=Math.max(0,Math.min(1,(x-a)/(b-a))); return t*t*(3-2*t); };
 function setP(o,k,v){ if(!o) return; if(Math.abs((o[k]||0)-v)>.004){ o[k]=v; CZ.dirty=true; } }
 function fades(h){
-  const L=CZ.L, S=STYLES[styleId]||{}, lit=night&&styleId!=="lights", g=CZ.w.scene.globe;
+  const L=CZ.L, S=STYLES[styleId]||{}, lit=night&&styleId!=="lights"&&!GUESS.on, g=CZ.w.scene.globe;      /* 猜地点时全世界都是白天，好找地方 */
   CZ.dirty=false;
   if(g.enableLighting!==lit){ g.enableLighting=lit; CZ.dirty=true; }
   const nf=lit?smooth(1.5e5,9e5,h):0;
-  (L.night||[]).forEach(l=>{ if(l.show!==lit){ l.show=lit; CZ.dirty=true; } setP(l,"nightAlpha",nf); });
+  const nq=smooth(2.2e6,9e6,h);      /* 贴图是按“看整个地球”调亮的；镜头近了灯光会糊成一片白，所以越近越收 */
+  (L.night||[]).forEach(l=>{ if(l.show!==lit){ l.show=lit; CZ.dirty=true; } setP(l,"alpha",lit?1:0); setP(l,"nightAlpha",nf);      /* 光关掉 show 不够：已经贴上去的瓦片有时会留着，整个地球变成夜光图 */
+    setP(l,"brightness",1.2+1.9*nq); setP(l,"contrast",1.1+.2*nq); });
   const dn=styleId==="sat"&&lit?1-.82*nf:1;
   (L.day||[]).forEach(l=>setP(l,"nightAlpha",dn));
   if(L.capFar){ const a=smooth(1.1e6,2.3e6,h), cut=a>.995; setP(L.capFar,"alpha",a); if(L.cut!==cut){ L.cut=cut; L.merc.cutoutRectangle=cut?C.Rectangle.fromDegrees(-180,-90,180,-64.5):undefined; CZ.dirty=true; } }
   if(L.close) setP(L.close,"alpha",1-smooth(3e5,1.6e6,h));
   /* 回放时用自己的城市名，谷歌贴在地上的字斜着看会糊成一片，所以镜头放平时也慢慢收起来；内地贴近看也收起来（谷歌在内地的路名和卫星图错开几百米） */
   if(L.labels){ const to=(1-smooth(1.4e6,3.6e6,h))*(play.i>=0?0:1)*(h<4e4&&B3.cn?smooth(1.5e4,4e4,h):1)*(h<2.5e5?1-smooth(38,60,view.tilt)*(1-smooth(4e4,2.5e5,h)):1), v=CZ.lab===undefined?to:CZ.lab+(to-CZ.lab)*.14; CZ.lab=Math.abs(to-v)<.006?to:v; setP(L.labels,"alpha",CZ.lab); }
-  if(L.vis) setP(L.vis,"alpha",(L.vis._base||1)*smooth(1.2e5,7e5,h));
+  if(L.vis) setP(L.vis,"alpha",(L.vis._base||1)*smooth(1.2e5,7e5,h)*(GUESS.on?0:1));      /* 去过的国家不标出来，免得漏答案 */
   b3Show(h);
   if(CZ.dirty) CZ.w.scene.requestRender();
 }
@@ -3081,7 +3347,7 @@ function applyEngine(){
 /* 2D 投影（平面地图，或没有 WebGL 时的地球） */
 function setProj(){
   const narrow=W<=860;
-  cx=(W-(narrow?0:view.offX))/2; cy=narrow&&view.offX>1?H*.36:H/2-(narrow?H*.025:0);
+  cx=(W-(narrow?0:view.offX))/2; cy=narrow&&view.offX>1?H*guessMid():H/2-(narrow?H*.025:0); if(INTRO.on){ const o=introOff(); cx=W/2-o[0]; cy=H/2-o[1]-(narrow?H*.025*INTRO.e:0); }
   if(view.mode==="globe"){proj=ortho;radius=Math.min(W,H)*.44*view.k;proj.scale(radius).translate([cx,cy]).rotate([-view.lon,-view.lat]);}
   else{proj=flat;flatS=Math.min(W/6.4,H/3.3)*view.k;proj.scale(flatS).rotate([-view.lon,0]).translate([cx,cy]);const p=proj([view.lon,view.lat]);flatTy=cy-(p[1]-cy);proj.translate([cx,flatTy]);}
 }
@@ -4354,7 +4620,7 @@ function legPath(x,L,upto,lift){
   if(upto<1){const g=L.interp(upto),l=g[0]*D2R,p=g[1]*D2R,c=Math.cos(p); step(g,c*Math.cos(l),Math.sin(p),-c*Math.sin(l),L.alt(upto));}
 }
 function drawOverlay(now){
-  const x=xOv; x.clearRect(0,0,W,H); x.lineCap="round"; x.lineJoin="round";
+  const x=xOv; x.clearRect(0,0,W,H); x.lineCap="round"; x.lineJoin="round"; if(INTRO.on){ introDraw(x,now); return; } if(GUESS.on){ guessDraw(x,now); return; }
   const three=is3D(), S=STYLES[styleId], RC=S.route, HOT=S.hot;
   const replay=play.i>=0, PL=playLeg(), focus=cardLeg>=0?cardLeg:memLeg>=0?memLeg:hotLeg;
   /* 回放中的那一班：先画贴地的影子线 */
@@ -4414,7 +4680,8 @@ function drawOverlay(now){
   const order=CODES.filter(c=>VIS.has(c)).sort((a,b)=>score(b)-score(a));
   for(const k in screenPts) delete screenPts[k];
   for(const k in pinPts) delete pinPts[k];
-  for(const code of order){
+  const _lq=introLab(); let _ln=0;
+  for(const code of order){ if(_lq<1&&_ln++>=_lq*order.length) break;
     const c=CITIES[code], p=PJ([c.lon,c.lat],(c.h||0)/6378137);
     if(!p) continue;
     screenPts[code]=p;
@@ -4485,12 +4752,13 @@ function flyTo(lon,lat,k,dur=1400,o={}){
   fly={lk0,lk1,dip,t0:performance.now(),dur,ip:d3.geoInterpolate([view.lon,view.lat],[lon,lat]),tl0:view.tilt,tl1:tl,b0:view.bearing,bd:angDiff(br,view.bearing)};
 }
 function clampView(){
-  view.k=Math.max(.5,Math.min(is3D()?2e6:12,view.k));
+  view.k=Math.max(INTRO.on?.15:.5,Math.min(is3D()?2e6:12,view.k));
   const m=view.mode==="globe"?85:Math.max(0,Math.min(72,90*(1-1/(view.k*1.05))));
   view.lat=Math.max(-m,Math.min(m,view.lat)); view.lon=((view.lon+540)%360)-180;
   view.tilt=Math.max(0,Math.min(is3D()?85:72,view.tilt)); view.bearing=((view.bearing+540)%360)-180;
 }
 function update(now,dt){
+  if(INTRO.on) introTick(now,dt); if(HL.on) hlTick(); replaySun(now);
   if(fly){
     const t=Math.min(1,(now-fly.t0)/fly.dur), e=t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
     const p=fly.ip(e); view.lon=p[0]; view.lat=p[1];
@@ -4501,7 +4769,7 @@ function update(now,dt){
   if(Math.abs(view.offTarget-view.offX)>.5){view.offX+=(view.offTarget-view.offX)*.14;touch();}
   if(play.on){
     play.el=(play.el||0)+dt; if(play.hold>0) play.hold-=dt; else play.t=Math.min(1,play.t+playLeg().rate(play.t)*dt/play.dur*speed);
-    if(play.t>=1&&play.stampI!==play.i){ play.stampI=play.i; stampArrive(playLeg()); }
+    if(play.t>=1&&play.stampI!==play.i){ play.stampI=play.i; if(!HL.on) stampArrive(playLeg()); }
     if(play.t>=1&&!arr.on&&photoMode&&maybeArrive(playLeg())){ play.t=1; }
     else if(play.t>=1&&!arr.on&&!(arr.until>performance.now())&&(play.settle=(play.settle||0)+dt*speed)>(REDUCED?0:560)){ if(play.i+1<ACTIVE.length) startLeg(play.i+1); else finishPlay(); }
     const PL=playLeg();
@@ -4530,7 +4798,7 @@ let frameN=0;
 function frame(now){
   requestAnimationFrame(frame);
   const dt=Math.max(0,Math.min(64,now-lastT)); lastT=now; frameN++;
-  if((typeof SOL!=="undefined"&&SOL.on)||(typeof HG!=="undefined"&&HG.on)) return;
+  if((typeof SOL!=="undefined"&&SOL.on)||(typeof HG!=="undefined"&&HG.on)||SEAT.on||WINS.on) return;
   if(COVERS.some(e=>e.classList.contains("open"))&&!play.on) return;
   update(now,dt);
   if(window.detTick) detTick(now);
@@ -4578,6 +4846,7 @@ cOv.addEventListener("pointermove",e=>{
 function endPtr(e){
   if(!ptrs.has(e.pointerId)) return; ptrs.delete(e.pointerId); pinch=0;
   if(ptrs.size===0){drag=false;rot=false;cOv.classList.remove("grabbing");
+    if(moved<6&&GUESS.on){vel=[0,0];guessClick(e.clientX,e.clientY);return;}
     if(moved<6){vel=[0,0];const c=pick(e.clientX,e.clientY);if(c)openCity(c);else if(selected)closeCity();}}
 }
 cOv.addEventListener("pointerup",endPtr); cOv.addEventListener("pointercancel",endPtr);
@@ -4668,6 +4937,7 @@ function openCard(i){
   $("cBook").textContent=T2("openBook"); $("cDel").hidden=!(L.user&&OWNER); $("cDel").textContent=T2("delFlight"); delete $("cDel").dataset.armed;
   $("cPhotoCap").textContent= ((SHARE||!LOCAL)&&L.img?T2("masked")+" · ":"")+(L.img==="0264"?T("ticketCap"):T("logCap"));
   $("cCityA").textContent=tt("see",cn(L.a)); $("cCityB").textContent=tt("see",cn(L.b));
+  cardExtra(L);
   $("card").classList.add("open"); $("scrim").classList.add("open");
   /* 镜头对准整段航线 */
   const mid=L.interp(.5), k=L.km>8000?.85:L.km>3000?1.3:L.km>1200?2.2:3.2;
@@ -4893,7 +5163,7 @@ function startLegLabel(){
 }
 function startLeg(i){
   play.i=i; play.t=0; const L=ACTIVE[i];
-  play.el=0; play.settle=0; play.dur=REDUCED?800:is3D()?3900+Math.min(5000,L.km*.45):1500+Math.min(2600,L.km*.22);
+  play.el=0; play.settle=0; play.dur=HL.on&&!REDUCED?hlDur(L):REDUCED?800:is3D()?3900+Math.min(5000,L.km*.45):1500+Math.min(2600,L.km*.22);
   startLegLabel(); onLegStart(L); flightBegin(L); if(photoMode) arPrefetch(L.b);
   const btn=$("chapters").querySelector('[data-ci="'+L.ci+'"]'); if(btn) btn.scrollIntoView({block:"nearest",inline:"center",behavior:REDUCED?"auto":"smooth"});
 }
@@ -5044,7 +5314,7 @@ function startPlay(from=0){FC.z=1;if(selected)closeCity();closeCard();fly=null;p
 function pausePlay(){play.on=false;FC.cut=1;setIcon();if(arr.on)endArrive(true);}
 function stopPlay(){endArrive(true);arr.shown.clear();arr.used.clear();arr.cityDone.clear();arr.nth=0;stampReset();play.stampI=-1;play.on=false;play.i=-1;play.hold=0;lastCi=-1;hideStory();setIcon();updateChapterBars();}
 function finishPlay(){
-  stopPlay(); renderStats();
+  stopPlay(); if(HL.on){ hlEnd(); return; } renderStats();
   $("cap").textContent=""; const s=document.createElement("span");
   s.textContent=tt("done",ACTIVE.length,fmt(totalKm())); $("cap").appendChild(s);
   flyTo(95,18,view.mode==="globe"?.95:1,2200,{tilt:0,bearing:0});
@@ -5342,7 +5612,7 @@ let SHARE=false; try{SHARE=localStorage.getItem("solo-share")==="1";}catch(e){}
 if(/share/.test(location.hash)) SHARE=true;
 let OWNER=true;
 const PUBLIC=(window.SFL_CONFIG||{}).publicSite!==false&&!/[?&]edit(=|&|$)/.test(location.search);
-if(PUBLIC){SHARE=true;OWNER=false;}
+if(PUBLIC){SHARE=true;OWNER=false;document.body.classList.add("pub");}
 const MIL_BY={}; MILESTONES.forEach(m=>{(MIL_BY[m.fl+"|"+m.date]=MIL_BY[m.fl+"|"+m.date]||[]).push(m);});
 const milsOf=L=>MIL_BY[L.fl+"|"+L.date]||[];
 const milText=m=>(m.t&&(m.t[LANG]||m.t.en))||m.badge;
@@ -5435,7 +5705,7 @@ function buildYears(){
     const b=document.createElement("button"); b.dataset.y=v; b.textContent=l; b.setAttribute("aria-pressed",YEAR===v);
     b.addEventListener("click",()=>setYear(v)); box.appendChild(b);
   });
-  $("bHero").textContent=T2("heroPlay",ys[ys.length-1]);
+  heroText(ys);
 }
 function rebuildAll(){
   closeCard(); stopPlay(); closeOverlays();
@@ -5818,6 +6088,7 @@ function showChapTitle(ci){
   clearTimeout(showChapTitle.t); showChapTitle.t=setTimeout(()=>el.classList.remove("on"),2600);
 }
 function onLegStart(L){
+  if(HL.on){ hlLeg(L); return; }
   let hold=0;
   let titled=false;
   if(L.ci!==lastCi&&(cine||lastCi!==-1)){showChapTitle(L.ci); titled=true; if(cine) hold=2300;}
@@ -5834,8 +6105,9 @@ function startCine(){
   startPlay(0);
 }
 function endCine(){cine=false; document.body.classList.remove("cine"); hideStory(); $("ctitle").classList.remove("on");}
-$("bHero").addEventListener("click",startCine);
-$("cineExit").addEventListener("click",()=>{stopPlay();endCine();setYear(cinePrevYear);flyTo(95,18,.95,1800,{tilt:0,bearing:0});});
+$("bHero").addEventListener("click",()=>hlStart());
+$("bCine").addEventListener("click",startCine);
+$("cineExit").addEventListener("click",()=>{stopPlay();hlOff();endCine();setYear(cinePrevYear);flyTo(95,18,.95,1800,{tilt:0,bearing:0});});
 
 /* ---------- 新增航班 ---------- */
 const TYPES=["A320","A320neo","A321","A321neo","A330-200","A330-300","A350-900","A350-1000","A380","B737-800","B737 MAX 8","B777-200","B777-300ER","B787-8","B787-9","B787-10","C919","E190"];
@@ -5926,7 +6198,7 @@ function outro(){
 }
 function applyStatic3(){
   [["bMem","memory"],["bMemMode","memMode"],["bDna","dna"],["bAdd","addFlight"]].forEach(([id,k])=>{$(id).lastElementChild.textContent=T2(k);});
-  const ys=yearsList(); $("bHero").textContent=T2("heroPlay",ys[ys.length-1]);
+  const ys=yearsList(); heroText(ys);
   document.querySelectorAll(".dk-tools button").forEach(b=>{const l=b.querySelector(".lbl"); if(l){b.title=l.textContent;b.setAttribute("aria-label",l.textContent);}});
   $("bShare").lastElementChild.textContent=T2(SHARE?"shareOn":"shareOff"); $("bShare").title=T2("shareTip");
   ["bkClose","chapClose","dnaClose","memClose","exClose"].forEach(id=>$(id).setAttribute("aria-label",T("close")));
@@ -5959,7 +6231,7 @@ function setText(el,txt,where){
 function applyStatic(){
   document.documentElement.lang=LANG; document.title=T("title");
   if(window.czLang&&window.CZ&&CZ.lang!==LANG){ if(CZ.lang) czLang(); CZ.lang=LANG; }
-  try{ if(typeof solLang==="function") solLang(); if(typeof hgLang==="function") hgLang(); }catch(e){}
+  try{ if(typeof solLang==="function") solLang(); if(typeof hgLang==="function") hgLang(); if(typeof dockLabels==="function") dockLabels(); }catch(e){}
   STATIC.forEach(([sel,k,w])=>{
     let el=document.querySelector(sel);
     if(w==="prev") el=el&&el.previousElementSibling; else if(w==="h3") el=el&&el.previousElementSibling&&el.previousElementSibling.firstElementChild;
@@ -6019,7 +6291,7 @@ $("fRestore").addEventListener("change",async e=>{
 
 /* ================= 启动 ================= */
 buildYears(); applyShare(); applyStatic(); buildPassport(); renderStats(); buildChapters(); buildLogbook();
-setTimeout(()=>{if(!cine&&!/share/.test(location.hash)) onThisDay();},4500);
+
 $("cap").firstElementChild.textContent=T("idle");
 /* ================= 太阳系：从地球再往外一层 =================
    行星位置用 JPL 的近似轨道根数按当前日期实时计算（1800–2050 年有效）；距离和大小做了压缩，方便一屏看全。
@@ -6582,9 +6854,663 @@ function hgFrame(now){
 }
 { const b=$("bHangar"); if(b) b.addEventListener("click",()=>hgOpen()); try{ hgLang(); }catch(e){} }
 
+window.SFL_ISO={"533":"AW","004":"AF","024":"AO","660":"AI","248":"AX","008":"AL","020":"AD","784":"AE","032":"AR","051":"AM","016":"AS","010":"AQ","260":"TF","028":"AG","036":"AU","040":"AT","031":"AZ","108":"BI","056":"BE","204":"BJ","535":"BQ","854":"BF","050":"BD","100":"BG","048":"BH","044":"BS","070":"BA","652":"BL","112":"BY","084":"BZ","060":"BM","068":"BO","076":"BR","052":"BB","096":"BN","064":"BT","074":"BV","072":"BW","140":"CF","124":"CA","166":"CC","756":"CH","152":"CL","156":"CN","384":"CI","120":"CM","180":"CD","178":"CG","184":"CK","170":"CO","174":"KM","132":"CV","188":"CR","192":"CU","531":"CW","162":"CX","136":"KY","196":"CY","203":"CZ","276":"DE","262":"DJ","212":"DM","208":"DK","214":"DO","012":"DZ","218":"EC","818":"EG","232":"ER","732":"EH","724":"ES","233":"EE","231":"ET","246":"FI","242":"FJ","238":"FK","250":"FR","234":"FO","583":"FM","266":"GA","826":"GB","268":"GE","831":"GG","288":"GH","292":"GI","324":"GN","312":"GP","270":"GM","624":"GW","226":"GQ","300":"GR","308":"GD","304":"GL","320":"GT","254":"GF","316":"GU","328":"GY","344":"HK","334":"HM","340":"HN","191":"HR","332":"HT","348":"HU","360":"ID","833":"IM","356":"IN","086":"IO","372":"IE","364":"IR","368":"IQ","352":"IS","376":"IL","380":"IT","388":"JM","832":"JE","400":"JO","392":"JP","398":"KZ","404":"KE","417":"KG","116":"KH","296":"KI","659":"KN","410":"KR","414":"KW","418":"LA","422":"LB","430":"LR","434":"LY","662":"LC","438":"LI","144":"LK","426":"LS","440":"LT","442":"LU","428":"LV","446":"MO","663":"MF","504":"MA","492":"MC","498":"MD","450":"MG","462":"MV","484":"MX","584":"MH","807":"MK","466":"ML","470":"MT","104":"MM","499":"ME","496":"MN","580":"MP","508":"MZ","478":"MR","500":"MS","474":"MQ","480":"MU","454":"MW","458":"MY","175":"YT","516":"NA","540":"NC","562":"NE","574":"NF","566":"NG","558":"NI","570":"NU","528":"NL","578":"NO","524":"NP","520":"NR","554":"NZ","512":"OM","586":"PK","591":"PA","612":"PN","604":"PE","608":"PH","585":"PW","598":"PG","616":"PL","630":"PR","408":"KP","620":"PT","600":"PY","275":"PS","258":"PF","634":"QA","638":"RE","642":"RO","643":"RU","646":"RW","682":"SA","729":"SD","686":"SN","702":"SG","239":"GS","654":"SH","744":"SJ","090":"SB","694":"SL","222":"SV","674":"SM","706":"SO","666":"PM","688":"RS","728":"SS","678":"ST","740":"SR","703":"SK","705":"SI","752":"SE","748":"SZ","534":"SX","690":"SC","760":"SY","796":"TC","148":"TD","768":"TG","764":"TH","762":"TJ","772":"TK","795":"TM","626":"TL","776":"TO","780":"TT","788":"TN","792":"TR","798":"TV","158":"TW","834":"TZ","800":"UG","804":"UA","581":"UM","858":"UY","840":"US","860":"UZ","336":"VA","670":"VC","862":"VE","092":"VG","850":"VI","704":"VN","548":"VU","876":"WF","882":"WS","887":"YE","710":"ZA","894":"ZM","716":"ZW"};
+window.SFL_WIN={"3U3157-20260108":[0,"221,231,255",0.81],"BA801-20260517":[0,"200,226,255",0.91],"CA110-20250621":[0,"255,246,234",1],"CA111-20250702":[0,"219,244,255",0.84],"CA1734-20260215":[0,"160,183,255",0.14],"CX113-20260318":[0,"190,215,255",0.78],"CX303-20250820":[0,"219,242,255",0.88],"CX369-20260318":[0,"248,244,255",0.76],"CX376-20250808":[0,"213,241,255",0.84],"CX704-20260808":[0,"176,195,255",0.15],"CX717-20260805":[0,"204,236,255",0.84],"CX723-20260702":[0,"220,237,255",1],"CX724-20260705":[0,"206,225,255",0.82],"CX734-20260119":[0,"209,226,255",0.85],"CX791-20260115":[0,"183,216,255",0.75],"CX958-20250530":[0,"220,239,255",1],"CX958-20250710":[0,"220,248,255",0.81],"CX961-20260112":[0,"222,235,255",0.83],"CX963-20250716":[0,"238,239,255",0.28],"CX965-20250602":[0,"222,247,255",0.84],"CX965-20260324":[0,"228,247,255",0.91],"CZ6547-20251225":[0,"255,250,249",0.39],"FR2672-20260509":[0,"234,234,255",0.69],"FR6516-20260514":[0,"210,230,255",0.9],"HU705-20250807":[0,"196,222,255",0.83],"HU7056-20250806":[0,"243,242,255",0.42],"KQ886-20260904":[1,"232,233,255",0.7],"KQ887-20260820":[1,"210,218,255",0.19],"MF8814-20260112":[0,"216,230,255",0.85],"MU202-20260519":[1,"247,237,255",0.84],"MU502-20260507":[0,"217,240,255",0.9],"MU509-20260520":[0,"222,242,255",0.93],"MU5236-20251229":[0,"231,245,255",1],"MU551-20260508":[0,"219,236,255",1.0],"MU6085-20251230":[0,"233,243,255",1],"MU712-20260323":[0,"209,228,255",0.78],"MU722-20250723":[0,"213,231,255",0.97],"MU726-20260318":[0,"220,236,255",1],"NZ515-20260321":[0,"255,211,213",0.47],"NZ628-20260322":[0,"161,185,255",0.18],"NZ651-20260321":[0,"215,234,255",0.94],"QR240-20260918":[0,"228,236,255",0.84],"QR245-20260913":[1,"231,241,255",0.94],"QR815-20260913":[0,"248,241,255",0.32],"QR816-20260919":[0,"246,238,255",0.66],"TK2000-20260916":[0,"239,236,255",0.7],"TK2001-20260918":[0,"246,253,255",0.93],"UA1170-20261005":[0,"226,234,255",0.96],"UA1346-20261008":[0,"151,178,255",0.14],"UA2610-20261003":[0,"229,243,255",1],"UA869-20261009":[0,"199,220,255",0.79],"UA878-20260929":[0,"240,238,255",0.76],"UO213-20260223":[0,"235,248,255",0.82],"W62427-20260514":[0,"196,220,255",0.86],"ZH9881-20260105":[0,"255,244,235",0.84]};
+/* ================= 分享：每一班有自己的链接 =================
+   链接是 f/航班-日期/：那个小网页带着这一班的预览图（窗外的样子），打开以后直接坐到那个座位上。 */
+Object.assign(UI2,{
+  copyLink:["复制这一班的链接","複製這一班的連結","Copy link to this flight","Copiar enlace de este vuelo","Copier le lien de ce vol","Link zu diesem Flug kopieren","Copiar link deste voo","Скопировать ссылку на рейс","この便のリンクをコピー","이 항공편 링크 복사"],
+  linkOk:["链接已复制","連結已複製","Link copied","Enlace copiado","Lien copié","Link kopiert","Link copiado","Ссылка скопирована","リンクをコピーしました","링크를 복사했어요"],
+  linkNo:["没能自动复制，请手动复制：{0}","沒能自動複製，請手動複製：{0}","Copying was blocked. Copy it by hand: {0}","No se pudo copiar. Cópialo a mano: {0}","Copie bloquée. Copiez-le à la main : {0}","Kopieren blockiert. Bitte von Hand kopieren: {0}","Não foi possível copiar. Copie à mão: {0}","Не удалось скопировать. Скопируйте вручную: {0}","コピーできませんでした。手動でコピーしてください：{0}","복사할 수 없어요. 직접 복사해 주세요: {0}"],
+  stNoGl:["这台设备的浏览器画不了 3D，看不了窗外。换一台电脑或手机再试。","這部裝置的瀏覽器畫不了 3D，看不了窗外。換一部電腦或手機再試。","This browser can't draw 3D, so the window view won't work here. Try another computer or phone.","Este navegador no puede dibujar en 3D. Prueba con otro ordenador o móvil.","Ce navigateur ne gère pas la 3D. Essayez sur un autre appareil.","Dieser Browser kann kein 3D. Versuch es auf einem anderen Gerät.","Este navegador não desenha em 3D. Tente em outro aparelho.","Этот браузер не поддерживает 3D. Попробуйте на другом устройстве.","このブラウザは3Dを表示できません。別の端末でお試しください。","이 브라우저는 3D를 지원하지 않아요. 다른 기기에서 열어 보세요."],
+  more:["更多","更多","More","Más","Plus","Mehr","Mais","Ещё","その他","더 보기"]
+});
+const legKey=L=>L.fl+"-"+L.date.replace(/-/g,""), legByKey=k=>LEGS.find(L=>legKey(L).toLowerCase()===String(k||"").toLowerCase().replace(/-(\d{4})-(\d\d)-(\d\d)$/,"-$1$2$3"));
+const siteBase=()=>location.origin+location.pathname.replace(/[^/]*$/,"");
+async function shareLink(btn,L,url){
+  url=url||siteBase()+"f/"+legKey(L)+"/"; const el=btn&&btn.lastElementChild||null, old=el&&el.textContent; const say=t=>{ if(el){ el.textContent=t; btn.classList.add("ok"); clearTimeout(shareLink.t); shareLink.t=setTimeout(()=>{ el.textContent=old; btn.classList.remove("ok"); },2200); } else flash(t); };
+  if(navigator.share&&matchMedia("(pointer:coarse)").matches){ try{ await navigator.share({title:document.title,url}); return; }catch(e){ if(e&&e.name==="AbortError") return; } }
+  try{ await navigator.clipboard.writeText(url); say(T2("linkOk")); }catch(e){ try{ const t=document.createElement("textarea"); t.value=url; t.style.cssText="position:fixed;opacity:0"; document.body.appendChild(t); t.select(); const ok=document.execCommand("copy"); t.remove(); if(!ok) throw 0; say(T2("linkOk")); }catch(x){ flash(T2("linkNo",url)); } }
+}
+/* 航班卡：第一个按钮就是“坐回这个座位” */
+function cardExtra(L){
+  const a=$("card").querySelector(".acts"); let b=$("cSit"), c=$("cLink"); if(!b){ b=document.createElement("button"); b.id="cSit"; b.type="button"; b.innerHTML='<svg viewBox="0 0 16 16"><rect x="3.500" y="1.800" width="9" height="12.400" rx="3.600"/><path d="M3.500 6h9"/></svg><span></span>'; a.prepend(b); c=document.createElement("button"); c.id="cLink"; c.type="button"; c.innerHTML="<span></span>"; a.insertBefore(c,$("cDel")); }
+  b.hidden=!L.seat||!seatCan(); b.lastElementChild.textContent=T2("seatGo",L.seat); b.onclick=()=>seatOpen(L); c.hidden=!!L.user; c.lastElementChild.textContent=T2("copyLink"); c.onclick=()=>shareLink(c,L);
+}
+/* “更多”里收着不常用的几项 */
+{ const b=$("bMore"), m=$("moreBox"); if(b){ const set=o=>{ m.classList.toggle("open",o); b.closest(".dock").classList.toggle("up",o); b.setAttribute("aria-expanded",o); }; b.addEventListener("click",()=>set(!m.classList.contains("open"))); addEventListener("pointerdown",e=>{ if(m.classList.contains("open")&&!e.target.closest("#moreBox,#bMore")) set(false); }); m.addEventListener("click",e=>{ if(e.target.closest("button")) set(false); }); addEventListener("keydown",e=>{ if(e.key==="Escape"&&m.classList.contains("open")){ set(false); b.focus(); } }); } }
+function dockLabels(){ heroText(yearsList()); [["bSeat","seatBtn"],["bMore","more"]].forEach(([i,k])=>{ const b=$(i); if(b) b.lastElementChild.textContent=T2(k); }); if(typeof guessLabels==="function") guessLabels(); if(typeof winsTexts==="function") winsTexts(); if(typeof seatInit==="function"&&SEAT.inited) stTexts(); if(INTRO.on) introText(); if(cardLeg>=0) cardExtra(LEGS[cardLeg]); }
+/* 从链接进来：?seat=航班-日期 直接坐到窗边，?f= 打开航班卡 */
+function deepLink(){
+  const q=new URLSearchParams(location.search), s=q.get("seat"), f=q.get("f"), L=legByKey(s||f), G=q.has("guess")?guessStart:q.has("watch")?hlStart:q.has("windows")?winsOpen:null; if(!L&&!G) return false; const clean=()=>{ try{ ["seat","f","guess","watch","windows"].forEach(k=>q.delete(k)); const z=q.toString(); history.replaceState(null,"",location.pathname+(z?"?"+z:"")+location.hash); }catch(e){} };
+  setTimeout(()=>{ if(!L){ G(); clean(); return; } if(s&&seatCan()) seatOpen(L); else openCard(L.i); clean(); },s?60:900); return true;
+}
+
+/* ================= 开场：拉开遮光板 =================
+   第一次来的人先看到一扇关着的舷窗。往上推遮光板 → 外面是地球，航线按日期一条条亮起来 → 镜头穿过窗户，进到地图。
+   只在第一次出现；随时可以跳过；从分享链接进来的不放；系统设了“减少动态效果”时直接淡入。
+   地图、贴图都在遮光板后面加载，不用另外等。 */
+const INTRO={on:false,st:"",p:0,vp:0,dr:null,t0:0,rt:-1,e:0,lab:1,lt:0,k0:.36,dx:0,dy:0,lon:52};
+const IN_STEP=48, IN_DUR=620;
+Object.assign(UI2,{
+  inLine:["从{0}开始，{1} 班飞机，一本请机组帮我填的飞行日志。","從{0}開始，{1} 班飛機，一本請機組幫我填的飛行日誌。","{1} flights since {0}, and one paper logbook the crews help me fill in.","{1} vuelos desde {0} y un cuaderno de vuelo que las tripulaciones me ayudan a rellenar.","{1} vols depuis {0}, et un carnet de vol en papier que les équipages m'aident à remplir.","{1} Flüge seit {0} und ein Logbuch aus Papier, das die Crews mit mir ausfüllen.","{1} voos desde {0} e um diário de voo em papel que as tripulações me ajudam a preencher.","{1} рейсов с {0} и бумажный журнал, который мне помогают заполнять экипажи.","{0}から{1}便。乗務員に書いてもらう、紙の搭乗ログが一冊。","{0}부터 비행 {1}편, 그리고 승무원이 함께 채워 준 종이 비행 일지 한 권."],
+  inOpen:["把遮光板推上去","把遮光板推上去","Slide the window shade up","Sube la persiana","Relever le store","Blende hochschieben","Subir a persiana","Поднять шторку","シェードを上げる","창문 덮개 올리기"],
+  inSkip:["直接看地图","直接看地圖","Skip to the map","Ir directo al mapa","Aller à la carte","Direkt zur Karte","Ir direto ao mapa","Сразу к карте","地図へ進む","지도로 바로 가기"],
+  inSum:["班飞机，{0} 公里","班飛機，{0} 公里","flights, {0} km","vuelos, {0} km","vols, {0} km","Flüge, {0} km","voos, {0} km","рейсов, {0} км","便、{0} km","편의 비행, {0} km"]
+});
+const inEo=t=>1-Math.pow(1-Math.max(0,Math.min(1,t)),3), inEio=t=>{ t=Math.max(0,Math.min(1,t)); return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2; };
+/* 第一班的年月；俄语前置词后面要用第二格，所以带上日期再去掉 */
+function introSince(){ const d=new Date(LEGS[0].date+"T00:00:00Z"), o={year:"numeric",month:"long",timeZone:"UTC"}; if(LANG.startsWith("zh")) return " "+new Intl.DateTimeFormat(LANG,o).format(d).replace(/(\d+)(\D)/g,"$1 $2 ").trim(); if(LANG!=="ru") return new Intl.DateTimeFormat(LANG,o).format(d); return new Intl.DateTimeFormat("ru",Object.assign({day:"numeric"},o)).format(d).replace(/^\d+\s+/,"").replace(/\s*г\.$/,""); }
+function introText(){
+  if(!$("intro")||!INTRO.w) return; $("inH").textContent=T("title"); $("inP").textContent=T2("inLine",introSince(),LEGS.length); $("inGo").lastElementChild.textContent=T2("inOpen"); $("inPull").setAttribute("aria-label",T2("inOpen")); $("inSkip").textContent=T2("inSkip");
+}
+function introLay(){
+  const r=INTRO.w.getBoundingClientRect(), s=INTRO.s=INTRO.w.offsetWidth/2, x=INTRO.w.offsetLeft+s, y=INTRO.w.offsetTop+.62*s, m=Math.min(W,H);
+  INTRO.cx=x; INTRO.cy=y; INTRO.dx=x-W/2; INTRO.dy=y-H/2; INTRO.k0=.1003*s*.84/(.44*m); INTRO.f=Math.max(Math.max(x,W-x)/(.1003*s),Math.max(y,H-y)/(.137*s))*1.12;
+}
+/* 遮光板的位置 p：0 关、1 开。窗外的光跟着进来 */
+function introP(p){
+  const I=INTRO; I.p=p; I.sh.style.transform="translateY("+(-p*.3245*I.s).toFixed(1)+"px)"; I.b.style.opacity=Math.min(1,p*1.25).toFixed(3); I.r.style.opacity=Math.max(0,1-p*6).toFixed(3);
+}
+function introOff(){ const q=1-INTRO.e; return [-INTRO.dx*q,-INTRO.dy*q]; }
+function introInit(again){
+  const el=$("intro"); if(!el) return; const I=INTRO, R=document.documentElement;
+  R.classList.add("intro"); R.classList.remove("in-fade"); el.className="";
+  Object.assign(I,{on:true,st:"wait",p:0,vp:0,dr:null,t0:0,rt:-1,e:0,lab:0,lt:0,w:el.querySelector(".in-wall"),sh:el.querySelector(".in-sh>div"),b:el.querySelector(".in-b"),r:el.querySelector(".in-r"),born:performance.now()});
+  I.w.style.transform=""; I.w.style.opacity=""; $("inSum").style.opacity=""; introLay(); introP(0); introText(); fly=null; view.k=I.k0; view.lon=I.lon; view.lat=17; view.tilt=0; view.bearing=0; CZ.tOff=0; touch();
+  introSrc();
+  const A=el.querySelector(".in-a"); (A.decode?A.decode():Promise.resolve()).catch(()=>{}).then(()=>el.classList.add("in-ok"));
+  if(!I.bound){ I.bound=true; introBind(el); }
+  if(again) $("inGo").focus({preventScroll:true});
+}
+function introBind(el){
+  const I=INTRO, P=$("inPull"), go=()=>introOpen();
+  $("inGo").addEventListener("click",go); $("inSkip").addEventListener("click",()=>introThru(true));
+  el.addEventListener("pointerdown",e=>{ if(I.st==="open"&&!e.target.closest("button")) introThru(); });
+  P.addEventListener("pointerdown",e=>{ if(I.st==="open"){ introThru(); return; } if(I.st!=="wait") return; P.setPointerCapture(e.pointerId); I.dr={y:e.clientY,p:I.p,ly:e.clientY,lt:e.timeStamp,v:0,m:0}; });
+  P.addEventListener("pointermove",e=>{ const d=I.dr; if(!d) return; const dt=Math.max(1,e.timeStamp-d.lt); d.v=.7*d.v+.3*(d.ly-e.clientY)/dt; d.ly=e.clientY; d.lt=e.timeStamp; d.m=Math.max(d.m,Math.abs(e.clientY-d.y)); introP(Math.max(-.015,Math.min(1,d.p+(d.y-e.clientY)/(.3245*I.s)))); });
+  const up=()=>{ const d=I.dr; if(!d) return; I.dr=null; I.vp=d.v/(.3245*I.s)*1000; if(d.m<6||I.p>.34||d.v>.45) introOpen(); };
+  P.addEventListener("pointerup",up); P.addEventListener("pointercancel",up);
+  P.addEventListener("click",e=>{ if(e.detail===0) introOpen(); });
+  addEventListener("keydown",e=>{ if(!I.on) return; if(e.key==="Escape"){ e.stopImmediatePropagation(); introThru(true); } else if(e.key==="ArrowUp"&&I.st==="wait"){ e.preventDefault(); introOpen(); } },true);
+  addEventListener("resize",()=>{ if(I.on){ introSrc(); introLay(); } });
+}
+function introOpen(){ const I=INTRO; if(I.st!=="wait") return; I.st="open"; I.t0=performance.now(); I.vp=Math.max(I.vp,.6); $("intro").classList.add("in-run"); introSeen(); }
+function introSeen(){ try{ localStorage.setItem("sfl-intro","1"); }catch(e){} }
+function introThru(skip){
+  const I=INTRO; if(!I.on||I.st==="thru") return; introSeen(); I.st="thru"; I.skip=!!skip; I.t1=performance.now(); I.rt0=I.rt; I.lon1=view.lon; I.p1=I.p; $("intro").classList.add("in-run","in-thru"); if(REDUCED){ introDone(); }
+}
+function introDone(){
+  const I=INTRO, R=document.documentElement; I.on=false; I.st=""; I.lt=performance.now(); CZ.tOff=0; R.classList.add("in-fade"); R.classList.remove("intro"); setTimeout(()=>R.classList.remove("in-fade"),1300);
+  view.k=.95; view.lon=100; view.lat=20; if(window.CZ) CZ.snap=null; lastInput=performance.now(); touch(); if(typeof introAfter==="function") introAfter();
+}
+/* 每帧：遮光板、镜头、航线 */
+function introTick(now,dt){
+  const I=INTRO; lastInput=now; fly=null; touch(); const s=Math.min(.05,dt/1000);
+  if(I.st==="wait"){
+    if(!I.dr){ const q=((now-I.born-1700)%4600)/1000, n=!REDUCED&&now-I.born>1700&&q>0&&q<1.1?.062*Math.pow(Math.sin(q/1.1*Math.PI),2):0; I.vp=0; introP(I.p+(n-I.p)*(1-Math.exp(-dt/70))); }      /* 隔几秒自己往上动一下，露一条光 */
+    view.lon=I.lon+(now-I.born)*.0011; }
+  else if(I.st==="open"){
+    I.vp+=(150*(1-I.p)-21*I.vp)*s; introP(Math.min(1,I.p+I.vp*s)); const t=now-I.t0; view.lon+=dt*.0092;
+    I.rt=t-400; const N=ACTIVE.length, end=N*IN_STEP+IN_DUR; introSum(I.rt); if(REDUCED&&t>500) introThru(); else if(I.rt>end+650) introThru(); }
+  else if(I.st==="thru"){
+    const T=I.skip?950:1650, t=(now-I.t1)/T, e=inEio(t), z=Math.pow(I.f,Math.pow(e,.92)); I.e=e; I.rt=I.rt<0?I.rt0<0?(now-I.t1)*3.4:I.rt:Math.max(I.rt,I.rt0+(now-I.t1)*(I.rt0<ACTIVE.length*IN_STEP?4:1));
+    introP(I.p1+(1-I.p1)*inEo(t*2.6)); const wx=(W/2-I.cx)*e, wy=(H/2-I.cy)*e; I.w.style.transform="translate("+wx.toFixed(1)+"px,"+wy.toFixed(1)+"px) scale("+z.toFixed(4)+")"; I.w.style.opacity=(1-Math.max(0,(e-.62)/.38)).toFixed(3);
+    let d=angDiff(100,I.lon1); view.lon=I.lon1+d*e; view.lat=17+3*e; view.k=Math.exp(Math.log(I.k0)+(Math.log(.95)-Math.log(I.k0))*e); if(t>=1) introDone(); }
+  CZ.tOff=(1-I.e)*angDiff(introSunLon(now),view.lon-38)*240;       /* 开场时让太阳从侧面照过来；穿过窗户以后回到真实的昼夜 */
+}
+function introSunLon(now){ if(!INTRO.sl||now-INTRO.slt>20000){ INTRO.sl=sunPos()[0]||.001; INTRO.slt=now; } return INTRO.sl; }
+function introSum(t){ const N=ACTIVE.length, n=Math.max(0,Math.min(N,Math.floor(t/IN_STEP)+1)); if(n===INTRO.n) return; INTRO.n=n; let km=0; for(let i=0;i<n;i++) km+=ACTIVE[i].km; const el=$("inSum"); el.firstElementChild.textContent=n; el.lastElementChild.textContent=T2("inSum",fmt(km)); }
+/* 航线一条条亮起来 */
+function introDraw(x,now){
+  const I=INTRO, S=STYLES[styleId], RC=S.route, z=Math.max(.75,Math.min(1.25,I.k0+(1-I.k0)*I.e)); if(I.rt<0) return;
+  ACTIVE.forEach((L,i)=>{ const t=I.rt-i*IN_STEP, q=t/IN_DUR; if(q<=0) return; const u=inEo(q), f=1-Math.max(0,Math.min(1,(t-IN_DUR)/900)); legPath(x,L,u,true);
+    if(f>0){ x.strokeStyle=RC; x.globalAlpha=.16*f; x.lineWidth=5*z; x.stroke(); }
+    x.strokeStyle=f>.5?S.hot||RC:RC; x.globalAlpha=(.46+.5*f)*(1-.32*I.e); x.lineWidth=(1.0+1.0*f)*z; x.stroke();
+    const dot=(g,r,a)=>{ const p=PJ(g,0); if(!p) return; x.globalAlpha=a; x.fillStyle=RC; x.beginPath(); x.arc(p[0],p[1],r,0,7); x.fill(); };
+    dot(L.interp(0),1.7*z,.9); if(q>=1) dot(L.interp(1),1.7*z,.9); else{ const p=PJ(L.interp(u),L.alt(u)); if(p){ const g=x.createRadialGradient(p[0],p[1],0,p[0],p[1],8*z); g.addColorStop(0,"rgba(255,240,210,.95)"); g.addColorStop(1,"rgba(255,200,120,0)"); x.globalAlpha=1; x.fillStyle=g; x.beginPath(); x.arc(p[0],p[1],8*z,0,7); x.fill(); } }
+  }); x.globalAlpha=1;
+}
+/* 进到地图以后，城市名一个个亮起来 */
+function introLab(){ const I=INTRO; if(I.lab>=1) return 1; if(!I.lt) return I.on?0:1; I.lab=Math.min(1,(performance.now()-I.lt)/1100); return I.lab; }
+
+/* ================= 坐回我的座位 =================
+   每一班都从当时的座位往窗外看：
+   · 左边还是右边、离机翼多远：按座位号和这一型飞机的座椅排布估算；机翼、小翼就是机库里那架飞机。
+   · 太阳、月亮：按那一班的日期、起飞时间和当时飞到的位置算出来的，所以白天、黄昏、黑夜都对得上。
+   · 天空：大气散射算出来的颜色；云是随机生成的（没有当天的云图）；地面是地球本来的影像。
+   · 机舱的墙和窗：按真实尺寸建模、光线追踪算好的几张光照图（tools/cabin），这里按当时的太阳加起来。
+   三层画面：下面是 Cesium 的地面，中间是天空、云和机翼，上面是机舱的墙。 */
+const SEAT={on:false,L:null,t:.5,sh:0,shv:0,shT:1,yaw:0,pit:0,yw:0,pt:0,z:1,zT:1,ph:0,phT:0,spd:1,q:.5,u:null,last:0,fr:0,tok:0,snd:false};
+Object.assign(UI2,{
+  seatBtn:["坐回我的座位","坐回我的座位","Sit in my seat","Siéntate en mi asiento","S'asseoir à ma place","Auf meinem Platz sitzen","Sentar no meu lugar","Сесть на моё место","私の席に座る","내 자리에 앉기"],
+  seatGo:["坐回 {0}","坐回 {0}","Sit in {0}","Sentarse en {0}","S'asseoir en {0}","Auf {0} sitzen","Sentar em {0}","Сесть на {0}","{0} に座る","{0}에 앉기"],
+  stWin:["靠窗","靠窗","Window seat","Ventanilla","Côté hublot","Fensterplatz","Janela","Место у окна","窓側","창가 자리"],
+  stMid:["那天坐中间，借旁边的窗看一眼","那天坐中間，借旁邊的窗看一眼","Middle seat that day, so this is my neighbour's window","Ese día iba en el medio: esta es la ventanilla de al lado","Ce jour-là, siège du milieu : voici le hublot du voisin","An dem Tag Mittelplatz, also das Fenster nebenan","Nesse dia, assento do meio: esta é a janela do lado","В тот день место было посередине, смотрим в окно соседа","その日は中央席。隣の窓を借ります","그날은 가운데 자리라 옆 창문을 빌렸어요"],
+  stAis:["那天靠过道，借旁边的窗看一眼","那天靠走道，借旁邊的窗看一眼","Aisle seat that day, so this is my neighbour's window","Ese día iba en pasillo: esta es la ventanilla de al lado","Ce jour-là, côté couloir : voici le hublot du voisin","An dem Tag Gangplatz, also das Fenster nebenan","Nesse dia, corredor: esta é a janela do lado","В тот день место было у прохода, смотрим в окно соседа","その日は通路側。隣の窓を借ります","그날은 통로 자리라 옆 창문을 빌렸어요"],
+  stAh:["机翼在前方约 {0} 米","機翼在前方約 {0} 米","The wing is about {0} m ahead","El ala está unos {0} m por delante","L'aile est à environ {0} m devant","Der Flügel ist etwa {0} m weiter vorn","A asa está cerca de {0} m à frente","Крыло примерно в {0} м впереди","翼は約 {0} m 前","날개는 약 {0}m 앞"],
+  stBe:["机翼在后方约 {0} 米","機翼在後方約 {0} 米","The wing is about {0} m behind","El ala está unos {0} m por detrás","L'aile est à environ {0} m derrière","Der Flügel ist etwa {0} m weiter hinten","A asa está cerca de {0} m atrás","Крыло примерно в {0} м позади","翼は約 {0} m 後ろ","날개는 약 {0}m 뒤"],
+  stOv:["机翼就在窗外","機翼就在窗外","The wing is right outside","El ala está justo fuera","L'aile est juste dehors","Der Flügel ist direkt vor dem Fenster","A asa está bem do lado de fora","Крыло прямо за окном","窓のすぐ外が翼","바로 창밖이 날개"],
+  stEl:["起飞后 {0}","起飛後 {0}","{0} after take-off","{0} tras el despegue","{0} après le décollage","{0} nach dem Start","{0} após a decolagem","{0} после взлёта","離陸から {0}","이륙 후 {0}"],
+  stAl:["高度约 {0} 米","高度約 {0} 米","About {0} m up","A unos {0} m de altura","À environ {0} m d'altitude","Etwa {0} m hoch","A cerca de {0} m de altitude","Высота около {0} м","高度 約 {0} m","고도 약 {0}m"],
+  stTo:["离{0}还有 {1} 公里","離{0}還有 {1} 公里","{1} km to {0}","{1} km hasta {0}","{1} km jusqu'à {0}","Noch {1} km bis {0}","{1} km até {0}","До города {0}: {1} км","{0}まで {1} km","{0}까지 {1}km"],
+  stLa:["下面是{0}","下面是{0}","Below: {0}","Abajo: {0}","En dessous : {0}","Unten: {0}","Abaixo: {0}","Внизу: {0}","下は{0}","아래는 {0}"],
+  stSea:["海","海","open water","mar","la mer","das Meer","mar","море","海","바다"],
+  stSh:["遮光板","遮光板","Window shade","Persiana","Store","Fensterblende","Persiana","Шторка","シェード","창문 덮개"],
+  stDm:["调暗窗户","調暗窗戶","Dim the window","Oscurecer la ventana","Teinter le hublot","Fenster abdunkeln","Escurecer a janela","Затемнить окно","窓を暗くする","창문 어둡게"],
+  stSn:["机舱声音","機艙聲音","Cabin sound","Sonido de cabina","Son de la cabine","Kabinengeräusch","Som da cabine","Звук салона","機内の音","기내 소리"],
+  stRe:["看那天拍的窗外","看那天拍的窗外","See my photo from that day","Ver mi foto de ese día","Voir ma photo de ce jour-là","Mein Foto von diesem Tag","Ver minha foto desse dia","Моё фото в тот день","その日の写真を見る","그날 찍은 사진 보기"],
+  stSi:["回到座位","回到座位","Back to the seat","Volver al asiento","Retour au siège","Zurück zum Platz","Voltar ao lugar","Вернуться на место","席に戻る","자리로 돌아가기"],
+  stPg:["打开日志这一页","打開日誌這一頁","Open this logbook page","Abrir esta página del cuaderno","Ouvrir cette page du carnet","Diese Logbuchseite öffnen","Abrir esta página do diário","Открыть эту страницу журнала","ログのこのページを開く","일지의 이 페이지 열기"],
+  stX:["离开座位","離開座位","Leave the seat","Levantarse","Quitter le siège","Platz verlassen","Sair do lugar","Встать с места","席を立つ","자리에서 일어나기"],
+  stHi:["拖动看四周，滚轮靠近窗户","拖動看四周，滾輪靠近窗戶","Drag to look around, scroll to lean in","Arrastra para mirar, rueda para acercarte","Glissez pour regarder, molette pour vous approcher","Ziehen zum Umsehen, scrollen zum Vorbeugen","Arraste para olhar, role para se aproximar","Тяните, чтобы осмотреться, колесо приближает","ドラッグで見回し、ホイールで窓に近づく","드래그로 둘러보고 휠로 창에 가까이"],
+  stHm:["拖动看四周，双指靠近窗户","拖動看四周，雙指靠近窗戶","Drag to look around, pinch to lean in","Arrastra para mirar, pellizca para acercarte","Glissez pour regarder, pincez pour vous approcher","Ziehen zum Umsehen, zwei Finger zum Vorbeugen","Arraste para olhar, pince para se aproximar","Тяните, чтобы осмотреться, щипок приближает","ドラッグで見回し、ピンチで窓に近づく","드래그로 둘러보고 두 손가락으로 가까이"],
+  stNo:["太阳和月亮按那天的时间推算，云是随机的，座位前后是估算的。","太陽和月亮按那天的時間推算，雲是隨機的，座位前後是估算的。","Sun and moon are computed for that day; clouds are random and the row position is an estimate.","El sol y la luna se calculan para ese día; las nubes son aleatorias y la fila es aproximada.","Soleil et lune calculés pour ce jour-là ; nuages aléatoires, rangée estimée.","Sonne und Mond sind für diesen Tag berechnet; Wolken zufällig, Reihe geschätzt.","Sol e lua calculados para o dia; nuvens aleatórias e fileira estimada.","Солнце и луна рассчитаны на тот день; облака случайны, ряд приблизителен.","太陽と月はその日の時刻で計算。雲はランダム、座席の前後は推定です。","해와 달은 그날 시각으로 계산했고, 구름은 무작위, 좌석 위치는 추정입니다."],
+  stTr:["舱壁上的黑色三角：从这扇窗看机翼最清楚","艙壁上的黑色三角：從這扇窗看機翼最清楚","The black triangle marks the window with the clearest view of the wing","El triángulo negro marca la ventanilla con mejor vista del ala","Le triangle noir marque le hublot d'où l'aile se voit le mieux","Das schwarze Dreieck markiert das Fenster mit der besten Sicht auf den Flügel","O triângulo preto marca a janela com a melhor vista da asa","Чёрный треугольник отмечает окно с лучшим видом на крыло","黒い三角は、翼がいちばんよく見える窓の印","검은 삼각형은 날개가 가장 잘 보이는 창 표시"],
+  stOf:["第 {0} 班，共 {1} 班","第 {0} 班，共 {1} 班","Flight {0} of {1}","Vuelo {0} de {1}","Vol {0} sur {1}","Flug {0} von {1}","Voo {0} de {1}","Рейс {0} из {1}","{1}便中 {0}便目","{1}편 중 {0}번째"]
+});
+/* 座位在机身的哪里：[行号, 离机头几米] 两个点之间按比例算。来自各航司这一型的排布（前舱到哪、经济舱从哪一排开始）和座椅间距，误差大约两三排 */
+const ST_ROW={
+  "CX|a333":[40,21.5,72,51],"CX|a359":[40,31,72,57],"CX|a21":[30,12.5,65,38.2],"CA|a321":[1,7,40,38.5],"CA|a333":[31,20,66,54],"MU|c919":[31,10.5,57,32],"MU|a321":[31,10.5,63,38],"MU|a320":[31,10.2,57,31.5],
+  "MU|b73":[31,9,59,31.5],"MU|b737":[31,9.2,54,26],"MU|a332":[31,19.5,64,49.5],"MU|b77w":[31,27,73,65],"MU|b789":[31,20,74,55.5],"HU|b73":[31,9,59,31.8],"CZ|a320":[1,6.8,36,31.5],"ZH|a333":[1,8.5,48,54],"3U|a320":[31,10,60,31.5],
+  "MF|b738":[31,9.2,59,31.6],"UO|a320":[1,6.6,30,30.6],"NZ|a320":[1,6.8,29,30.5],"FR|b738":[1,6.3,33,30.6],"RR|b38m":[1,6.3,33,30.6],"W6|a321":[1,6.3,40,36.2],"BA|a321":[1,6.8,38,37.6],"KQ|b788":[10,18.5,34,47.5],
+  "QR|b77w":[10,20,71,64.5],"QR|b788":[10,19.5,36,47.5],"TK|a321":[1,6.8,34,38],"UA|b77w":[30,33,60,65],"UA|b39m":[7,11,38,34.5],"UA|b772":[20,21,57,56]
+};
+function stDist(L,h){
+  const id=h.id, al=planeAl(L.al,L.reg), k=Object.keys(ST_ROW).filter(k=>{ const [a,m]=k.split("|"); return a===al&&(id.startsWith(m)||(m==="a321"&&id.startsWith("a21"))||(m==="a320"&&id.startsWith("a20"))||(m==="a21"&&/^a(21|321)/.test(id))||(m==="b73"&&/^b(73|38)/.test(id))); }).sort((a,b)=>b.length-a.length)[0];
+  const n=parseInt(L.seat||"",10), r=ST_ROW[k], len=h.L; if(!n) return len*.55; if(!r) return Math.max(7,Math.min(len-9,7+(n-1)*.78));
+  return Math.max(5.5,Math.min(len-8.5,r[1]+(n-r[0])/(r[2]-r[0])*(r[3]-r[1])));
+}
+/* 左 / 右，靠窗 / 中间 / 过道 */
+function stSeat(L){
+  const s=((L.seat||"").match(/([A-Z])$/)||[])[1]||"A", wide=/a330|a350|b777|b787/.test(fam(L.type).k), right=wide?/[FGHJKL]/.test(s):/[DEFHJKL]/.test(s), w=isWindow(L);
+  const ais=!w&&(wide?/[CDGH]/.test(s)||(s==="J"&&L.al==="MU"):s==="C"||s==="D"||(s==="J"&&CN_AL.has(L.al)));
+  return {s,side:right?1:-1,win:w,ais};
+}
+/* 他自己从这一班的窗口拍的照片 */
+const ST_PH={"NZ651|2026-03-21":["kn0030","f1778"],"MU712|2026-03-23":["f2092"],"FR6516|2026-05-14":["f3321"],"HU7056|2025-08-06":["h5089"],"UA2610|2026-10-03":["f8337","g0645"],"UA1170|2026-10-05":["c0924"],"UA869|2026-10-09":["g1644"]};
+const stPhotos=L=>(ST_PH[L.fl+"|"+L.date]||[]).filter(id=>window.GALLERY&&GALLERY.set[id]);
+
+/* ---------- 太阳和月亮：某一时刻正照在地球上的哪一点（误差约半度） ---------- */
+function astro(ms){
+  const n=ms/864e5+2440587.5-2451545, R=D2R, nn=v=>((v%360)+360)%360, gm=280.46061837+360.98564736629*n, ep=23.439*R, g=(357.528+.9856003*n)*R, la=(280.460+.9856474*n+1.915*Math.sin(g)+.020*Math.sin(2*g))*R;
+  const sr=Math.atan2(Math.cos(ep)*Math.sin(la),Math.cos(la)), sd=Math.asin(Math.sin(ep)*Math.sin(la)), M=(134.963+13.064993*n)*R, F=(93.272+13.229350*n)*R, D=(297.850+12.190749*n)*R;
+  const lm=(218.316+13.176396*n+6.289*Math.sin(M)+1.274*Math.sin(2*D-M)+.658*Math.sin(2*D)+.214*Math.sin(2*M)-.186*Math.sin(g))*R, bm=(5.128*Math.sin(F)+.281*Math.sin(M+F)+.278*Math.sin(M-F)+.173*Math.sin(2*D-F))*R;
+  const mr=Math.atan2(Math.sin(lm)*Math.cos(ep)-Math.tan(bm)*Math.sin(ep),Math.cos(lm)), md=Math.asin(Math.sin(bm)*Math.cos(ep)+Math.cos(bm)*Math.sin(ep)*Math.sin(lm));
+  const el=Math.acos(Math.max(-1,Math.min(1,Math.sin(sd)*Math.sin(md)+Math.cos(sd)*Math.cos(md)*Math.cos(sr-mr))));
+  return {sun:[nn(sr/R-gm+180)-180,sd/R],moon:[nn(mr/R-gm+180)-180,md/R],lit:(1-Math.cos(el))/2};
+}
+/* 方向换到飞机的水平坐标：[朝前, 朝上, 朝右] */
+function stDir(sp,lon,lat,hd){
+  const h=(sp[0]-lon)*D2R, d=sp[1]*D2R, p=lat*D2R, H=hd*D2R, e=Math.cos(d)*Math.sin(h), n=Math.sin(d)*Math.cos(p)-Math.cos(d)*Math.sin(p)*Math.cos(h), u=Math.sin(d)*Math.sin(p)+Math.cos(d)*Math.cos(p)*Math.cos(h);
+  return [n*Math.cos(H)+e*Math.sin(H),u,e*Math.cos(H)-n*Math.sin(H)];
+}
+/* 飞到某个时间点（0～1）：位置、航向、高度、当时的世界时间 */
+function stAt(L,t){
+  const q=Math.min(1,1200/L.km), k=Math.max(0,Math.min(1,t-.32*q*Math.sin(2*Math.PI*t)/(2*Math.PI))), g=L.interp(k), hd=heading(L,Math.min(.999,Math.max(.001,k))), [f,d]=L.fr(k), wide=/a330|a350|b777|b787/.test(fam(L.type).k), ss=x=>{ x=Math.max(0,Math.min(1,x)); return x*x*(3-2*x); };
+  const hc=Math.min((wide?11.6:10.7)+((arHash(L.fl+L.date)%9)-4)*.12,2.6+d*.0135), up=Math.min(.36*d,hc*21), dn=Math.min(.40*d,hc*24), a=f*d, b=(1-f)*d, h=.45+(hc-.45)*Math.pow(ss(a/up),.86)*Math.pow(ss(b/dn),.92);
+  return {k,lon:((g[0]+540)%360)-180,lat:g[1],hd,h,hc,ms:L.t0+(L.t1-L.t0)*t,left:L.km*(1-k),up:a<up*.93,dn:b<dn*.93,cl:Math.max(-1,Math.min(1,a<up?1-a/up:b<dn?-(1-b/dn):0))};
+}
+function stCloud(L,t){ const hs=arHash(L.date+L.fl), h1=(hs%97)/97, h2=(hs>>7)%89/89, cov=.52+.26*h2+.09*Math.sin(t*9+h1*7), base=1.0+.8*h1; return {h1,cov,base,th:1.0+2.4*h1*stS(.48,.74,cov)}; }
+/* 窗外那一侧的地面夜里有多亮（0～1），从夜光图上读 */
+function stLit(P,side){ const q=SEAT.lq; if(!q) return 0; let m=0; for(const D of P.h<6?[6,14]:[25,60]){ const a=(P.hd+90*side)*D2R, la=P.lat+D/111.2*Math.cos(a), lo=P.lon+D/(111.3*Math.max(.05,Math.cos(P.lat*D2R)))*Math.sin(a), x=((Math.floor((lo+180)/360*q.width)%q.width)+q.width)%q.width, y=Math.max(0,Math.min(q.height-1,Math.floor((90-la)/180*q.height))); m+=q.data[(y*q.width+x)*4]/510; } return m; }
+/* 从哪一刻开始看：优先窗外正对着日出日落的时候，其次白天，夜里就挑下面有城市灯火或者看得见月亮的时候 */
+function stBest(L,side){
+  let b=.45, bs=-1; for(let i=0;i<=52;i++){ const t=.05+.90*i/52, P=stAt(L,t), A=astro(P.ms), s=stDir(A.sun,P.lon,P.lat,P.hd), al=Math.asin(s[1])/D2R, w=s[2]*side, m=stDir(A.moon,P.lon,P.lat,P.hd), g=Math.exp(-Math.pow((al-1.2)/4.6,2));
+    let v=al>6?1+.35*Math.max(0,1-al/45)+(w>0?0:.12):al<-9?.42+(m[1]>.03&&m[2]*side>.15?.45+.5*A.lit:0):.7; v+=g*(w>.05?1.6+1.5*w:.55); v+=.10*(1-Math.abs(t-.42)); if(al<-9) v+=1.5*Math.min(1,stLit(P,side)*1.5)*(P.h<6?1.2:.75)*(P.h<1.4?.3:1); else if(P.up||P.dn||t<.12||t>.88) v-=.6; const K=stCloud(L,t); if(P.h>K.base-.5&&P.h<Math.min(P.hc-1.6,K.base+K.th)+.9) v-=.9; if(v>bs){ bs=v; b=t; } }
+  return b;
+}
+const stTab=(x,T)=>{ if(x>=T[0][0]) return T[0].slice(1); for(let i=1;i<T.length;i++) if(x>=T[i][0]){ const a=T[i-1], b=T[i], q=(x-b[0])/(a[0]-b[0]); return b.slice(1).map((v,k)=>v+(a[k+1]-v)*q); } return T[T.length-1].slice(1); };
+/* 太阳高度角 → 各处的颜色和亮度（已经包含人眼对明暗的适应） */
+const ST_SUN=[[40,1.42,1.36,1.26],[14,1.40,1.24,1.02],[6,1.36,1.02,.66],[2,1.22,.72,.36],[0,1.02,.50,.24],[-1.6,.66,.30,.20],[-3.2,.20,.09,.09],[-4.6,0,0,0]];      /* 照到云和机翼上的直射光 */
+const ST_AMB=[[40,.36,.50,.74],[14,.34,.46,.68],[4,.30,.34,.50],[0,.24,.25,.40],[-4,.115,.13,.235],[-8,.040,.052,.105],[-12,.015,.021,.044],[-18,.007,.010,.021]];      /* 天空的散射光 */
+const ST_MS=[[40,.31,.44,.60],[14,.30,.40,.54],[5,.27,.30,.40],[0,.17,.15,.23],[-3,.060,.052,.105],[-6,.012,.013,.034],[-10,0,0,0]];      /* 光在空气里反复弹来弹去的那一部分 */
+const ST_EXP=[[40,14],[14,15],[4,17.5],[0,26],[-3,62],[-5,145],[-7,400],[-9,950],[-11,1700],[-13,1900],[-16,1200],[-19,0]];
+
+/* ---------- 着色器 ---------- */
+const ST_VS="varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }";
+/* 噪声贴图：能无缝平铺的“棉花团”噪声，云和霜都用它（在显卡上现算，不用下载） */
+const ST_NOISE=`precision highp float; varying vec2 vUv;
+vec2 h2(vec2 p,float n){ p=mod(p,n); vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)); q+=dot(q,q.yzx+33.33); return fract((q.xx+q.yz)*q.zy); }
+float wor(vec2 u,float n){ vec2 p=u*n,i=floor(p),f=fract(p); float d=1.; for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 g=vec2(float(x),float(y)),r=g+h2(i+g,n)-f; d=min(d,dot(r,r)); } return 1.-sqrt(d); }
+float val(vec2 u,float n){ vec2 p=u*n,i=floor(p),f=fract(p); f=f*f*(3.-2.*f); float a=h2(i,n).x,b=h2(i+vec2(1,0),n).x,c=h2(i+vec2(0,1),n).x,d=h2(i+1.,n).x; return mix(mix(a,b,f.x),mix(c,d,f.x),f.y); }
+void main(){ float v=val(vUv,4.)*.5+val(vUv+.13,8.)*.27+val(vUv+.41,16.)*.15+val(vUv+.77,32.)*.08, w=wor(vUv,5.)*.60+wor(vUv+.21,11.)*.27+wor(vUv+.63,23.)*.13;
+  gl_FragColor=vec4(clamp((mix(w,v,.46)-.30)*1.9,0.,1.),wor(vUv,7.)*.58+wor(vUv+.3,15.)*.28+wor(vUv+.7,31.)*.14,wor(vUv,18.)*.55+wor(vUv+.4,37.)*.30+wor(vUv+.2,71.)*.15,v); }`;
+/* 天空 + 云 + 雾霭。输出：预乘的颜色和不透明度，透明的地方露出下面的地面 */
+const ST_SKY=`precision highp float; varying vec2 vUv;
+uniform sampler2D uN,uPrev; uniform mat3 uCam,uPCam; uniform vec2 uTan,uPTan,uOff,uOc,uPOc; uniform vec3 uS,uM,uL,uLc,uAmb,uFogC,uGnd,uNt,uMs; uniform vec4 uBolt; uniform float uEs,uEm,uH,uBase,uTop,uCov,uCir,uVis,uFr,uBlend,uHaveG,uFog,uMie,uHz;
+#define RE 6371.
+const vec3 bR=vec3(5.80e-3,13.56e-3,33.1e-3), bO=vec3(.65e-3,1.881e-3,.085e-3);
+float chap(float X,float h,float c){ float k=sqrt(X+h); if(c>=0.) return k/(k*c+1.)*exp(-h); float x0=sqrt(max(0.,1.-c*c))*(X+h); return 2.*sqrt(x0)*exp(min(50.,X-x0))-k/(1.-k*c)*exp(-h); }
+vec3 gMs;
+/* 单次散射：沿视线走，每一小段算阳光穿过大气剩下多少（瑞利、米氏、臭氧） */
+vec3 scat(vec3 rd,vec3 L,float y){
+  float mu=dot(rd,L), pr=.0597*(1.+mu*mu)+.018, g=.76, pm=.1194*(1.-g*g)*(1.+mu*mu)/((2.+g*g)*pow(max(1e-4,1.+g*g-2.*g*mu),1.5)), tm=RE*(-y+sqrt(y*y+2.*max(8.,58.-uH)/RE)), cy=sqrt(max(0.,1.-y*y)), oR=0., oM=0., p0=0.;
+  vec2 hz=normalize(rd.xz+vec2(1e-6,0.)); vec3 sR=vec3(0.), sM=vec3(0.);
+  for(int i=0;i<NS;i++){ float a=(float(i)+1.)/float(NS), p1=tm*a*a*(.35+.65*a), d=.5*(p0+p1), ds=p1-p0; p0=p1; float h=max(0.,uH+d*y+d*d*(1.-y*y)/(2.*RE)), dr=exp(-h/8.)*ds, dm=exp(-h/1.25)*ds, c=dot(normalize(vec3(hz.x*cy*d,RE+uH+y*d,hz.y*cy*d)),L);
+    float am=inversesqrt(c*c+.0078), oz=15.*(c>=0.?am:22.65-am); vec3 T=exp(-min(vec3(60.),bR*(oR+.5*dr+8.*chap(RE/8.,h/8.,c))+uMie*1.1*(oM+.5*dm+1.25*chap(RE/1.25,h/1.25,c))+bO*oz)); sR+=T*dr; sM+=T*dm; oR+=dr; oM+=dm; }
+  gMs=1.-exp(-(bR*oR+uMie*oM)*.92); return sR*bR*pr+sM*uMie*pm;
+}
+float cov(vec2 p){ return texture2D(uN,p*.0107).r*.54+texture2D(uN,mat2(.8,-.6,.6,.8)*p*.0431+.37).r*.46; }
+float den(vec3 p,float lod){ float hf=(p.y-uBase)/(uTop-uBase); if(hf<=0.||hf>=1.) return 0.; float v=smoothstep(1.-uCov,1.-uCov+.30,cov(p.xz)), q=v*1.10-hf*(.34+.66*hf); if(q<=0.) return 0.;
+  q-=(1.-texture2D(uN,p.xz*.171+p.y*vec2(.11,-.07)).g)*.42+(1.-texture2D(uN,p.xz*.63+p.y*vec2(-.23,.31)).b)*.17*lod; return clamp(q*3.6,0.,1.)*smoothstep(0.,.10,hf); }
+void main(){
+  vec3 rd=normalize(uCam*vec3((vUv*2.-1.-uOc)*uTan,1.)); float y=rd.y, hz=-sqrt(2.*uH/RE), jit=fract(52.9829189*fract(dot(gl_FragCoord.xy+5.588238*uFr,vec2(.06711056,.00583715))));
+  float ys=max(y,hz+.0012); vec3 rs=normalize(vec3(rd.x,ys,rd.z)), sky=vec3(0.); gMs=vec3(0.); if(uEm>0.) sky+=scat(rs,uM,ys)*uEm; if(uEs>0.) sky+=scat(rs,uS,ys)*uEs; sky+=gMs*uMs; sky+=uNt*(.55+1.2*exp(-max(0.,ys-hz)*7.));
+  vec3 hzc=mix(sky,sky*.42+uAmb*.34,smoothstep(hz-.02,hz-.34,y))*mix(1.,uHz,smoothstep(hz+.002,hz-.035,y)), C=sky; float A=1.;
+  if(y>hz){                                               /* 地平线以上：天空和一层薄薄的卷云 */
+    float dc=RE*(-y+sqrt(y*y+2.*max(.7,12.7-uH)/RE)); vec2 p=uOff+rd.xz*dc; float a=smoothstep(.40,.95,texture2D(uN,p*vec2(.0062,.0021)).r)*(.25+.75*texture2D(uN,p*vec2(.031,.013)+.3).g)*uCir*exp(-dc/210.)*smoothstep(hz,hz+.02,y); C=mix(C,uLc*(.52+1.5*pow(max(0.,dot(rd,uL)),7.))+uAmb*.8,a);
+  }else{
+    float dg=RE*(-y-sqrt(max(0.,y*y-2.*uH/RE))), T=1., wd=0., ws=0.; vec3 c=vec3(0.); float s0=y*y-2.*(uH-uTop)/RE;
+    if(uH>uTop&&s0>0.&&uCov>.01){ float q0=sqrt(s0), d0=RE*(-y-q0), d1=RE*(-y+q0), s1=y*y-2.*(uH-uBase)/RE; if(s1>0.) d1=min(d1,RE*(-y-sqrt(s1))); d1=min(d1,d0+150.);
+      float dt=(d1-d0)/float(NC), t=d0+dt*jit, mu=max(0.,dot(rd,uL)), ph=.62+.35*mu*mu+1.35*pow(mu,9.);
+      if(d0<420.) for(int i=0;i<NC;i++){ if(T<.02) break; vec3 p=vec3(uOff.x+rd.x*t,uH+t*y+t*t*(1.-y*y)/(2.*RE),uOff.y+rd.z*t); float lod=1.-smoothstep(22.,85.,t), a=den(p,lod);
+        if(a>.004){ float ls=den(p+uL*.26,lod)*.40+den(p+uL*.80,lod)*.85, hf=clamp((p.y-uBase)/(uTop-uBase),0.,1.); vec3 S=uLc*ph*exp(-ls*3.1)*(1.-.45*exp(-a*4.))+uAmb*(.42+.75*hf); float bd=dot(p.xz-uBolt.xy,p.xz-uBolt.xy); S+=vec3(.75,.82,1.)*uBolt.w*exp(-bd/(uBolt.z*uBolt.z))*(1.2-hf);
+          float ex=exp(-a*3.4*min(dt,2.6)), w=T*(1.-ex); c+=w*S; wd+=w*t; ws+=w; T*=ex; }
+        t+=dt; } }
+    float f=ws>0.?1.-exp(-(wd/ws)/uVis):0.; c=mix(c,hzc*(1.-T),f); float Th=exp(-dg/uVis)*smoothstep(0.,.012,hz-y+.004); C=c+T*(hzc*(1.-Th)+(1.-uHaveG)*Th*uGnd); A=1.-T*Th*uHaveG;
+  }
+  float fg=uFog*(.86+.28*texture2D(uN,vUv*vec2(.5,.35)+uOff*.35).r); fg=clamp(fg,0.,1.); C=mix(C,uFogC*(.93+.10*rd.y),fg); A=mix(A,1.,fg);
+  vec4 o=vec4(C,A); if(uBlend>0.){ vec3 q=rd*uPCam; if(q.z>0.){ vec2 u=(q.xy/q.z/uPTan+uPOc)*.5+.5; if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.) o=mix(o,texture2D(uPrev,u),uBlend); } } gl_FragColor=o; }`;
+/* 合成：星星、月亮、太阳，再压到屏幕的亮度范围 */
+const ST_MIX=`precision highp float; varying vec2 vUv; uniform sampler2D uT0; uniform mat3 uCam; uniform vec2 uTan,uOc; uniform vec3 uS,uM,uSc; uniform sampler2D uLt; uniform vec4 uGeo; uniform float uH,uStar,uMo,uFr,uCity,uPx;
+float h1(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
+float n2(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(vec3(i,1.)),h1(vec3(i+vec2(1.,0.),1.)),f.x),mix(h1(vec3(i+vec2(0.,1.),1.)),h1(vec3(i+1.,1.)),f.x),f.y); }
+/* 夜里的城市。g：地面坐标（公里），k：卫星夜光图在这里有多亮，fl / fv：一个像素在地面上横着、顺着视线各盖住多少公里，v：视线方向。
+   夜光图一个像素有十公里，近处的样子要自己长出来：先分出一片片镇子和连着它们的路，再把路灯沿着街一盏盏排开；远到分不清时就换成平均亮度 */
+float lamp(vec2 e,vec2 v,vec2 s){ vec2 z=vec2(e.x*v.y-e.y*v.x,dot(e,v))/s; return exp(-dot(z,z)); }
+vec3 city(vec2 g,float k,float fl,float fv,vec2 v){
+  float t=.50*n2(g/6.3)+.32*n2(g/2.3+7.)+.18*n2(g/.8+3.), c=smoothstep(.70-.40*k,.86-.24*k,t), n3=n2(g/13.), n4=n2(g/17.+9.); vec2 rl=abs(fract(vec2(dot(g,vec2(.94,.34))/21.+n3*1.5,dot(g,vec2(-.42,.91))/27.+n4*1.7))-.5)*vec2(21.,27.); float ro=(smoothstep(.16+fv*.5,.03,rl.x)+smoothstep(.16+fv*.5,.03,rl.y))*sqrt(k)*.45*min(1.,.5/(.25+fv)), w=max(c,ro)*(.30+.70*k); if(w<.004) return vec3(0.);
+  vec2 s=max(vec2(.0045),vec2(fl,fv)*.62); s.y=max(s.y,s.x*fv/fl); float B=.95/(3.1416*s.x*s.y);
+  vec2 dc=floor(g/1.9); float an=floor(h1(vec3(dc,5.))*6.)*.262+.1, ca=cos(an), sa=sin(an); vec2 q=vec2(ca*g.x+sa*g.y,-sa*g.x+ca*g.y); vec3 o=vec3(0.);
+  for(int j=0;j<2;j++){ vec2 a=(j==0?vec2(.052,.205):vec2(.064,.37))*(.8+.5*h1(vec3(dc,8.))), p=j==0?q:vec2(q.y,-q.x), u=p/a, i=floor(u), e=(fract(u)-.5)*a; e=j==0?e:vec2(-e.y,e.x); e=vec2(ca*e.x-sa*e.y,sa*e.x+ca*e.y); float rw=h1(vec3(i.y,dc)), on=step(.26,rw)*(.35+1.*h1(vec3(i,9.)))*(.45+.85*h1(vec3(i.y,3.,dc.x))), far=smoothstep(.30,.95,max(s.y/a.y,s.x/a.x*.5)); vec3 hue=rw>.70?vec3(.90,.95,1.):vec3(1.,.63,.29); o+=hue*mix(min(2.6,B*a.x*a.y*.36)*lamp(e,v,s)*on,.115,far)*(j==0?1.:.8); }
+  { vec2 u=g/1.35, i=floor(u), e=(fract(u)-.2-.6*vec2(h1(vec3(i,3.)),h1(vec3(i,17.))))*1.35; float r=h1(vec3(i,29.)); o+=mix(vec3(1.,.74,.42),vec3(.86,.93,1.),step(.55,fract(r*9.)))*step(r,.50)*lamp(e,v,s*1.5)*(.8+2.4*fract(r*37.))*(1.-smoothstep(.5,1.6,fv)); }
+  return o*w; }
+void main(){ vec4 c=texture2D(uT0,vUv); vec3 rd=normalize(uCam*vec3((vUv*2.-1.-uOc)*uTan,1.)), u=c.rgb/max(c.a,.0015); float hz=-sqrt(2.*uH/6371.), up=smoothstep(hz+.004,hz+.10,rd.y);
+  if(uStar>0.&&up>0.){ vec3 q=rd*190., i=floor(q), f=fract(q)-.5; float r=h1(i); if(r>.968){ vec3 o=(vec3(h1(i+7.),h1(i+13.),h1(i+29.))-.5)*.6; float d=length(f-o), m=pow(h1(i+3.),5.); u+=uStar*up*(.10+1.5*m)*smoothstep(.20+.13*m,.0,d)*mix(vec3(1.,.84,.68),vec3(.72,.84,1.),h1(i+41.)); } }
+  if(uMo>0.){ float cm=dot(rd,uM); if(cm>.995){ vec3 a=normalize(cross(uM,vec3(.02,1.,.01))), b=cross(a,uM); vec2 p=vec2(dot(rd,a),dot(rd,b))/.0078; float r2=dot(p,p); if(r2<1.){ vec3 n=a*p.x+b*p.y-uM*sqrt(1.-r2); float l=smoothstep(-.06,.22,dot(n,uS)); u=mix(u,vec3(1.18,1.13,1.02)*(.70+.30*h1(floor(vec3(p*3.,1.)))),smoothstep(1.,.86,r2)*max(l,.035)*uMo); } u+=vec3(.50,.56,.70)*uMo*.10*exp(-(1.-cm)*2600.); } }
+  float cs=dot(rd,uS); if(rd.y>hz) u+=uSc*(smoothstep(.99994,.99998,cs)*9.+exp(-(1.-cs)*5200.)*1.6+exp(-(1.-cs)*420.)*.22);
+  vec3 lt=vec3(0.); if(uCity>.01&&rd.y<hz-.005&&c.a<.97){ float dg=6371.*(-rd.y-sqrt(max(0.,rd.y*rd.y-2.*uH/6371.))); vec2 en=vec2(rd.x*uGeo.z+rd.z*uGeo.w,rd.x*uGeo.w-rd.z*uGeo.z)*dg; float la=uGeo.y+en.y/111.2, cl=max(.05,cos(radians(uGeo.y))), cq=max(.05,cos(radians(floor(la)+.5))), lo=uGeo.x+en.x/(111.32*cl);
+    float k=smoothstep(.030,.80,texture2D(uLt,vec2(lo/360.+.5,la/180.+.5)).r); if(k>.003) lt=city(vec2(lo*111.32*cq,la*111.2),k,dg*uPx,dg*uPx/max(.03,-rd.y),normalize(en+1e-4))*exp(-dg/170.)*uCity*(1.-c.a); }
+  u=1.-exp(-u*1.06); u=mix(vec3(dot(u,vec3(.299,.587,.114))),u,1.10); u=pow(max(u,0.),vec3(1./2.2)); u+=(fract(sin(dot(gl_FragCoord.xy+uFr,vec2(12.9898,78.233)))*43758.5453)-.5)/160.; gl_FragColor=vec4(u*c.a+pow(1.-exp(-lt*1.5),vec3(1./2.2)),c.a); }`;
+/* 机舱：墙、窗框、遮光板、玻璃。uR：窗口中心（像素，左下角为原点）、一米几像素 */
+const ST_CAB=`precision highp float; uniform sampler2D uA,uB,uN,uPhoto; uniform vec3 uR,uCab,uSky,uSun,uFr3; uniform vec2 uPar,uPf,uSp; uniform float uDpr,uSh,uFl,uLo,uHi,uDim,uPh,uGl,uT,uNo,uK; uniform vec4 uGe,uBox;
+float dec(float v,float m){ return pow(v,2.2)*m; }
+float ta(vec2 m,vec2 t){ vec2 u=clamp(m/(uBox.xy*2.)+.5,.0012,.9988); return texture2D(uA,vec2((t.x+u.x)/3.,1.-(t.y+1.-u.y)/2.)).r; }
+float tb(vec2 m,vec2 t){ vec2 u=clamp(m/(uBox.zw*2.)+.5,.0016,.9984); return texture2D(uB,vec2((t.x+u.x)/4.,1.-(t.y+1.-u.y)/4.)).r; }
+vec3 light(float c,float s,float l,float h,float k){ return c*uCab+k*(s*uSky+(l*uLo+h*uHi)*uSun); }
+void main(){
+  vec2 m=(gl_FragCoord.xy/uDpr-uR.xy)/uR.z+uPar, f=vec2(m.x*uFl,m.y); float in1=smoothstep(uBox.z,uBox.z-.012,abs(m.x))*smoothstep(uBox.w,uBox.w-.012,abs(m.y));
+  vec3 col=light(dec(ta(m,vec2(0,0)),uK),dec(ta(m,vec2(1,0)),.40),dec(ta(f,vec2(2,0)),7.5),dec(ta(f,vec2(0,1)),7.5),1.); float a=ta(m,vec2(1,1));
+  if(in1>0.){ float k=smoothstep(0.,.32,uSh), lip=tb(m,vec2(1,2)), ho=tb(m,vec2(0,2));
+    vec3 op=light(dec(tb(m,vec2(0,0)),uK),dec(tb(m,vec2(1,0)),.40),dec(tb(f,vec2(2,0)),7.5),dec(tb(f,vec2(3,0)),7.5),smoothstep(0.,.8,uSh)), cl=light(dec(tb(m,vec2(0,1)),uK),dec(tb(m,vec2(1,1)),.40),dec(tb(f,vec2(2,1)),7.5),dec(tb(f,vec2(3,1)),7.5),1.);
+    float e=uGe.x+uSh*uGe.y; vec2 q=vec2(m.x,m.y-uSh*uGe.y), qf=vec2(q.x*uFl,q.y); vec3 sh=light(dec(tb(q,vec2(0,3)),uK),dec(tb(q,vec2(1,3)),.40),dec(tb(qf,vec2(2,3)),7.5),dec(tb(qf,vec2(3,3)),7.5),1.); float rg=tb(m,vec2(2,2))*(1.-smoothstep(0.,.16,uSh))*uGe.z; sh=mix(sh,cl,rg); float on=smoothstep(e-.0007,e+.0007,m.y)*uGe.z;
+    vec3 c1=mix(mix(cl,op,k),mix(op*(1.-.5*exp(-max(0.,e-m.y)*70.)*uGe.z*step(.001,1.-uSh)),sh,on),lip); float a1=mix(ho,1.,on*lip); col=mix(col,c1,in1); a=mix(a,a1,in1); }
+  col*=mix(vec3(.60,.61,.66),vec3(1.30,1.27,1.20),smoothstep(-.42,.40,m.y))*(1.-.42*smoothstep(.34,.80,length(m*vec2(.86,1.)))); col+=uSky*.0052*exp(-length(m*vec2(1.,.8))*4.6)*mix(.15,1.,uSh)*step(.5,a); vec3 w=1.-exp(-col*1.15); w=pow(w,vec3(1./2.2)); w+=(texture2D(uN,m*7.).a-.5)*.012+(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/200.;
+  /* 玻璃：舱里灯光的倒影、阳光打在划痕上的眩光、边上的一点霜 */
+  float g=1.-a; vec3 gc=uCab*.055*(.5+.5*smoothstep(-.14,.14,m.y+.3*m.x)); float ga=0.;
+  if(g>.002){ vec2 r=m/uFr3.xy; vec2 hb=m-vec2(0.,-uFr3.y*.80); float fr=0., ds=exp(-dot(hb,hb)/.00055)+.05*smoothstep(-.72,-1.,r.y); if(ds*uFr3.z>.03){ vec2 g0=m*300., gi=floor(g0); for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 c=gi+vec2(float(x),float(y)); vec4 n=texture2D(uN,c*.0371+.11); float k=fract(n.a*37.3+n.b*11.7); if(k>ds*.55) continue; vec2 d=g0-c-.5-(vec2(fract(n.g*51.7),fract(n.r*43.1))-.5)*.8; float rr=length(d), rad=.16+.42*fract(n.b*71.), an=atan(d.y,d.x)*3.+n.a*40., arm=abs(sin(an))*rr/3.; fr+=smoothstep(.030,.004,arm)*smoothstep(rad,rad*.25,rr)*(.55+.45*k)+smoothstep(.07,.0,rr)*.5; } fr=min(1.,fr)*uFr3.z; } gc+=fr*(uSky*.050+uSun*.05); ga+=fr*.05;
+    float bh=length(hb); ga+=smoothstep(.0021,.0014,bh)*.5; gc+=smoothstep(.0034,.0021,bh)*smoothstep(.0014,.0021,bh)*uSky*.5;
+    if(uGl>0.){ vec2 d=gl_FragCoord.xy/uDpr-uSp; float dl=length(d)/uR.z, an=atan(d.y,d.x), sc=pow(texture2D(uN,vec2(an*1.9,dl*2.2)).b,3.)+pow(texture2D(uN,vec2(an*5.1+.2,dl*.9)).b,4.); gc+=uSun*uGl*(.16*exp(-dl*13.)+.05*exp(-dl*3.4)+.30*sc*exp(-dl*7.5)); } }
+  vec3 o=gc; if(uDim>0.){ ga=max(ga,uDim*.968); o+=vec3(.0035,.010,.034)*uDim*(uSky.b+.15)*3.; } o=pow(1.-exp(-o),vec3(1./2.2))*min(1.,1.+ga);
+  if(uPh>0.){ vec2 u=m/uFr3.xy*uPf*.5+.5; vec3 pc=texture2D(uPhoto,u).rgb; o=mix(o,pc,uPh); ga=mix(ga,1.,uPh); }
+  gl_FragColor=vec4(w*a+o*g,a+ga*g); }`;
+
+/* ---------- 准备 ---------- */
+const ST_G={std:{hw:.1003,hh:.1370,tr:.3245,e0:-.1652,ex:.72,ez:.54,bx:.22,bz:.28,sh:1,ow:.200,oh:.264,pit:.459,pr:.533},b787:{hw:.1171,hh:.2030,tr:0,e0:-9,ex:.72,ez:.54,bx:.24,bz:.35,sh:0,ow:.222,oh:.345,pit:.525,pr:.610}};
+const V3n=a=>{ const l=Math.hypot(a[0],a[1],a[2])||1; return [a[0]/l,a[1]/l,a[2]/l]; }, crs=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]], stS=(a,b,x)=>{ x=Math.max(0,Math.min(1,(x-a)/(b-a))); return x*x*(3-2*x); };
+function seatCan(){ return !!(G.rp&&window.THREE&&G.rp.capabilities.isWebGL2); }
+function seatInit(){
+  const S=SEAT, r=G.rp; if(S.inited) return; S.inited=true; const U=(o)=>{ const q={}; for(const k in o) q[k]={value:o[k]}; return q; }, V2=()=>new THREE.Vector2(), V=()=>new THREE.Vector3(), M3=()=>new THREE.Matrix3(), low=LOWT();
+  S.qc=new THREE.OrthographicCamera(-1,1,1,-1,0,1); S.qs=new THREE.Scene(); S.qm=new THREE.Mesh(new THREE.PlaneGeometry(2,2)); S.qm.frustumCulled=false; S.qs.add(S.qm);
+  const mk=(fs,u,o)=>new THREE.ShaderMaterial(Object.assign({vertexShader:ST_VS,fragmentShader:fs,uniforms:u,depthTest:false,depthWrite:false,blending:THREE.NoBlending},o||{}));
+  S.nt=new THREE.WebGLRenderTarget(512,512,{wrapS:THREE.RepeatWrapping,wrapT:THREE.RepeatWrapping,minFilter:THREE.LinearMipmapLinearFilter,magFilter:THREE.LinearFilter,generateMipmaps:true,depthBuffer:false});
+  const N=mk(ST_NOISE,{}); stQuad(N,S.nt); N.dispose(); const nx=S.nt.texture; nx.anisotropy=low?2:4;
+  const half=r.extensions.has("EXT_color_buffer_float")||r.extensions.has("EXT_color_buffer_half_float"); S.tt=half?THREE.HalfFloatType:THREE.UnsignedByteType;
+  S.sky=mk(ST_SKY,U({uN:nx,uPrev:null,uCam:M3(),uPCam:M3(),uTan:V2(),uPTan:V2(),uOff:V2(),uOc:V2(),uPOc:V2(),uS:V(),uM:V(),uL:V(),uLc:V(),uAmb:V(),uFogC:V(),uGnd:V(),uNt:V(),uMs:V(),uBolt:new THREE.Vector4(0,0,1,0),uEs:0,uEm:0,uH:11,uBase:1.5,uTop:4,uCov:.5,uCir:.4,uVis:110,uFr:0,uBlend:0,uHaveG:1,uFog:0,uMie:.0036,uHz:1}),{defines:{NS:low?9:13,NC:low?22:36}});
+  S.mix=mk(ST_MIX,U({uT0:null,uCam:M3(),uTan:V2(),uOc:V2(),uS:V(),uM:V(),uSc:V(),uH:11,uStar:0,uMo:0,uFr:0,uLt:null,uGeo:new THREE.Vector4(),uCity:0,uPx:.001}));
+  const w1=new THREE.DataTexture(new Uint8Array([90,90,90,255]),1,1,THREE.RGBAFormat); w1.needsUpdate=true; S.blank=w1;
+  S.cab=mk(ST_CAB,U({uA:w1,uB:w1,uN:nx,uPhoto:w1,uR:V(),uCab:V(),uSky:V(),uSun:V(),uFr3:V(),uPar:V2(),uPf:new THREE.Vector2(1,1),uSp:V2(),uDpr:1,uSh:0,uFl:1,uLo:1,uHi:0,uDim:0,uPh:0,uGl:0,uT:0,uNo:0,uK:.7,uGe:new THREE.Vector4(),uBox:new THREE.Vector4()}),{transparent:true,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendEquation:THREE.AddEquation});
+  S.sc=new THREE.Scene(); const st=studioSetup(r,S.sc); S.key=st.key; S.rim=st.rim; S.rim.intensity=0; S.hemi=new THREE.HemisphereLight(0xffffff,0x888888,.3); S.fl=new THREE.DirectionalLight(0xffffff,0); S.sc.add(S.hemi,S.fl,S.fl.target);
+  S.cam=new THREE.PerspectiveCamera(50,1,.0006,40); S.tex={}; S.ltp=stTex("cabin/lights.webp").then(t=>{ t.wrapS=THREE.RepeatWrapping; S.lt=t; const c=document.createElement("canvas"); c.width=1440; c.height=720; const x=c.getContext("2d",{willReadFrequently:true}); x.drawImage(t.image,0,0,1440,720); S.lq=x.getImageData(0,0,1440,720); }).catch(()=>{}); seatDom();
+}
+/* 画一张铺满的四边形；rect = 只画这几块（像素，左下角为原点） */
+function stQuad(mat,rt,rects,sc){
+  const S=SEAT, r=G.rp, ac=r.autoClear; r.autoClear=false; S.qm.material=mat; r.setRenderTarget(rt||null);
+  if(rects&&rt){ rt.scissorTest=true; for(const q of rects){ rt.scissor.set(Math.max(0,Math.floor(q[0]*sc)),Math.max(0,Math.floor(q[1]*sc)),Math.ceil(q[2]*sc)+1,Math.ceil(q[3]*sc)+1); r.setRenderTarget(rt); r.render(S.qs,S.qc); } rt.scissorTest=false; }
+  else if(rects){ r.setScissorTest(true); for(const q of rects){ r.setScissor(Math.floor(q[0]),Math.floor(q[1]),Math.ceil(q[2])+1,Math.ceil(q[3])+1); r.render(S.qs,S.qc); } r.setScissorTest(false); }
+  else r.render(S.qs,S.qc);
+  r.setRenderTarget(null); r.autoClear=ac;
+}
+function stTex(url){ const S=SEAT; return S.tex[url]||(S.tex[url]=new Promise((res,rej)=>new THREE.TextureLoader().load(url,t=>{ t.generateMipmaps=false; t.minFilter=t.magFilter=THREE.LinearFilter; res(t); },undefined,rej))); }
+
+/* ---------- 界面 ---------- */
+function seatDom(){
+  const S=SEAT, w=S.w=document.createElement("div"); w.id="seat"; w.setAttribute("role","dialog"); w.setAttribute("aria-modal","true");
+  const ic={sh:'<rect x="3.500" y="1.800" width="9" height="12.400" rx="3.600"/><path d="M3.500 7.200h9M6.600 9.300h2.800"/>',sn:'<path d="M2.500 6v4h2.300L8 12.800V3.200L4.800 6zM10.600 5.800a3.200 3.200 0 0 1 0 4.400M12.500 4a5.700 5.700 0 0 1 0 8"/>',ph:'<path d="M2 4.800h2.700l1-1.600h4.600l1 1.600H14v7.700H2z"/><circle cx="8" cy="8.400" r="2.400"/>',ln:'<path d="M6.600 9.400 9.400 6.600M7.200 4.600l1.200-1.200a2.700 2.700 0 0 1 3.900 3.900L11 8.500M8.800 11.400l-1.200 1.200a2.700 2.700 0 0 1-3.900-3.900L5 7.500"/>'}, bt=(k,c)=>'<button type="button" class="st-b '+c+'" data-k="'+k+'"><svg viewBox="0 0 16 16">'+ic[k]+'</svg><span></span></button>';
+  w.innerHTML='<div class="st-hit"></div><header class="st-top"><button type="button" class="st-x"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg><span></span></button><div class="st-pick"><button type="button" class="st-n st-all"><svg viewBox="0 0 16 16"><rect x="2.600" y="2" width="4.200" height="5" rx="1.700"/><rect x="9.200" y="2" width="4.200" height="5" rx="1.700"/><rect x="2.600" y="9" width="4.200" height="5" rx="1.700"/><rect x="9.200" y="9" width="4.200" height="5" rx="1.700"/></svg></button><button type="button" class="st-n" data-d="-1">‹</button><label><select></select></label><button type="button" class="st-n" data-d="1">›</button></div></header>'
+    +'<section class="st-l"><p class="st-no"></p><p class="st-se"></p><p class="st-wi"></p><p class="st-now"></p><p class="st-nt"></p></section>'
+    +'<section class="st-r"><button type="button" class="st-pg"><img alt=""></button><p class="hand"></p></section>'
+    +'<footer class="st-f"><div class="st-t"><b class="st-a"></b><input type="range" min="0" max="1000" step="1"><b class="st-z"></b></div><div class="st-bs">'+bt("sh","")+bt("ph","st-ph")+bt("sn","")+bt("ln","")+'</div><p class="st-hi"></p></footer>';
+  document.body.appendChild(w); const Q=q=>w.querySelector(q); S.el={no:Q(".st-no"),se:Q(".st-se"),wi:Q(".st-wi"),now:Q(".st-now"),nt:Q(".st-nt"),pg:Q(".st-pg"),hand:Q(".st-r .hand"),r:Q(".st-r"),rg:Q("input"),sel:Q("select"),a:Q(".st-a"),z:Q(".st-z"),hi:Q(".st-hi"),x:Q(".st-x"),ph:Q(".st-ph"),sh:Q('[data-k="sh"]'),sn:Q('[data-k="sn"]'),ln:Q('[data-k="ln"]'),hit:Q(".st-hit")};
+  const E=S.el; E.x.onclick=()=>seatClose(); w.querySelectorAll(".st-n[data-d]").forEach(b=>b.onclick=()=>seatStep(+b.dataset.d)); Q(".st-all").onclick=()=>{ if(!WINS.on) winsOpen(); seatClose(); }; E.sel.onchange=()=>seatOpen(LEGS[+E.sel.value]); E.pg.onclick=()=>stPage();
+  E.rg.addEventListener("input",()=>{ S.t=E.rg.value/1000; S.jump=8; stInfo(true); }); E.sh.onclick=()=>{ S.shT=S.shT>.5?0:1; }; E.ph.onclick=()=>stPhoto(); E.sn.onclick=()=>stSound(!S.snd); E.ln.onclick=()=>shareLink(E.ln,S.L);
+  /* 拖动：窗户关着时推遮光板；开着时从上沿往下拉是关窗，其余地方是转头看 */
+  const P=new Map(); let g=null, d0=0, z0=1;
+  E.hit.addEventListener("pointerdown",e=>{ E.hit.setPointerCapture(e.pointerId); P.set(e.pointerId,[e.clientX,e.clientY]); E.hi.classList.add("gone"); if(P.size===2){ const a=[...P.values()]; d0=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]); z0=S.zT; g=null; return; }
+    const R=S.R, D=S.G, y=(R.cy-e.clientY)/R.S, x=(e.clientX-R.cx)/R.S, inH=Math.abs(x)<D.hw*1.35&&Math.abs(y)<D.hh*1.35; g={x:e.clientX,y:e.clientY,yaw:S.yw,pit:S.pt,sh:S.sh,m:0,k:D.sh&&inH&&(S.sh<.5||y>D.hh*.70&&S.z<1.4)?"sh":"look",v:0,ly:e.clientY,lt:e.timeStamp}; });
+  E.hit.addEventListener("pointermove",e=>{ if(!P.has(e.pointerId)) return; P.set(e.pointerId,[e.clientX,e.clientY]); if(P.size===2){ const a=[...P.values()], d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]); if(d0) S.zT=Math.max(1,Math.min(3,z0*d/d0)); return; } if(!g) return; const dx=e.clientX-g.x, dy=e.clientY-g.y; g.m=Math.max(g.m,Math.hypot(dx,dy));
+    if(g.k==="sh"){ const p=Math.max(0,Math.min(1,g.sh-dy/(S.G.tr*S.R.S))); const dt=Math.max(1,e.timeStamp-g.lt); g.v=.7*g.v+.3*(g.ly-e.clientY)/dt; g.ly=e.clientY; g.lt=e.timeStamp; S.shD=p; S.shT=p; }
+    else{ const k=S.fv/H*1.1; S.yw=Math.max(-46,Math.min(46,g.yaw+dx*k*S.side)); S.pt=Math.max(-34,Math.min(24,g.pit+dy*k)); } });
+  const up=e=>{ P.delete(e.pointerId); if(P.size<2) d0=0; if(g&&g.k==="sh"){ S.shD=undefined; S.shT=g.m<6?(S.sh>.5?0:1):Math.abs(g.v)>.35?(g.v>0?1:0):S.sh>.45?1:0; } g=null; };
+  E.hit.addEventListener("pointerup",up); E.hit.addEventListener("pointercancel",up);
+  w.addEventListener("wheel",e=>{ if(e.target.closest(".st-r,select")) return; e.preventDefault(); E.hi.classList.add("gone"); S.zT=Math.max(1,Math.min(3,S.zT*Math.exp(-Math.max(-120,Math.min(120,e.deltaY))*.0016))); },{passive:false});
+  addEventListener("keydown",e=>{ if(!S.on||e.target.closest("select")||document.querySelector(".book.open,.light.open")) return; if(e.key==="Escape"){ e.stopImmediatePropagation(); seatClose(); } else if(e.key===" "&&!e.target.closest("button")){ e.preventDefault(); S.shT=S.shT>.5?0:1; } else if(!e.target.closest("input")&&(e.key==="ArrowLeft"||e.key==="ArrowRight")) seatStep(e.key==="ArrowLeft"?-1:1); },true);
+  LEGS.forEach((L,i)=>{ const o=document.createElement("option"); o.value=i; E.sel.appendChild(o); });
+}
+function stTexts(){
+  const S=SEAT, E=S.el; if(!E) return; E.x.lastElementChild.textContent=T2("stX"); { const a=S.w.querySelector(".st-all"); a.title=T2("wnAll"); a.setAttribute("aria-label",T2("wnAll")); } E.sn.lastElementChild.textContent=T2("stSn"); E.ln.lastElementChild.textContent=T2("copyLink"); E.nt.textContent=T2("stNo"); E.hi.textContent=T2(matchMedia("(pointer:coarse)").matches?"stHm":"stHi"); E.pg.title=T2("stPg"); E.pg.setAttribute("aria-label",T2("stPg"));
+  [...E.sel.options].forEach((o,i)=>{ const L=LEGS[i]; o.textContent=L.date.replace(/-/g,".")+"  "+L.fl+"  "+cn(L.a)+" → "+cn(L.b)+(L.seat?"  "+L.seat:""); }); if(S.on) stCard();
+}
+function stCard(){
+  const S=SEAT, L=S.L, E=S.el, q=stSeat(L), h=S.hd; E.sel.value=L.i; E.no.textContent=L.seat||"—"; E.se.textContent=[L.type?typeName(L.type):"",aln(L.al)].filter(Boolean).join("，").replace("，",LANG.startsWith("zh")||LANG==="ja"?"，":", "); const d=S.gap;
+  E.wi.textContent=(q.win?T2("stWin"):T2(q.ais?"stAis":"stMid"))+(LANG.startsWith("zh")||LANG==="ja"?"。":". ")+(d>1.5?T2("stAh",Math.round(d)):d<-1.5?T2("stBe",Math.round(-d)):T2("stOv")); E.sh.lastElementChild.textContent=T2(S.G.sh?"stSh":"stDm");if(d<1.5&&d>-3.2){ const i=document.createElement("i"); i.className="st-tri"; i.title=T2("stTr"); E.wi.prepend(i); }
+  const m=logMsg(L)||noteTx(L.note)||""; E.hand.textContent=excerpt(m,innerWidth<=860?120:210); E.pg.hidden=!(L.img||L.imgAsset); if(!E.pg.hidden) setLogImg(E.pg.firstChild,L,true); E.r.classList.toggle("none",!m&&E.pg.hidden); E.ph.hidden=!stPhotos(L).length; E.ph.lastElementChild.textContent=T2(S.phT?"stSi":"stRe"); stInfo(true); { const b=S.w.querySelector(".st-bs"); b.classList.remove("tight"); if(S.w.classList.contains("tall")&&b.offsetHeight>52) b.classList.add("tight"); }
+}
+/* 现在飞到哪了 */
+function stOverLand(lon,lat){ for(const f of GEO_LO.feats) if(d3.geoContains(f,[lon,lat])) return f; return null; }
+function stLandName(f){ const a=(window.SFL_ISO||{})[String(f.id).padStart(3,"0")]; try{ if(a) return new Intl.DisplayNames([LANG],{type:"region"}).of(a); }catch(e){} return (f.properties||{}).name||""; }
+function stInfo(force){
+  const S=SEAT, E=S.el, L=S.L, now=performance.now(); if(!force&&now-(S.inf||0)<900) return; S.inf=now; const P=stAt(L,S.t), el=(P.ms-L.t0)/6e4, f=stOverLand(P.lon,P.lat), z=(c,ms)=>new Intl.DateTimeFormat(LANG,{hour:"2-digit",minute:"2-digit",hour12:false,timeZone:CITIES[c].tz}).format(new Date(ms));
+  if(document.activeElement!==E.rg||!force) E.rg.value=Math.round(S.t*1000); E.rg.style.setProperty("--q",(S.t*100).toFixed(1)+"%"); E.rg.setAttribute("aria-valuetext",T2("stEl",hm(Math.max(1,el))));
+  const dl=LANG.startsWith("zh")||LANG==="ja"?["，","。"]:[", ",". "]; E.now.textContent=T2("stEl",hm(Math.max(1,el)))+dl[0]+T2("stAl",fmt(Math.round(P.h*10)*100))+dl[1]+T2("stLa",f?stLandName(f):T2("stSea"))+dl[0]+T2("stTo",cn(L.b),fmt(Math.max(1,P.left)))+(dl[1].trim());
+  E.a.textContent=cn(L.a)+" "+z(L.a,L.t0); E.z.textContent=cn(L.b)+" "+z(L.b,L.t1);      /* 起飞和到达时间 */
+}
+/* 时间轴的底色：这一程的天光（白天、黄昏、夜里） */
+function stTrack(){
+  const S=SEAT, L=S.L, c=[]; for(let i=0;i<=24;i++){ const t=i/24, P=stAt(L,t), s=stDir(astro(P.ms).sun,P.lon,P.lat,P.hd), al=Math.asin(s[1])/D2R, q=al>12?"#7fb4ea":al>4?"#a9c4dc":al>.5?"#ffb765":al>-3?"#f0774f":al>-7?"#6b5a92":al>-13?"#2c3567":"#141a38"; c.push(q+" "+(t*100).toFixed(1)+"%"); } S.el.rg.style.setProperty("--tr","linear-gradient(90deg,"+c.join(",")+")");
+}
+
+/* ---------- 进出 ---------- */
+function seatDefault(){ const c=["UA869","UA1170","CX113","NZ651"].map(f=>LEGS.find(L=>L.fl===f)).filter(Boolean); return c[0]||LEGS[LEGS.length-1]; }
+async function seatOpen(L,o){
+  L=L||SEAT.L||seatDefault(); o=o||{}; if(!L) return; if(!seatCan()){ flash(T2("stNoGl")); return; } const S=SEAT; seatInit(); const tok=++S.tok, first=!S.on;
+  if(first){ if(play.on) pausePlay(); stopPlay(); closeOverlays(); closePaper(); closeCard(); if(selected) closeCity(); S.on=true; S.view={lon:view.lon,lat:view.lat,k:view.k,tilt:view.tilt,bearing:view.bearing}; S.css=[cGLP.style.display]; cGLP.style.display="block"; document.body.classList.add("seat-on"); S.w.classList.add("on"); S.last=performance.now(); G.rp.autoClear=false; requestAnimationFrame(seatFrame); }
+  if(!S.lq){ S.L=L; await Promise.race([S.ltp,new Promise(r=>setTimeout(r,2500))]); if(tok!==S.tok) return; }
+  const q=stSeat(L); S.L=L; S.side=q.side; S.sh=0; S.shT=0; S.shD=undefined; S.shv=0; S.z=S.zT=1; S.phT=S.ph=0; S.jump=20; S.spd=1; S.drift=(arHash(L.fl+L.date)%4000)*.37; S.el.hi.classList.remove("gone"); S.w.classList.add("load");
+  if(S.P){ S.sc.remove(S.P.grp); disposePlane(S.P); S.P=null; }
+  const id=modelId(L.type||"A320",L.al,L.reg), kind=/^b78/.test(id)?"b787":"std"; S.G=ST_G[kind]; S.t=o.t!==undefined?o.t:stBest(L,S.side); S.hd=null; S.gap=0; S.yaw=S.pit=S.yw=S.pt=0; stLay(); stTrack(); S.el.no.textContent=L.seat||"—";
+  const [M,A,B]=await Promise.all([loadModel(id).catch(()=>null),stTex("cabin/"+kind+"-a.webp"),stTex("cabin/"+kind+"-b.webp")]); if(tok!==S.tok) return;
+  const u=S.cab.uniforms; u.uA.value=A; u.uB.value=B; u.uBox.value.set(S.G.ex,S.G.ez,S.G.bx,S.G.bz);
+  if(M){ const h=M.hdr, P=S.P=buildPlaneReal(M,fam(L.type||"A320"),(AIRLINES[L.al]||{}).c||"#888888",L.type||"A320",L.al,L.reg); S.sc.add(P.grp); S.hd=h; S.mats=[]; P.grp.traverse(m=>{ if(m.isSprite) m.scale.multiplyScalar(.42); [].concat(m.material||[]).forEach(x=>{ if(x.isMeshStandardMaterial&&!S.mats.includes(x)) S.mats.push(x); }); });
+    const d=stDist(L,h), x=h.L/2-d, y=h.R*.30, z=Math.sqrt(h.R*h.R-y*y)+.05, tip=S.side>0?h.lights.navR:h.lights.navL, w=stWing(M,S.side,h.R); S.eye=[x*U3,y*U3,S.side*z*U3]; S.gap=x<w[1]?w[1]-x:x>w[0]?-(x-w[0]):0;
+    const a=Math.atan2(tip[0]-x,Math.max(2,Math.abs(tip[2])-z))/D2R; S.yaw0=Math.max(-42,Math.min(38,a*.74)); S.pit0=Math.abs(S.gap)<1.5?-10:-7.5; }
+  else{ S.eye=[0,0,0]; S.yaw0=0; S.pit0=-7; }
+  S.w.classList.remove("load"); stTexts(); stCard(); S.opened=performance.now(); setTimeout(()=>{ if(tok===S.tok&&S.on&&S.shD===undefined) S.shT=1; },first?650:420);
+  if(o.focus!==false) S.el.x.focus({preventScroll:true}); if(S.snd) stSound(true);
+}
+/* 机翼根部从哪到哪（前缘、后缘的 x） */
+function stWing(M,side,R){
+  if(M.wr) return M.wr; const p=M.g.attributes.position, pt=M.g.attributes.part; let a=-99, b=99; for(let i=0;i<p.count;i+=2){ if(pt.getX(i)<.5||pt.getX(i)>1.5) continue; const z=Math.abs(p.getZ(i)); if(z<R+.2||z>R+1.4) continue; const x=p.getX(i); if(x>a) a=x; if(x<b) b=x; } return M.wr=a>b?[a,b]:[3,-4];
+}
+function seatStep(d){ const n=LEGS.length; seatOpen(LEGS[(SEAT.L.i+d+n)%n],{focus:false}); }
+function seatClose(){
+  const S=SEAT; if(!S.on) return; S.on=false; S.tok++; stSound(false,true); S.w.classList.remove("on"); document.body.classList.remove("seat-on"); if(S.P){ S.sc.remove(S.P.grp); disposePlane(S.P); S.P=null; trimTex(); } [S.r0,S.r1].forEach(r=>r&&r.dispose()); S.r0=S.r1=null; S.rk="";
+  const r=G.rp; r.setRenderTarget(null); r.autoClear=true; r.clear(); if(window.czSeatOff) czSeatOff(); cGLP.style.display=S.css[0]; G.planeKey=""; resize(); applyEngine(); lastInput=performance.now(); const L=S.L, m=L.interp(.5); Object.assign(view,S.view); if(L) flyTo(m[0],m[1],L.km>8000?.85:L.km>3000?1.3:2.1,1600,{tilt:0,bearing:0}); hotLeg=L.i; setTimeout(()=>{ if(hotLeg===L.i) hotLeg=-1; },6000); touch();
+}
+function stPage(){ openBook(SEAT.L.i); }
+let stPhI=0;
+function stPhoto(){
+  const S=SEAT, a=stPhotos(S.L); if(!a.length) return; if(S.phT&&stPhI>=a.length-1){ S.phT=0; stPhI=0; S.el.ph.lastElementChild.textContent=T2("stRe"); return; } if(S.phT) stPhI++; else stPhI=0;
+  const id=a[stPhI], ar=GALLERY.set[id][6]||1.5, u=S.cab.uniforms, h=S.G.hw/S.G.hh; new THREE.TextureLoader().load("gallery/"+id+".webp",t=>{ if(!S.on) return; t.minFilter=THREE.LinearFilter; t.generateMipmaps=false; if(S.pht) S.pht.dispose(); S.pht=t; u.uPhoto.value=t; if(ar>h) u.uPf.value.set(h/ar,1); else u.uPf.value.set(1,ar/h); S.phT=1; S.shT=1; S.zT=Math.max(S.zT,1.25); S.el.ph.lastElementChild.textContent=T2(stPhI<a.length-1?"stRe":"stSi"); });
+}
+/* 窗口在屏幕上的位置：电脑上窗在中间、文字在两边；手机上窗在上、文字在下 */
+function stLay(){
+  const S=SEAT, D=S.G, tall=W/H<1.22, s0=tall?Math.min(H*(H<740?.33:.385)/(2*D.hh),W*.60/(2*D.hw)):H*.565/(2*D.hh), cy=tall?58+(D.hh+.045)*s0:H*.43; S.R0={S:s0,cx:W/2,cy,tall}; S.w.classList.toggle("tall",tall); S.w.style.setProperty("--cy",cy+"px"); S.w.style.setProperty("--cl",(W/2-(D.pr-D.ow-.003)*s0)+"px"); S.w.style.setProperty("--cw",((D.pr-2*D.ow-.014)*s0)+"px"); S.w.style.setProperty("--rw",(D.ow*s0)+"px"); S.w.style.setProperty("--wh",(D.hh*s0)+"px"); S.w.style.setProperty("--rh",(D.oh*s0)+"px");
+  S.fv=2*Math.atan(Math.tan(20*D2R)*(H/2)/(D.hh*s0))/D2R; S.lw=W; S.lh=H;
+}
+
+/* ---------- 每一帧 ---------- */
+function seatFrame(now){
+  const S=SEAT; if(!S.on) return; requestAnimationFrame(seatFrame); const dt=Math.min(64,Math.max(1,now-S.last)), s=dt/1000; S.last=now; S.fr++; if(!S.G||!S.R0||document.querySelector(".book.open,.light.open")) return;
+  if(S.lw!==W||S.lh!==H) stLay(); const L=S.L, D=S.G, e1=1-Math.exp(-dt/110), r=G.rp;
+  if(S.shD!==undefined){ S.sh=S.shD; S.shv=0; } else{ S.shv+=(170*(S.shT-S.sh)-23*S.shv)*s; S.sh=Math.max(0,Math.min(1,S.sh+S.shv*s)); if(S.sh>=1||S.sh<=0) S.shv*=.2; }
+  S.z+=(S.zT-S.z)*(1-Math.exp(-dt/150)); S.yaw+=(S.yw-S.yaw)*e1; S.pit+=(S.pt-S.pit)*e1; S.ph+=((S.phT?1:0)-S.ph)*(1-Math.exp(-dt/260)); S.t=Math.min(.995,S.t+dt*S.spd/(L.t1-L.t0));
+  const P=stAt(L,S.t), A=S.as&&Math.abs(S.asm-P.ms)<15e3?S.as:(S.asm=P.ms,S.as=astro(P.ms)), side=S.side, tt=now/1000;
+  /* 飞机的姿态：平飞时机头微微抬起，偶尔轻轻晃一下 */
+  const bump=REDUCED?0:1, th=(2.3+4.2*Math.max(0,P.cl)-1.8*Math.max(0,-P.cl)+bump*(.10*Math.sin(tt*.9)+.05*Math.sin(tt*2.3)))*D2R, ro=(bump*(.55*Math.sin(tt*.21)+.16*Math.sin(tt*.83+1)))*D2R+Math.abs(P.cl)*.05*Math.sin(tt*.17);
+  const Xb=[Math.cos(th),Math.sin(th),0], y0=[-Math.sin(th),Math.cos(th),0], Yb=[y0[0]*Math.cos(ro),y0[1]*Math.cos(ro),Math.sin(ro)], Zb=[-y0[0]*Math.sin(ro),-y0[1]*Math.sin(ro),Math.cos(ro)], lv=v=>[v[0]*Xb[0]+v[1]*Yb[0]+v[2]*Zb[0],v[0]*Xb[1]+v[1]*Yb[1]+v[2]*Zb[1],v[0]*Xb[2]+v[1]*Yb[2]+v[2]*Zb[2]], bv=v=>[v[0]*Xb[0]+v[1]*Xb[1]+v[2]*Xb[2],v[0]*Yb[0]+v[1]*Yb[1]+v[2]*Yb[2],v[0]*Zb[0]+v[1]*Zb[1]+v[2]*Zb[2]];
+  const ya=(S.yaw0+S.yaw)*D2R, pa=(S.pit0+S.pit)*D2R, f=[Math.sin(ya)*Math.cos(pa),Math.sin(pa),side*Math.cos(ya)*Math.cos(pa)], rt=V3n(crs(f,[0,1,0])), up=crs(rt,f), F=lv(f), Rr=lv(rt), Uu=lv(up);
+  /* 窗口：靠近时放大，并慢慢移到屏幕正中 */
+  const R0=S.R0, zq=Math.min(1,(S.z-1)/1.1), R=S.R={S:R0.S*S.z,cx:R0.cx,cy:R0.cy+(H/2-R0.cy)*zq}, oc=[R.cx/W*2-1,1-R.cy/H*2], ty=Math.tan(S.fv/2*D2R), tx=ty*W/H;
+  const sd=stDir(A.sun,P.lon,P.lat,P.hd), md=stDir(A.moon,P.lon,P.lat,P.hd), al=Math.asin(sd[1])/D2R, nf=stS(-7,-14,al), mo=stS(-.02,.12,md[1])*A.lit, lk=al>-4.4||mo<=0?sd:md;
+  const sc=stTab(al,ST_SUN), am=stTab(al,ST_AMB).map((v,i)=>v+nf*mo*[.030,.040,.064][i]), lc=lk===md?[.30*mo,.345*mo,.46*mo]:sc, sW=sd[2]*side;
+  /* 云：每一班不一样，沿途慢慢变 */
+  const {h1,cov,base,th:thk}=stCloud(L,S.t), top=Math.min(P.hc-1.6,base+thk), fog=Math.max(stS(base-.35,base+.1,P.h)*(1-stS(top+.02,top+.75,P.h)),P.h<=base?.30*(1-stS(base-1.4,base-.2,P.h)*.4):0);
+  S.drift+=dt*.00025*1.7*Math.min(24,S.spd); const off=S.drift+P.k*L.km*.012;
+  if(!S.bt||now>S.bt[4]){ const w=nf>.6&&Math.abs(P.lat)<24&&h1>.35; S.bt=[off+(Math.random()*70-20),side*(38+Math.random()*60),3+Math.random()*5,w?now+400+Math.random()*2600:1e18,now+(w?3800+Math.random()*7000:5000)]; } const bq=now-S.bt[3], bolt=bq>0&&bq<420?(Math.sin(bq*.09)>.1?1:.25)*(1-bq/420)*3.2:0;
+  /* 分辨率：窗口占的面积大就降一点 */
+  const area=4*D.hw*D.hh*R.S*R.S, low=LOWT(), want=Math.max(.3,Math.min(1,Math.sqrt((low?52e3:128e3)*(S.qk||1)/Math.min(area,W*H)))), q=[1,.75,.55,.42,.32].find(v=>v<=want+.02)||.32, rk=Math.round(W*q)+"x"+Math.round(H*q); if(S.rk!==rk){ [S.r0,S.r1].forEach(x=>x&&x.dispose()); const o={minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat,type:S.tt,depthBuffer:false,stencilBuffer:false}; const [a,b]=rk.split("x").map(Number); S.r0=new THREE.WebGLRenderTarget(a,b,o); S.r1=new THREE.WebGLRenderTarget(a,b,o); S.rk=rk; S.hist=0; S.q=q; }
+  const rects=[], hwp=D.hw*R.S*1.04+3, hhp=D.hh*R.S*1.04+3; for(let i=-2;i<=2;i++){ const x0=Math.max(0,R.cx+i*D.pit*R.S-hwp), x1=Math.min(W,R.cx+i*D.pit*R.S+hwp), y0=Math.max(0,H-R.cy-hhp), y1=Math.min(H,H-R.cy+hhp); if(x1-x0>2&&y1>y0) rects.push([x0,y0,x1-x0,y1-y0]); }
+  const u=S.sky.uniforms, cam=u.uCam.value; u.uPCam.value.copy(cam); u.uPTan.value.copy(u.uTan.value); u.uPOc.value.copy(u.uOc.value); cam.set(Rr[0],Uu[0],F[0],Rr[1],Uu[1],F[1],Rr[2],Uu[2],F[2]); u.uTan.value.set(tx,ty); u.uOc.value.set(oc[0],oc[1]);
+  u.uOff.value.set(off,0); u.uS.value.set(...sd); u.uM.value.set(...md); u.uL.value.set(...lk); u.uLc.value.set(...lc); u.uAmb.value.set(...am); { const q=(S.stb||0)*.016; u.uFogC.value.set(am[0]*1.15+lc[0]*.20+q,am[1]*1.12+lc[1]*.20+q,am[2]*1.08+lc[2]*.20+q*1.1); } { const q=stTab(al,ST_MS); u.uMs.value.set(q[0],q[1],q[2]); } u.uNt.value.set(.0042*nf,.0064*nf,.0150*nf);
+  u.uGnd.value.set(.020*(am[0]+lc[0]),.052*(am[1]+lc[1]),.085*(am[2]+lc[2])); u.uBolt.value.set(S.bt[0],S.bt[1],S.bt[2],bolt); u.uEs.value=stTab(al,ST_EXP)[0]; u.uEm.value=nf*mo*.62; u.uH.value=P.h; u.uBase.value=base; u.uTop.value=top; u.uCov.value=Math.max(.44,Math.min(.84,cov)); u.uCir.value=.25+.6*h1; u.uFr.value=S.fr%64; u.uFog.value=fog; u.uHaveG.value=window.CZ&&CZ.on?1:0; u.uVis.value=stTab(al,[[20,120],[0,95],[-6,150],[-14,190]])[0]*(.36+.64*stS(1,9.5,P.h)); u.uHz.value=stTab(al,[[4,1],[0,.86],[-4,.46],[-8,.24],[-14,.30],[-18,.55]])[0];
+  const steady=S.hist>0&&!S.jump; u.uBlend.value=steady?(low?.80:.86):0; if(S.jump) S.jump--; u.uPrev.value=S.r0.texture; stQuad(S.sky,S.r1,rects,S.q); [S.r0,S.r1]=[S.r1,S.r0]; S.hist++;
+  /* 地面 */
+  if(window.CZ&&CZ.on&&window.czSeat){ const Hd=P.hd*D2R, enu=v=>[v[0]*Math.sin(Hd)+v[2]*Math.cos(Hd),v[0]*Math.cos(Hd)-v[2]*Math.sin(Hd),v[1]]; if(S.sh>.02&&(S.fr%(S.gs||2)===0||S.jump||Math.abs(S.yw-S.yaw)>.05)) czSeat({lon:P.lon,lat:P.lat,h:P.h*1000,d:enu(F),u:enu(Uu),tx,ty,ox:oc[0],oy:oc[1],ms:P.ms}); }
+  /* 天空、云 → 屏幕 */
+  r.setRenderTarget(null); r.setClearColor(0,0); r.clear(); const m=S.mix.uniforms; m.uT0.value=S.r0.texture; m.uCam.value.copy(cam); m.uTan.value.set(tx,ty); m.uOc.value.set(oc[0],oc[1]); m.uS.value.set(...sd); m.uM.value.set(...md); m.uSc.value.set(sc[0]*1.0,sc[1]*1.0,sc[2]*1.0); m.uH.value=P.h; m.uStar.value=nf*(1-fog)*1.5; m.uMo.value=stS(-3,-9,al)*(1-fog)*stS(-.05,0,md[1]); m.uFr.value=S.fr%97; m.uLt.value=S.lt||S.blank; m.uCity.value=S.lt?stS(-3.5,-8,al)*(1-fog):0; m.uGeo.value.set(P.lon,P.lat,Math.sin(P.hd*D2R),Math.cos(P.hd*D2R)); m.uPx.value=2*ty/H/r.getPixelRatio(); stQuad(S.mix,null,rects);
+  /* 机翼 */
+  if(S.P){ const lb=bv(lk), lm=Math.max(...lc,.0001), lum=.3*am[0]+.59*am[1]+.11*am[2], c=S.cam; S.key.position.set(lb[0]*3,Math.max(.12,lb[1])*3,lb[2]*3); S.key.color.setRGB(lc[0]/lm,lc[1]/lm,lc[2]/lm); S.key.intensity=lm*(.58-.20*stS(12,45,al))*(1-fog*.85); const am1=Math.max(...am); S.hemi.color.setRGB(am[0]/am1,am[1]/am1,am[2]/am1); S.hemi.groundColor.setRGB((am[0]+lc[0]*.22)/(am1+lm*.22),(am[1]+lc[1]*.22)/(am1+lm*.22),(am[2]+lc[2]*.22)/(am1+lm*.22)); S.hemi.intensity=am1*(.68-.20*stS(12,45,al))+fog*.12*(1-nf); for(const x of S.mats) x.envMapIntensity=Math.min(.42,lum*.66);
+    blinkLights(S.P,now); const stb=S.P.strobes, on=stb.some(x=>x.visible&&(x.material.opacity===undefined||x.material.opacity>.3)); S.fl.intensity=on?.75*nf:0; S.stb=on?nf*fog:0; S.fl.position.set(-.35,.5,side*1.3); const day=1-nf; stb.concat(S.P.beacons).forEach(x=>x.material.opacity=.45+.55*nf);
+    c.fov=S.fv; c.aspect=W/H; c.position.set(...S.eye); c.up.set(0,1,0); c.lookAt(S.eye[0]+f[0],S.eye[1]+f[1],S.eye[2]+f[2]); c.updateProjectionMatrix(); c.projectionMatrix.elements[8]=-oc[0]; c.projectionMatrix.elements[9]=-oc[1]; c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); c.updateMatrixWorld(); r.render(S.sc,c); }
+  /* 机舱 */
+  const w=S.cab.uniforms, sx=-side*sd[0], cb=stTab(al,[[14,.170,.172,.176],[2,.100,.092,.096],[-5,.062,.066,.086],[-12,.040,.047,.070]]), sk=stTab(al,[[30,3.9,4.5,5.3],[10,3.5,3.9,4.5],[2,3.0,2.3,2.1],[-1,2.3,1.45,1.35],[-4,.78,.62,.86],[-8,.20,.22,.40],[-14,.045,.055,.10]]), hq=stS(15,34,al), si=stS(.03,.34,sW)*(1-fog)*stS(-3.4,-.6,al), bs=now<S.opened+1e9?1:1;
+  w.uR.value.set(R.cx,H-R.cy,R.S); w.uDpr.value=r.getPixelRatio(); w.uCab.value.set(...cb); const mb=1+nf*mo*(md[2]*side>.1?1.5:.3); w.uSky.value.set(sk[0]*mb,sk[1]*mb,sk[2]*mb).multiplyScalar(1+fog*.35); w.uSun.value.set(sc[0]*si*.62,sc[1]*si*.62,sc[2]*si*.62); w.uFl.value=sx>=0?1:-1; w.uLo.value=1-hq; w.uHi.value=hq; w.uSh.value=D.sh?S.sh:1; w.uDim.value=D.sh?0:1-S.sh; w.uGe.value.set(D.e0,D.tr,D.sh,0); w.uFr3.value.set(D.hw,D.hh,stS(25,200,(P.ms-L.t0)/6e4)*stS(5,9,P.h)*.85); w.uPh.value=S.ph; w.uT.value=tt%1000;
+  w.uPar.value.set((S.yaw*.00042*side*-1)+bump*.00035*Math.sin(tt*1.7),S.pit*.00030+bump*.0005*Math.sin(tt*2.9)*(.4+fog)); { const v=[sd[0]*Rr[0]+sd[1]*Rr[1]+sd[2]*Rr[2],sd[0]*Uu[0]+sd[1]*Uu[1]+sd[2]*Uu[2],sd[0]*F[0]+sd[1]*F[1]+sd[2]*F[2]]; if(v[2]>.05){ const px=(v[0]/v[2]/tx+oc[0]+1)/2*W, py=(v[1]/v[2]/ty+oc[1]+1)/2*H; w.uSp.value.set(px,py); w.uGl.value=si>0&&al>-2?1.1*(1-fog)*stS(1.6,.7,Math.hypot((px-R.cx)/(D.hw*R.S),(py-(H-R.cy))/(D.hh*R.S))):0; } else w.uGl.value=0; }
+  stQuad(S.cab,null);
+  S.el.r.style.opacity=S.w.classList.contains("tall")?"":1-zq; S.w.classList.toggle("lean",zq>.25); stInfo(); if(S.au) stSoundTick(P);
+  /* 慢的显卡：自动降低云的清晰度，再慢就少画几次地面 */
+  S.ft=(S.ft||16)*.95+dt*.05; if(!REC&&S.fr%80===0&&!document.hidden&&now-S.opened>2500){ if(S.ft>30&&(S.qk||1)>.3){ S.qk=(S.qk||1)*.66; S.gs=Math.min(5,(S.gs||2)+1); S.ft=20; } }
+}
+
+/* ---------- 声音：引擎和空调的低频噪声，全部现场合成 ---------- */
+function stSound(on,quiet){
+  const S=SEAT; if(!quiet) S.snd=on; if(S.el) S.el.sn.setAttribute("aria-pressed",!!on); if(on&&!S.au){ const X=window.AudioContext||window.webkitAudioContext; if(!X) return; const c=new X(), n=c.sampleRate*4, b=c.createBuffer(2,n,c.sampleRate); for(let k=0;k<2;k++){ const d=b.getChannelData(k); let y=0; for(let i=0;i<n;i++){ y+=(Math.random()*2-1)*.045; y*=.996; d[i]=y; } const m=2200; for(let i=0;i<m;i++){ const q=i/m; d[i]=d[i]*q+d[n-m+i]*(1-q); } }
+    const src=c.createBufferSource(); src.buffer=b; src.loop=true; src.loopEnd=(n-2200)/c.sampleRate; const lp=c.createBiquadFilter(); lp.type="lowpass"; lp.frequency.value=520; const pk=c.createBiquadFilter(); pk.type="peaking"; pk.frequency.value=118; pk.Q.value=1.1; pk.gain.value=7; const hs=c.createBiquadFilter(); hs.type="bandpass"; hs.frequency.value=2600; hs.Q.value=.4; const hg=c.createGain(); hg.gain.value=.55; const g=c.createGain(); g.gain.value=0; src.connect(lp); lp.connect(pk); pk.connect(g); src.connect(hs); hs.connect(hg); hg.connect(g);
+    const o=c.createOscillator(), og=c.createGain(); o.frequency.value=86; og.gain.value=.010; o.connect(og); og.connect(g); g.connect(c.destination); src.start(); o.start(); S.au={c,g,lp,o}; }
+  if(S.au){ const {c,g}=S.au; if(on) c.resume(); g.gain.cancelScheduledValues(c.currentTime); g.gain.setTargetAtTime(on?.55:0,c.currentTime,on?.7:.18); if(!on){ const a=S.au; setTimeout(()=>{ if(!SEAT.snd||!SEAT.on){ try{ a.c.close(); }catch(e){} if(SEAT.au===a) SEAT.au=null; } },900); } }
+}
+function stSoundTick(P){ const a=SEAT.au; if(!a||SEAT.fr%30) return; const k=Math.max(0,P.cl), t=a.c.currentTime; a.lp.frequency.setTargetAtTime(500+380*k-120*Math.max(0,-P.cl),t,1.2); a.o.frequency.setTargetAtTime(86+22*k-16*Math.max(0,-P.cl),t,1.6); }
+
+
+/* ================= 五十五扇窗 =================
+   一班飞机一扇窗，排成一面舱壁：遮光板一扇扇打开，点哪扇就坐到哪扇旁边。
+   小图是从每一班的预览图里抠出来的（tools/windows.py）；新加的航班还没有图，就先关着遮光板。 */
+const WINS={on:false,w:null,b:[],t0:0,done:false};
+Object.assign(UI2,{
+  wnH:["{0} 班飞机，{0} 扇窗","{0} 班飛機，{0} 扇窗","{0} flights, {0} windows","{0} vuelos, {0} ventanillas","{0} vols, {0} hublots","{0} Flüge, {0} Fenster","{0} voos, {0} janelas","Рейсов: {0}, окон: {0}","{0}便、{0}の窓","비행 {0}편, 창문 {0}개"],
+  wnP:["窗外是按那一班的日期、时间和座位画出来的。点一扇，坐进去。","窗外是按那一班的日期、時間和座位畫出來的。點一扇，坐進去。","Each view is drawn from that flight's date, time and seat. Pick one and sit down.","Cada vista está dibujada según la fecha, la hora y el asiento de ese vuelo. Elige una y siéntate.","Chaque vue est dessinée d'après la date, l'heure et le siège du vol. Choisissez-en une et asseyez-vous.","Jede Aussicht ist nach Datum, Uhrzeit und Sitzplatz des Fluges gezeichnet. Such dir eine aus und setz dich.","Cada vista foi desenhada com a data, a hora e o assento daquele voo. Escolha uma e sente-se.","Вид за окном нарисован по дате, времени и месту каждого рейса. Выберите окно и садитесь.","窓の外は、その便の日付と時刻、座席をもとに描いたものです。ひとつ選んで座ってみてください。","창밖은 그 비행의 날짜와 시간, 좌석을 바탕으로 그렸어요. 하나를 골라 앉아 보세요."],
+  wnAll:["全部的窗","全部的窗","All windows","Todas las ventanillas","Tous les hublots","Alle Fenster","Todas as janelas","Все окна","すべての窓","모든 창문"]
+});
+function winsDom(){
+  const S=WINS, w=S.w=document.createElement("div"); w.id="wins"; w.setAttribute("role","dialog"); w.setAttribute("aria-modal","true"); w.setAttribute("aria-labelledby","wnH");
+  w.innerHTML='<header><div><h2 id="wnH"></h2><p></p></div><button type="button" class="wn-x"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg><span></span></button></header><div class="wn-g"></div>'; S.hd=w.firstChild; S.g=w.lastChild;
+  S.b=LEGS.map((L,i)=>{ const k=legKey(L), d=(window.SFL_WIN||{})[k], b=document.createElement("button"); b.type="button"; b.className="wn"+(d&&d[0]?" k7":""); b.innerHTML='<span class="wn-w"><img alt="" decoding="async"><i></i></span><b></b><small></small>'; if(d) b.style.cssText="--g:"+d[1]+";--l:"+d[2]; b.onclick=()=>{ if(seatCan()) seatOpen(L); else{ winsClose(); openCard(L.i); } }; S.g.appendChild(b); return b; });
+  w.querySelector(".wn-x").onclick=()=>winsClose(); document.body.appendChild(w); addEventListener("resize",()=>{ if(S.on) winsLay(); });
+  addEventListener("keydown",e=>{ if(!S.on||SEAT.on||document.querySelector(".book.open,.light.open")) return; if(e.key==="Escape"){ e.stopImmediatePropagation(); winsClose(); return; } const i=S.b.indexOf(document.activeElement), d={ArrowLeft:-1,ArrowRight:1,ArrowUp:-S.c,ArrowDown:S.c}[e.key]; if(d&&i>=0){ e.preventDefault(); const t=S.b[i+d]; if(t) t.focus(); } },true); winsTexts();
+}
+function winsTexts(){ const S=WINS; if(!S.w) return; S.w.querySelector("h2").textContent=T2("wnH",LEGS.length); S.w.querySelector("p").textContent=T2("wnP"); S.w.querySelector(".wn-x span").textContent=T2("gsQuit"); S.b.forEach((b,i)=>{ const L=LEGS[i]; b.children[1].textContent=L.fl; b.children[2].textContent=cn(L.a)+" → "+cn(L.b); b.title=longDate(L.date)+(L.seat?"  "+L.seat:""); b.setAttribute("aria-label",L.fl+" "+cn(L.a)+" → "+cn(L.b)+" "+longDate(L.date)); }); }
+/* 电脑上让所有的窗一屏放得下，手机上四扇一排往下滑 */
+function winsLay(){
+  const S=WINS, n=LEGS.length, w=S.w.clientWidth, h=innerHeight; let c=11, v=0, g=16; if(w<=860){ c=w<350?3:w<600?4:6; v=((w-24)/c-13)*1.36; g=18; }
+  else{ const top=S.hd.offsetHeight, room=h-top-32, pad=36, lab=44; for(let k=6;k<=20;k++){ const r=Math.ceil(n/k), q=Math.min((room-14*(r-1))/r-lab,((w-2*pad)/k-26)*1.36); if(q>v){ v=q; c=k; } } v=Math.max(80,v); { const r=Math.ceil(n/c); g=Math.max(14,Math.min(46,(room-r*(v+lab))/Math.max(1,r-1))); } }
+  S.c=c; S.g.style.setProperty("--c",c); S.g.style.setProperty("--wh",v.toFixed(1)+"px"); S.g.style.setProperty("--rg",g.toFixed(1)+"px");
+}
+function winsOpen(){
+  const S=WINS; if(S.on) return; if(!S.w) winsDom(); if(play.on) pausePlay(); stopPlay(); closeOverlays(); closePaper(); closeCard(); if(selected) closeCity(); S.on=true; S.w.scrollTop=0; S.w.classList.add("on"); winsLay(); S.w.querySelector(".wn-x").focus({preventScroll:true}); if(S.done) return; S.done=true;
+  const t0=performance.now()+480; S.b.forEach((b,i)=>{ const L=LEGS[i], im=b.querySelector("img"), k=legKey(L); if(!(window.SFL_WIN||{})[k]){ b.classList.add("no"); im.remove(); return; } im.onload=()=>setTimeout(()=>b.classList.add("op"),REDUCED?0:Math.max(0,t0+i*26-performance.now())); im.onerror=()=>{ b.classList.add("no"); im.remove(); }; im.src="cabin/w/"+k+".webp"; });
+}
+function winsClose(){ const S=WINS; if(!S.on) return; S.on=false; S.w.classList.remove("on"); lastInput=performance.now(); resize(); touch(); }
+{ const b=$("bSeat"); if(b) b.addEventListener("click",()=>winsOpen()); }
+
+/* ================= 猜猜这是哪 =================
+   五张他自己拍的照片，在地球上点出拍摄的地方，按距离算分。照片都是网站里已经公开的那些。 */
+const GUESS={on:false,st:"",i:0,R:[],pin:null,q:0,t0:0};
+/* 看得出线索的照片：[编号, 拍摄地经度, 纬度, 离城市远（答案写国家名）, 简体|繁體|英文]。站在哪儿拍的只能大概定位，所以离得 40 公里以内都算满分 */
+const GS_P=[["c6869",-.0754,51.5055,0,"伦敦塔桥|倫敦塔橋|Tower Bridge"],["g6890",-.1246,51.5007,0,"大本钟|大本鐘|Big Ben"],["ku0028",-.1196,51.5033,0,"泰晤士河边的伦敦眼|泰晤士河邊的倫敦眼|The London Eye"],["g6911",-.1217,51.5011,0,"粉色天空下的国会大厦|粉色天空下的國會大廈|The Houses of Parliament"],
+  ["c7672",.155,50.756,1,"七姐妹白崖|七姐妹白崖|The Seven Sisters cliffs"],["c6983",12.4922,41.8902,0,"斗兽场|鬥獸場|The Colosseum"],["ku0020",12.4769,41.8986,0,"万神殿|萬神殿|The Pantheon"],["c6928",12.4833,41.9009,0,"特雷维喷泉|特雷維噴泉|The Trevi Fountain"],
+  ["g7011",12.4853,41.8925,0,"古罗马广场|古羅馬廣場|The Roman Forum"],["d7001",12.4831,41.8946,0,"维克多·伊曼纽尔二世纪念堂|維克多·伊曼紐二世紀念堂|The Victor Emmanuel II Monument"],["ku0009",-21.9312,64.1456,0,"彩虹街|彩虹街|Rainbow Street"],["g7450",-21.9266,64.1417,0,"哈尔格林姆教堂|哈爾格林姆教堂|Hallgrímskirkja"],
+  ["c7468",-21.90,64.15,0,"峡湾日落|峽灣日落|Sunset over the fjord"],["c8113",37.25,-2.65,1,"乞力马扎罗山|乞力馬扎羅山|Kilimanjaro"],["g8726",35.14,-1.49,1,"草原上的长颈鹿|草原上的長頸鹿|A giraffe on the savanna"],["c8594",35.14,-1.49,1,"草原上的大象|草原上的大象|An elephant on the savanna"],
+  ["g8330",36.35,-.77,1,"奈瓦沙湖的枯树|奈瓦沙湖的枯樹|Lake Naivasha"],["f5236",35.14,-1.49,1,"马赛马拉的狮子|馬賽馬拉的獅子|A lion in the Maasai Mara"],["g8977",28.9741,41.0256,0,"加拉塔塔|加拉塔塔|Galata Tower"],["d6345",28.9768,41.0054,0,"蓝色清真寺|藍色清真寺|The Blue Mosque"],
+  ["c8979",28.9730,41.0195,0,"金角湾|金角灣|The Golden Horn"],["d9046",28.9784,41.0086,0,"街头的烤玉米摊|街頭的烤玉米攤|A roast corn stall"],["g9121",28.9750,41.0190,0,"钓鱼的人和他的猫|釣魚的人和他的貓|A fisherman and his cat"],["g9536",34.8289,38.6431,0,"热气球掠过仙人烟囱|熱氣球掠過仙人煙囪|A balloon over the fairy chimneys"],
+  ["c9466",34.8400,38.6500,0,"热气球与红色老爷车|熱氣球與紅色老爺車|Balloons and a red vintage car"],["g9303",34.8055,38.6303,0,"乌奇萨城堡|烏奇薩城堡|Uçhisar Castle"],["c9341",34.8500,38.6400,0,"山谷|山谷|The valleys"],["km0007",101.7117,3.1579,0,"双子塔|雙子塔|The Petronas Towers"],
+  ["c7810",102.2493,2.1944,1,"马六甲的荷兰红屋|馬六甲的荷蘭紅屋|The Stadthuys in Malacca"],["c7874",101.6840,3.2379,0,"黑风洞|黑風洞|Batu Caves"],["d7794",102.2502,2.1917,1,"马六甲的圣地亚哥城门|馬六甲的聖地牙哥城門|Porta de Santiago in Malacca"],["c7911",100.4889,13.7437,0,"郑王庙|鄭王廟|Wat Arun"],
+  ["g7910",100.5170,13.7390,0,"夜里的华蓝蓬火车站|夜裡的華藍蓬火車站|Hua Lamphong station at night"],["d7914",100.4889,13.7437,0,"郑王庙的瓷片|鄭王廟的瓷片|Porcelain on Wat Arun"],["g9911",-122.4783,37.8199,0,"金门大桥|金門大橋|The Golden Gate Bridge"],["c0070",-122.4098,37.8087,0,"39 号码头的海狮|39 號碼頭的海獅|Sea lions at Pier 39"],
+  ["g0343",-122.4058,37.7941,0,"唐人街的红灯笼|唐人街的紅燈籠|Red lanterns in Chinatown"],["g0866",-118.3217,34.1341,0,"日落时的好莱坞标志|日落時的好萊塢標誌|The Hollywood Sign at sunset"],["c0745",-118.3267,34.1016,0,"星光大道|星光大道|The Hollywood Walk of Fame"],["g1488",-157.8048,21.2594,0,"从钻石头俯瞰威基基|從鑽石頭俯瞰威基基|Waikiki from Diamond Head"],
+  ["c1035",-157.8270,21.2760,0,"威基基海滩|威基基海灘|Waikiki Beach"],["f1659",174.7633,-36.8485,0,"海港边的市中心|海港邊的市中心|The city from the harbour"],["kn0037",174.7633,-36.8485,0,"海港黄昏|海港黃昏|The harbour at dusk"],["kn0019",169.1176,-44.6980,1,"瓦纳卡湖里的那棵树|瓦納卡湖裡的那棵樹|That Wānaka Tree"],
+  ["kn0007",168.6626,-45.0312,0,"从山上往下看|從山上往下看|The town from the hill"],["ks0004",103.9894,1.3602,0,"星耀樟宜的雨漩涡|星耀樟宜的雨漩渦|The Rain Vortex at Jewel Changi"],["ks0012",103.8636,1.2816,0,"擎天树|擎天樹|Supertrees"],["ks0024",103.8610,1.2834,0,"滨海湾金沙|濱海灣金沙|Marina Bay Sands"],
+  ["g6841",121.4998,31.2397,0,"陆家嘴夜景|陸家嘴夜景|Lujiazui at night"],["h4768",121.4903,31.2400,0,"外滩的老建筑|外灘的老建築|Old buildings on the Bund"],["f2092",151.15,-33.84,0,"从飞机上往下看|從飛機上往下看|The view from the plane"]];
+Object.assign(UI2,{
+  gsBtn:["猜猜这是哪","猜猜這是哪","Where was this?","¿Dónde es esto?","C'était où ?","Wo war das?","Onde foi isto?","Где это было?","ここはどこ？","여기는 어디?"],
+  gsAsk:["这张照片是在哪里拍的？","這張照片是在哪裡拍的？","Where did I take this photo?","¿Dónde tomé esta foto?","Où ai-je pris cette photo ?","Wo habe ich dieses Foto gemacht?","Onde tirei esta foto?","Где я сделал это фото?","この写真を撮ったのはどこ？","이 사진은 어디서 찍었을까요?"],
+  gsTap:["在地球上点一下，可以转、可以放大","在地球上點一下，可以轉、可以放大","Tap the globe. You can spin and zoom it.","Toca el globo. Puedes girarlo y acercarlo.","Touchez le globe. Vous pouvez le tourner et zoomer.","Tippe auf den Globus. Drehen und Zoomen geht auch.","Toque no globo. Dá para girar e aproximar.","Нажмите на глобус. Его можно вращать и приближать.","地球をタップ。回転も拡大もできます","지구본을 눌러 보세요. 돌리고 확대할 수 있어요"],
+  gsOk:["就是这里","就是這裡","That's my guess","Es aquí","C'est ici","Hier war es","É aqui","Здесь","ここだ","여기예요"],
+  gsNext:["下一张","下一張","Next photo","Siguiente foto","Photo suivante","Nächstes Foto","Próxima foto","Следующее фото","次の写真","다음 사진"],
+  gsSee:["看成绩","看成績","See my score","Ver mi puntuación","Voir mon score","Mein Ergebnis","Ver minha pontuação","Мой результат","結果を見る","점수 보기"],
+  gsDist:["差了 {0} 公里，得 {1} 分","差了 {0} 公里，得 {1} 分","{0} km off, {1} points","A {0} km, {1} puntos","À {0} km, {1} points","{0} km daneben, {1} Punkte","Errou por {0} km, {1} pontos","Мимо на {0} км, очков: {1}","{0} km 差で {1} 点","{0}km 차이, {1}점"],
+  gsHit:["就在这里，满分 {1} 分","就在這裡，滿分 {1} 分","Spot on, {1} points","En el clavo, {1} puntos","En plein dans le mille, {1} points","Volltreffer, {1} Punkte","Na mosca, {1} pontos","Точно в цель, очков: {1}","ぴったり！ {1} 点","정확해요, {1}점"],
+  gsWhere:["{0}，{1}拍的","{0}，{1}拍的","{0}, taken on {1}","{0}, tomada el {1}","{0}, prise le {1}","{0}, aufgenommen am {1}","{0}, tirada em {1}","{0}, снято {1}","{0}、{1}に撮影","{0}, {1}에 찍음"],
+  gsEnd:["{0} 分","{0} 分","{0} points","{0} puntos","{0} points","{0} Punkte","{0} pontos","Очков: {0}","{0} 点","{0}점"],
+  gsMax:["五张照片，满分 5,000 分。","五張照片，滿分 5,000 分。","Five photos, 5,000 points at most.","Cinco fotos, máximo 5.000 puntos.","Cinq photos, 5 000 points au maximum.","Fünf Fotos, höchstens 5.000 Punkte.","Cinco fotos, no máximo 5.000 pontos.","Пять фото, максимум 5000 очков.","写真5枚、5,000点満点。","사진 5장, 만점 5,000점."],
+  gsR0:["你大概也去过这些地方。","你大概也去過這些地方。","You've probably been to these places too.","Seguro que tú también has estado allí.","Vous y êtes sans doute allé aussi.","Da warst du bestimmt auch schon.","Você também já deve ter ido lá.","Похоже, вы там тоже бывали.","きっと、あなたも行ったことがありますね。","아마 가 보신 곳들이겠네요."],
+  gsR1:["方向感很好，再来五张试试。","方向感很好，再來五張試試。","Good sense of direction. Try five more.","Buen sentido de la orientación. Prueba con otras cinco.","Bon sens de l'orientation. Encore cinq ?","Guter Orientierungssinn. Noch fünf?","Bom senso de direção. Tente mais cinco.","Хорошо ориентируетесь. Ещё пять?","方向感覚ばっちり。もう5枚どうぞ。","방향 감각이 좋네요. 다섯 장 더 해 볼까요?"],
+  gsR2:["地球很大，再猜一轮就熟了。","地球很大，再猜一輪就熟了。","It's a big planet. Another round will help.","El planeta es grande. Otra ronda ayuda.","La planète est grande. Encore une partie ?","Die Erde ist groß. Noch eine Runde?","O planeta é grande. Mais uma rodada ajuda.","Планета большая. Ещё раунд?","地球は広いですね。もう一回どうぞ。","지구는 넓으니까요. 한 번 더 해 보세요."],
+  gsAgain:["再猜五张","再猜五張","Five more","Otras cinco","Cinq de plus","Noch fünf","Mais cinco","Ещё пять","もう5枚","다섯 장 더"],
+  gsShare:["复制成绩","複製成績","Copy my score","Copiar puntuación","Copier mon score","Ergebnis kopieren","Copiar pontuação","Скопировать результат","結果をコピー","점수 복사"],
+  gsText:["我在「独行航迹」猜了五张旅行照片，得了 {0} 分（满分 5,000）。你也来试试：{1}","我在「獨行航跡」猜了五張旅行照片，得了 {0} 分（滿分 5,000）。你也來試試：{1}","I guessed five travel photos on Solo Flight Log and scored {0} out of 5,000. Your turn: {1}","Adiviné cinco fotos de viaje en Solo Flight Log: {0} de 5.000 puntos. Te toca: {1}","J'ai deviné cinq photos sur Solo Flight Log : {0} points sur 5 000. À vous : {1}","Fünf Reisefotos bei Solo Flight Log erraten: {0} von 5.000 Punkten. Du bist dran: {1}","Adivinhei cinco fotos no Solo Flight Log: {0} de 5.000 pontos. Sua vez: {1}","Я угадывал пять фото на Solo Flight Log: {0} из 5000 очков. Теперь вы: {1}","Solo Flight Log で旅の写真5枚を当てて {0} 点（5,000点満点）。あなたもどうぞ：{1}","Solo Flight Log에서 여행 사진 5장을 맞혀 {0}점(만점 5,000점)을 받았어요. 해 보세요: {1}"],
+  gsQuit:["回到地图","回到地圖","Back to the map","Volver al mapa","Retour à la carte","Zurück zur Karte","Voltar ao mapa","К карте","地図に戻る","지도로 돌아가기"]
+});
+/* 照片里是什么、在哪座城市（离城市远的写国家） */
+const gsName=o=>o.p[4].split("|")[LANG==="zh-CN"?0:LANG==="zh-TW"?1:2];
+function gsPlace(o){ if(o.p[3]){ try{ return new Intl.DisplayNames([LANG],{type:"region"}).of(CITIES[o.city].c); }catch(e){} } return cn(o.city); }
+function guessLabels(){ const b=$("bGuess"); if(b) b.lastElementChild.textContent=T2("gsBtn"); if(GUESS.on) guessCard(); }
+const gsPts=d=>d<=40?1000:Math.round(1000*Math.exp(-(d-40)/2200));
+function guessStart(){
+  if(!(window.GALLERY&&GALLERY.set)) return; if(play.on) pausePlay(); stopPlay(); closeOverlays(); closePaper(); closeCard(); if(selected) closeCity(); if(view.mode==="flat"){ $("bMode").click(); }
+  const G=GUESS, pool=GS_P.filter(p=>GALLERY.set[p[0]]), out=[], used=new Set(), seen=(()=>{ try{ return JSON.parse(localStorage.getItem("sfl-gs")||"[]"); }catch(e){ return []; } })(); let a=pool.filter(p=>!seen.includes(p[0])); if(a.length<14) a=pool; a=a.map(p=>[Math.random(),p]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
+  for(const p of a){ const c=GALLERY.set[p[0]][0]; if(used.has(c)) continue; used.add(c); out.push({id:p[0],city:c,ll:[p[1],p[2]],p}); if(out.length===5) break; }
+  try{ localStorage.setItem("sfl-gs",JSON.stringify(seen.concat(out.map(o=>o.id)).slice(-36))); }catch(e){}
+  Object.assign(G,{on:true,st:"ask",i:0,R:out,pin:null,q:0}); if(!G.w){ const w=G.w=document.createElement("section"); w.id="guess"; w.setAttribute("aria-live","polite"); document.body.appendChild(w); } document.body.classList.add("guess-on"); guessCard(true); out.slice(1).forEach(o=>{ const im=new Image(); im.src="gallery/"+o.id+"_t.webp"; });
+}
+function guessEnd(){ const G=GUESS; G.on=false; document.body.classList.remove("guess-on"); view.offTarget=0; flyTo(100,20,.95,1500,{tilt:0,bearing:0}); touch(); }
+/* 手机上卡片占了下半屏：地球挪到剩下那块的正中 */
+function guessFit(){ const G=GUESS; if(!G.on||!G.w||W>860){ G.cy=0; return; } const t=G.w.getBoundingClientRect().top; if(t>60){ G.cy=Math.max(.14,Math.min(.4,(t/2+6)/H)); G.top=t; touch(); if(window.CZ) CZ.snap=null; } }
+const guessMid=()=>GUESS.on&&GUESS.cy||.36;
+function guessView(){ const n=W<=860; view.offTarget=n?2:-Math.min(W*.40,600); flyTo(58,14,n?Math.min(.78,(G0()*.42)/(.44*Math.min(W,H))):.86,1300,{tilt:0,bearing:0}); }
+/* 手机上卡片上方还剩多高 */
+const G0=()=>GUESS.top||H*.44;
+function guessCard(fresh){
+  const G=GUESS, w=G.w, o=G.R[G.i]; w.textContent=""; w.className=G.st; const el=(t,c,x)=>{ const e=document.createElement(t); if(c) e.className=c; if(x!==undefined) e.textContent=x; return e; }, bt=(x,c,f)=>{ const b=el("button",c,x); b.type="button"; b.onclick=f; return b; };
+  if(G.st==="end"){ const tot=G.R.reduce((s,r)=>s+r.pts,0); w.append(el("h2","",T2("gsEnd",fmt(tot))),el("p","gs-s",T2("gsMax")+(LANG.startsWith("zh")||LANG==="ja"?"":" ")+T2(tot>=3800?"gsR0":tot>=2000?"gsR1":"gsR2"))); const u=el("ul","gs-l"); G.R.forEach(r=>{ const l=el("li"), im=el("img"); im.src="gallery/"+r.id+"_t.webp"; im.alt=gsName(r); const nm=el("b","",gsName(r)); nm.append(el("small","",gsPlace(r))); l.append(im,nm,el("span","",fmt(Math.round(r.d))+" km")); u.append(l); }); w.append(u);
+    const a=el("div","gs-a"), s=bt("","",()=>shareText(s,T2("gsText",fmt(tot),siteBase()+"?guess"))); s.append(el("span","",T2("gsShare"))); a.append(bt(T2("gsAgain"),"gs-go",()=>guessStart()),s,bt(T2("gsQuit"),"",guessEnd)); w.append(a); if(fresh){ view.offTarget=W<=860?2:-Math.min(W*.40,600); flyTo(40,20,W<=860?Math.min(.78,(G0()*.42)/(.44*Math.min(W,H))):.86,1500,{tilt:0,bearing:0}); } guessFit(); return; }
+  const top=el("div","gs-t"); top.append(el("span","",(G.i+1)+" / "+G.R.length),bt("×","x",guessEnd)); top.lastChild.setAttribute("aria-label",T("close")); w.append(top); const f=el("figure"), im=el("img"); im.src="gallery/"+o.id+"_t.webp"; im.alt=T2("gsAsk"); const big=new Image(); big.onload=()=>{ if(GUESS.R[GUESS.i]===o) im.src=big.src; }; im.onload=guessFit; big.src="gallery/"+o.id+".webp"; f.style.setProperty("--b","url(gallery/"+o.id+"_t.webp)"); f.append(im); w.append(f);
+  if(G.st==="ask"){ w.append(el("h2","",T2("gsAsk")),el("p","gs-s",T2("gsTap"))); const a=el("div","gs-a"), b=bt(T2("gsOk"),"gs-go",guessCheck); b.disabled=!G.pin; a.append(b); w.append(a); if(fresh) guessView(); }
+  else{ const g=GALLERY.set[o.id]; w.append(el("h2","",T2(o.d<=40?"gsHit":"gsDist",fmt(Math.round(o.d)),fmt(o.pts))),el("p","gs-s",T2("gsWhere",gsName(o)+(LANG.startsWith("zh")||LANG==="ja"?"，":", ")+gsPlace(o),longDate(g[5])))); const a=el("div","gs-a"); a.append(bt(T2(G.i<G.R.length-1?"gsNext":"gsSee"),"gs-go",guessNext)); w.append(a); a.firstChild.focus({preventScroll:true}); }
+  guessFit();
+}
+function guessClick(x,y){
+  const G=GUESS; if(G.st!=="ask") return; const p=is3D()?czLL(x,y):(proj.invert?proj.invert([x,y]):null); if(!p||!isFinite(p[0])) return; if(!is3D()&&d3.geoDistance(p,[view.lon,view.lat])>1.56) return; G.pin=p; G.pt=performance.now(); const b=G.w.querySelector(".gs-go"); if(b) b.disabled=false; touch();
+}
+function guessCheck(){
+  const G=GUESS, o=G.R[G.i]; if(!G.pin) return; o.pin=G.pin; o.d=d3.geoDistance(G.pin,o.ll)*EARTH; o.pts=gsPts(o.d); G.st="show"; G.t0=performance.now(); guessCard(); const m=d3.geoInterpolate(G.pin,o.ll)(.5), a=d3.geoDistance(G.pin,o.ll)/D2R; { const av=W<=860?Math.min(G0()*.52,W*.56):Math.min(H*.62,(W-Math.min(W*.4,600))*.56); flyTo(m[0],m[1],Math.max(.55,Math.min(5,av/(.88*Math.min(W,H)*Math.sin(Math.max(.6,a)/2*D2R)))),1500,{tilt:0,bearing:0}); }
+}
+function guessNext(){ const G=GUESS; G.pin=null; if(G.i<G.R.length-1){ G.i++; G.st="ask"; guessCard(true); } else{ G.st="end"; G.t0=performance.now(); guessCard(true); } }
+function guessDraw(x,now){
+  const G=GUESS; lastInput=now; const mark=(ll,col,r,lab)=>{ const p=PJ(ll,0); if(!p) return null; x.save(); x.shadowColor="rgba(0,0,0,.6)"; x.shadowBlur=8; x.fillStyle=col; x.beginPath(); x.moveTo(p[0],p[1]); x.bezierCurveTo(p[0]-r*.35,p[1]-r*1.1,p[0]-r,p[1]-r*1.35,p[0]-r,p[1]-r*2.15); x.arc(p[0],p[1]-r*2.15,r,Math.PI,0); x.bezierCurveTo(p[0]+r,p[1]-r*1.35,p[0]+r*.35,p[1]-r*1.1,p[0],p[1]); x.fill(); x.shadowBlur=0; x.fillStyle="#fff"; x.beginPath(); x.arc(p[0],p[1]-r*2.15,r*.42,0,7); x.fill();
+    if(lab){ x.font='600 15px "SF Pro Text",-apple-system,Inter,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif'; x.textBaseline="middle"; x.lineWidth=4; x.strokeStyle="rgba(6,8,20,.85)"; x.lineJoin="round"; x.strokeText(lab,p[0]+r+8,p[1]-r*2); x.fillStyle="#fff"; x.fillText(lab,p[0]+r+8,p[1]-r*2); } x.restore(); return p; };
+  const line=(a,b,q)=>{ const ip=d3.geoInterpolate(a,b); x.beginPath(); let pen=false; for(let i=0;i<=60;i++){ if(i/60>q) break; const p=PJ(ip(i/60),0); if(!p){ pen=false; continue; } if(pen) x.lineTo(p[0],p[1]); else x.moveTo(p[0],p[1]); pen=true; } x.setLineDash([2,7]); x.lineCap="round"; x.strokeStyle="#fff"; x.lineWidth=2.4; x.stroke(); x.setLineDash([]); };
+  if(G.st==="ask"){ if(G.pin){ const k=REDUCED?1:Math.min(1,(now-G.pt)/260), b=1+Math.sin(k*Math.PI)*.22; mark(G.pin,"#ff9f0a",11*b); } return; }
+  const q=REDUCED?1:Math.min(1,(now-G.t0-250)/900); (G.st==="show"?[G.R[G.i]]:G.R).forEach(r=>{ if(!r.pin) return; if(q>0) line(r.pin,r.ll,q); mark(r.pin,"#ff9f0a",G.st==="show"?11:8); if(q>=.98||G.st==="end") mark(r.ll,"#30d158",G.st==="show"?12:8,gsPlace(r)); });
+}
+async function shareText(btn,txt){ const e=btn.lastElementChild, old=e.textContent; try{ if(navigator.share&&matchMedia("(pointer:coarse)").matches){ await navigator.share({text:txt}); return; } await navigator.clipboard.writeText(txt); e.textContent=T2("linkOk"); }catch(x){ if(x&&x.name==="AbortError") return; flash(T2("linkNo",txt)); return; } setTimeout(()=>{ e.textContent=old; },2200); }
+{ const b=$("bGuess"); if(b) b.addEventListener("click",guessStart); addEventListener("keydown",e=>{ if(!GUESS.on||SEAT.on) return; if(e.key==="Escape"){ e.stopImmediatePropagation(); guessEnd(); } },true); }
+
+/* ================= 九十秒看完 =================
+   从 55 班里挑十三班，用他当时写在日志上的原话当字幕（每一句都是留言里的原文，中文是翻译）。 */
+const HL={on:false,list:[]};
+const HL_D=[
+  ["CX958","2025-05-30","By the way, I know that Cathay Pacific allows passengers to visit the cockpit; if possible, I hope to have a brief visit.","听说国泰可以让乘客看看驾驶舱。如果可以，我想进去待一小会儿。","聽說國泰可以讓乘客看看駕駛艙。如果可以，我想進去待一小會兒。","log:0234"],
+  ["MU722","2025-07-23","This is my first time to take the C919 aircraft, and I also know that it is the first domestically produced aircraft.","第一次坐 C919，我知道它是第一款国产的大飞机。","第一次坐 C919，我知道它是第一款國產的大飛機。","h4759"],
+  ["CZ6547","2025-12-25","I remember that my first flight in my life was with China Southern Airlines. I miss it very much.","我人生中第一次坐飞机，坐的就是南航。很怀念。","我人生中第一次坐飛機，坐的就是南航。很懷念。","log:0246"],
+  ["MF8814","2026-01-12","I experienced the ice and snow world and skiing. I believe I will come back to Harbin again!!","去了冰雪大世界，还滑了雪。我相信我还会回哈尔滨的！！","去了冰雪大世界，還滑了雪。我相信我還會回哈爾濱的！！","log:0251"],
+  ["CX734","2026-01-19","Although it was a solo trip, there were still various experiences and feelings during the journey.","虽然是一个人的旅行，一路上还是有很多体验和感受。","雖然是一個人的旅行，一路上還是有很多體驗和感受。","ks0004"],
+  ["NZ651","2026-03-21","Watching the scenery of the South Island from the plane is truly a very different experience.","从飞机上看南岛的风景，真的是很不一样的体验。","從飛機上看南島的風景，真的是很不一樣的體驗。","kn0030"],
+  ["FR2672","2026-05-09","I missed my previous flight to Rome because the bus was delayed.","巴士晚点，我错过了去罗马的那一班。","巴士晚點，我錯過了去羅馬的那一班。","c6983"],
+  ["W62427","2026-05-14","I have no idea what adventures await me on this trip, but it's absolutely worth experiencing!","不知道这一趟会遇到什么，但一定值得去经历！","不知道這一趟會遇到什麼，但一定值得去經歷！","g7450"],
+  ["MU202","2026-05-19","This solo journey has been truly memorable. I travelled across five countries.","这一趟独自的旅行真的很难忘，我走过了五个国家。","這一趟獨自的旅行真的很難忘，我走過了五個國家。","g7674"],
+  ["KQ886","2026-09-04","due to the airport strike, the original return flight that was scheduled couldn't take off normally, so I was delayed at the airport for three days","因为机场罢工，原定的回程飞不了，我在机场滞留了三天。","因為機場罷工，原定的回程飛不了，我在機場滯留了三天。","g8726"],
+  ["TK2001","2026-09-18","I think there is a life's moment that belongs to the Göreme balloon tour~","我想，人生里有一个瞬间，是属于格雷梅热气球的。","我想，人生裡有一個瞬間，是屬於格雷梅熱氣球的。","g9536"],
+  ["UA1170","2026-10-05","there's something special about flying out into the middle of the Pacific","往太平洋正中间飞去，总有点特别的感觉。","往太平洋正中間飛去，總有點特別的感覺。","c0924"],
+  ["UA869","2026-10-09","I hope it won't be too long before I come back~","希望不用太久，我就会再回来。","希望不用太久，我就會再回來。","g1644"]
+];
+Object.assign(UI2,{
+  heroHL:["▶ 九十秒看完这{0}年","▶ 九十秒看完這{0}年","▶ See it all in 90 seconds","▶ Verlo todo en 90 segundos","▶ Tout voir en 90 secondes","▶ Alles in 90 Sekunden","▶ Veja tudo em 90 segundos","▶ Всё за 90 секунд","▶ 90秒で全部見る","▶ 90초로 전부 보기"],
+  heroHLs:["九十秒看完","九十秒看完","See it in 90 seconds","Verlo en 90 segundos","En 90 secondes","In 90 Sekunden","Em 90 segundos","Всё за 90 секунд","90秒で見る","90초로 보기"],
+  hlPause:["暂停","暫停","Pause","Pausa","Pause","Pause","Pausar","Пауза","一時停止","일시정지"],
+  hlGo:["继续","繼續","Resume","Seguir","Reprendre","Weiter","Continuar","Дальше","続ける","계속"],
+  hlSum:["{0} 班飞机，{1} 公里，后面还会继续加。","{0} 班飛機，{1} 公里，後面還會繼續加。","{0} flights, {1} km, and more to come.","{0} vuelos, {1} km, y los que vendrán.","{0} vols, {1} km, et ce n'est pas fini.","{0} Flüge, {1} km, und es geht weiter.","{0} voos, {1} km, e vem mais por aí.","{0} рейсов, {1} км, и это не конец.","{0}便、{1} km。旅はまだ続きます。","{0}편, {1} km. 앞으로도 계속됩니다."],
+  hlMap:["自己转转地球","自己轉轉地球","Explore the globe","Explorar el globo","Explorer le globe","Den Globus erkunden","Explorar o globo","Покрутить глобус","地球を自由に見る","지구본 둘러보기"]
+});
+function hlDom(){
+  if(HL.w) return; const w=HL.w=document.createElement("section"); w.id="hl"; w.innerHTML='<div class="hl-c" aria-live="polite"><figure><img alt=""></figure><div><p class="hl-d"></p><p class="hand hl-q"></p><p class="hl-z"></p></div></div><div class="hl-e"><h2></h2><p></p><div><button type="button" class="hl-g"></button><button type="button"></button><button type="button"></button></div></div><div class="hl-b"><button type="button" class="hl-p"><svg viewBox="0 0 16 16" aria-hidden="true"><path/></svg></button><div class="hl-s"></div><button type="button" class="hl-x"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.200 4.200l7.600 7.600M11.800 4.200l-7.600 7.600" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round"/></svg></button></div>'; document.body.appendChild(w);
+  w.querySelector(".hl-p").onclick=()=>{ if(HL.w.classList.contains("end")) hlFrom(0); else if(play.on) pausePlay(); else if(play.i>=0){ play.on=true; setIcon(); } hlBtn(); }; w.querySelector(".hl-x").onclick=()=>$("cineExit").click();
+  const b=w.querySelectorAll(".hl-e button"); b[0].onclick=()=>{ hlLeave(); winsOpen(); }; b[1].onclick=()=>{ hlLeave(); guessStart(); }; b[2].onclick=()=>$("cineExit").click();
+}
+function hlBtn(){ const b=HL.w.querySelector(".hl-p"); b.querySelector("path").setAttribute("d",play.on?PAUSE_ICON:PLAY_ICON); b.setAttribute("aria-label",T2(play.on?"hlPause":"hlGo")); }
+const hlImg=k=>k.startsWith("log:")?"logbook/s/IMG_"+k.slice(4)+".webp":"gallery/"+k+"_t.webp";
+/* 每一班播多久：句子长的多留一会儿，全部加起来九十秒左右 */
+const hlDur=L=>{ const x=HL.list.find(x=>x.L===L); return 3400+Math.min(150,x?x.d[2].length:80)*15; };
+function hlStart(){
+  if(INTRO.on||HL.on) return; hlDom(); closeOverlays(); closePaper(); closeCard(); if(selected) closeCity(); HL.y=YEAR; if(YEAR!=="all") setYear("all"); stopPlay(); if(view.mode==="flat") $("bMode").click();
+  HL.list=HL_D.map(d=>({d,L:LEGS.find(L=>L.fl===d[0]&&L.date===d[1])})).filter(x=>x.L); if(!HL.list.length) return;
+  Object.assign(HL,{on:true,pm:photoMode,sp:speed,pl:null}); photoMode=false; speed=1; ACTIVE=HL.list.map(x=>x.L); cinePrevYear=HL.y; cine=true; lastCi=-1; document.body.classList.add("cine","hl-on"); HL.w.classList.remove("end"); if(W<=860) view.offTarget=2;
+  const s=HL.w.querySelector(".hl-s"); s.textContent=""; HL.list.forEach((x,i)=>{ const b=document.createElement("button"); b.type="button"; b.setAttribute("aria-label",x.d[0]); b.innerHTML="<i><b></b></i>"; b.onclick=()=>hlFrom(i); s.appendChild(b); const im=new Image(); im.src=hlImg(x.d[5]); });
+  HL.w.querySelector(".hl-x").setAttribute("aria-label",T2("exitReplay")); startPlay(0); hlBtn();
+}
+function hlFrom(i){ HL.w.classList.remove("end"); ACTIVE=HL.list.map(x=>x.L); fly=null; play.on=true; startLeg(i); setIcon(); hlBtn(); }
+/* 换到下一班：字幕跟着换 */
+function hlLeg(L){
+  const k=HL.list.findIndex(x=>x.L===L), x=HL.list[k]; lastCi=L.ci; hideStory(); play.hold=REDUCED?4600:is3D()?420:0; if(!x) return; const c=HL.w.querySelector(".hl-c"); c.classList.remove("on"); clearTimeout(HL.t);
+  HL.t=setTimeout(()=>{ if(!HL.on||HL.w.classList.contains("end")) return; const im=c.querySelector("img"), zh=LANG.startsWith("zh"); im.src=hlImg(x.d[5]); im.className=x.d[5].startsWith("log:")?"log":""; c.querySelector(".hl-d").textContent=longDate(L.date)+(zh||LANG==="ja"?"，":", ")+cn(L.a)+" → "+cn(L.b); const q=x.d[2].replace(/([^.!?~])$/,"$1."); c.querySelector(".hl-q").textContent=q.charAt(0).toUpperCase()+q.slice(1); const z=c.querySelector(".hl-z"); z.textContent=LANG==="zh-CN"?x.d[3]:LANG==="zh-TW"?x.d[4]:""; z.hidden=!zh; c.classList.add("on"); },k?340:120);
+}
+function hlTick(){
+  const s=HL.w.querySelectorAll(".hl-s b"), end=HL.w.classList.contains("end"); for(let i=0;i<s.length;i++){ const v=end||i<play.i?1:i===play.i?Math.min(1,play.t):0; if(s[i]._v!==v){ s[i]._v=v; s[i].style.transform="scaleX("+v.toFixed(3)+")"; } } if(HL.pl!==play.on){ HL.pl=play.on; hlBtn(); }
+}
+/* 放完：所有航线一起亮着，接下来可以去坐座位、猜地点 */
+function hlEnd(){
+  ACTIVE=LEGS.slice(); clearTimeout(HL.t); const w=HL.w, e=w.querySelector(".hl-e"), b=e.querySelectorAll("button"); w.querySelector(".hl-c").classList.remove("on"); e.querySelector("h2").textContent=T2("toBeContinued"); e.querySelector("p").textContent=T2("hlSum",LEGS.length,fmt(LEGS.reduce((s,L)=>s+L.km,0))); b[0].textContent=T2("seatBtn"); b[1].textContent=T2("gsBtn"); b[2].textContent=T2("hlMap"); w.classList.add("end"); flyTo(95,18,W<=860?.8:.95,2200,{tilt:0,bearing:0}); setTimeout(()=>{ if(HL.on&&w.classList.contains("end")) b[0].focus({preventScroll:true}); },500);
+}
+function hlOff(){ if(!HL.on) return; HL.on=false; clearTimeout(HL.t); photoMode=HL.pm; speed=HL.sp; view.offTarget=0; HL.w.querySelector(".hl-c").classList.remove("on"); HL.w.classList.remove("end"); document.body.classList.remove("hl-on"); }
+function hlLeave(){ stopPlay(); hlOff(); endCine(); setYear(cinePrevYear); }
+
+/* ================= 首页的小事 ================= */
+function introAfter(){ setTimeout(()=>{ if(!cine&&!play.on&&!SEAT.on&&!INTRO.on&&cardLeg<0&&!/share/.test(location.hash)) onThisDay(); },3600); }
+$("card").closest("body").querySelector(".mast h1").addEventListener("click",()=>{ if(play.on||cine) return; closeOverlays(); closePaper(); closeCard(); if(selected) closeCity(); introInit(true); });
+["bkMap","bkCard"].forEach(id=>$(id).addEventListener("click",()=>{ if(SEAT.on) seatClose(); },true));
+/* 首页的主按钮：电脑上写全，手机上写短的 */
+function heroText(ys){ const b=$("bHero"), n=ys.length; b.innerHTML="<span class='l'></span><span class='s'></span>"; b.firstChild.textContent=T2("heroHL",["一","两","三","四","五","六","七","八","九"][n-1]||n).replace("两",LANG==="zh-TW"?"兩":"两"); b.lastChild.textContent=T2("heroHLs"); if($("bCine")) $("bCine").lastElementChild.textContent=T2("heroPlay",ys[n-1]).replace(/^▶\s*/,""); }
+/* 回放时的天光：每一班用它当时的时间，几点飞就是几点的光；换班时让太阳顺着最近的方向挪过去 */
+const RSUN={k:null,sh:0,d:0,r:0,t0:0};
+function replaySun(now){
+  if(!window.CZ||INTRO.on||SEAT.on) return; const L=play.i>=0?playLeg():null, wall=Date.now(), T=L&&L.t1?L.t0+(L.t1-L.t0)*Math.max(0,Math.min(1,play.t)):wall, k=L?L.i:-1, S=RSUN;
+  if(S.k!==k){ if(S.k===null) S.d=S.r=0; else{ const q=S.sh-T; S.d=Math.round(q/864e5); S.r=q-S.d*864e5; } S.k=k; S.t0=now; }
+  const x=REDUCED?1:Math.min(1,Math.max(0,(now-S.t0)/1500)), e=x*x*(3-2*x); S.sh=T+Math.round(S.d*(1-e))*864e5+S.r*(1-e); const o=(S.sh-wall)/1000, off=Math.abs(o)<2?0:o; if(Math.abs(off-(CZ.tOff||0))>30) CZ.dirty=true; CZ.tOff=off;
+}
+
 GLOK=initGL(); resize(); applyEngine(); setProj(); setIcon(); rebuildStyle(); refreshVisitedLayer();
 requestAnimationFrame(frame);
-flyTo(100,20,.95,2600);
+if(document.documentElement.classList.contains("intro")) introInit(); else{ flyTo(100,20,.95,2600); introAfter(); } dockLabels(); deepLink();
 setTimeout(()=>$("hint").classList.add("gone"),9000);
 if("serviceWorker" in navigator&&(location.protocol==="https:"||/^(localhost|127\.0\.0\.1)$/.test(location.hostname))){
   navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(()=>navigator.serviceWorker.ready).then(r=>setTimeout(()=>{const n=navigator.connection||{}; if(!matchMedia("(pointer:coarse)").matches&&!n.saveData&&r.active) r.active.postMessage("warm");},9000)).catch(e=>console.warn("[独行航迹] 本地缓存没开成",e));
@@ -7308,11 +8234,11 @@ const VS={
   const MQ=matchMedia("(max-width:860px)");
   const sheet=document.createElement("div"); sheet.className="msheet"; sheet.id="msheet";
   sheet.innerHTML='<button class="ms-grab" type="button" aria-expanded="false" aria-controls="msMore"><i></i></button>'+
-    '<div class="ms-play"></div><div class="ms-more" id="msMore"><div class="ms-in"><div class="ms-years"></div><div class="ms-hero"></div><div class="ms-dock"></div></div></div>';
+    '<div class="ms-q"></div><div class="ms-play"></div><div class="ms-more" id="msMore"><div class="ms-in"><div class="ms-years"></div><div class="ms-hero"></div><div class="ms-dock"></div></div></div>';
   document.body.appendChild(sheet);
   const grab=sheet.querySelector(".ms-grab");
   /* 记住每个控件原来的位置，切回电脑版时放回去 */
-  const parts=[[".player",".ms-play"],[".years",".ms-years"],["#bHero",".ms-hero"],[".dock",".ms-dock"]].map(([sel,slot])=>{
+  const parts=[[".player",".ms-play"],[".years",".ms-years"],["#bHero",".ms-q"],["#bSeat",".ms-q"],["#bGuess",".ms-q"],[".dock",".ms-dock"]].map(([sel,slot])=>{
     const el=document.querySelector(sel), mark=document.createComment("slot "+sel); el.parentNode.insertBefore(mark,el); return {el,mark,slot:sheet.querySelector(slot)}; });
   let mobile=null;
   function place(){

@@ -2,6 +2,11 @@
 
 一个人飞过的航线、城市和照片，放在写实的 3D 地球上重放。
 
+- **开场**：第一次打开先看到一扇关着的舷窗，把遮光板推上去，外面是地球，航线按日期一条条亮起来。只放一次；点左上角的标题可以再看。
+- **九十秒看完**：从全部航班里挑十三班，用当时写在日志上的原话当字幕（`index.html` 里的 `HL_D`，改这张表就能换）。
+- **坐回我的座位**：每一班都能从当时的座位往窗外看。太阳、月亮、星光按那天的日期、时间和飞到的位置推算；机翼就是机库里的那架飞机；城市灯火的位置来自 NASA 夜光图，街道是程序生成的；云是随机的（没有当天的云图）；座位在机身的前后位置按座椅排布估算，会差两三排。
+- **猜猜这是哪**：五张自己拍的照片，在地球上点出拍摄地。
+- **分享**：每一班有自己的网址 `f/航班-日期/`，带窗外的预览图。首页后面加 `?windows`、`?guess`、`?watch` 可以直接打开那一项。
 - **地球**：CesiumJS。远看是谷歌卫星图加实时昼夜，夜里的一面是 VIIRS 城市灯光；拉近到约 40 公里以内，换成谷歌写实 3D 城市（Photorealistic 3D Tiles），城市面板里的“飞进 3D 实景”会直接飞到城市上空。
 - **没有令牌或连不上 Cesium ion 时**：自动改用公开地图——卫星图是 Sentinel-2 无云拼图（10 米分辨率），地形图是 OpenTopoMap 等高线图，夜间 / 航图样式拉近后是 OpenStreetMap 街道级地图（夜间样式做成深色），再加 AWS 公开高程数据做的 3D 山地；这些也连不上时（例如在中国大陆）就用网站自带的 NASA 卫星图和高清图块。其他功能都照常。
 - **回放的飞机**：按每班的机型和注册号用真实外形的高清 3D 模型（A320 系列、737、777、787、A330、A350、C919，共 22 种构型，分得清 neo / ceo、不同发动机、鲨鳍小翼和老式翼尖），带舷窗、舱门、面板线和会转的风扇；涂装是原创图案（不含航司标志），加两字代码和这架飞机的注册号。
@@ -20,6 +25,9 @@
 | `gallery/` | 照片：`编号.webp` 是大图，`编号_t.webp` 是缩略图 |
 | `tex/`、`hd/` | 本地地图贴图（没有 Cesium ion 时用） |
 | `sol/` | 太阳系的行星贴图 |
+| `intro/`、`cabin/` | 舷窗和机舱壁的光照图（Blender 光线追踪）、五十五扇窗的小图 |
+| `f/`、`share/` | 每一班的分享网页和预览图、首页封面 |
+| `tools/cabin/` | 渲染舷窗、生成分享网页和小图的脚本 |
 | `tools/models/` | 把 FlightGear 模型转成 `models/hd/*` 的脚本（Python） |
 | `models/` | 机型模型、细节贴图和每架飞机的缩略图（由 FlightGear 开源模型整理，GPL-2.0，见 `models/README.md`）；涂装和注册号在网页里实时画 |
 | `cesium/` | CesiumJS 1.148（Apache-2.0） |
@@ -50,6 +58,17 @@ python3 -m http.server 8080
 
 公开网站是只读的。在网址后面加 `?edit`（例如 `http://localhost:8080/?edit`）就是编辑模式：可以给城市加照片、写笔记、新增航班，内容存在这台电脑的浏览器里，能导出备份或导出新的数据文件，再放回 `data/` 提交。
 
+## 加了新航班以后
+
+航班写进 `data/flights.js` 就会出现在所有地方。分享用的预览图和“五十五扇窗”的小图要另外生成一次（不生成也能用，只是那扇窗的遮光板会一直关着）：
+
+```bash
+pip install playwright pillow numpy && playwright install chromium
+python3 -m http.server 8080 &
+python3 tools/cabin/share_pages.py http://127.0.0.1:8080/ . legs        # 只补没有的
+python3 tools/cabin/windows.py f cabin/w windows.json                   # 再把 windows.json 的内容贴到 index.html 的 window.SFL_WIN=
+```
+
 ## 来源与授权
 
 - 卫星图、地名、写实 3D 城市：Google（经 Cesium ion，个人非商业使用）。页面右下角的来源标注请保留。
@@ -58,5 +77,6 @@ python3 -m http.server 8080
 - 本地贴图：NASA Blue Marble、NASA VIIRS（GIBS），Natural Earth。
 - 太阳系：行星贴图来自 NASA（[NASA-3D-Resources](https://github.com/nasa/NASA-3D-Resources)，公有领域），水星、天王星、太阳和土星环是程序生成的；行星位置按 JPL「Approximate Positions of the Planets」的轨道根数计算；卫星数量是 2026 年的公开统计，以后还会变。
 - 机型模型：FlightGear 社区开源飞机模型（GPL-2.0），作者和出处见 `models/README.md`；航司涂装是本站原创图案，不含任何航司标志。
+- 舷窗和机舱壁：自己按公开的窗户尺寸建模，用 Blender 渲染，不含任何航司标志。
 - CesiumJS：Apache License 2.0，见 `cesium/LICENSE-Cesium.md`。
 - 照片和文字：© 张子健，保留所有权利。
