@@ -56,6 +56,7 @@ for c, xs in G.items():
         wv = x[3]; V.append(np.stack([-wv[:, 2], -wv[:, 0], wv[:, 1]], 1))
         for fl, mi, rf in x[4]:
             if (fl & 15) != 0 or len(rf) < 3: continue
+            if x[0] == "pedestal_low_glare.001" and all(.83 < r[1] < .95 and r[2] < .04 for r in rf): continue      # 某一架飞机上贴的限制标牌
             q = [r[0] + n0 for r in rf]
             if len(set(q)) < 3: continue
             seen = set(); keep = [i for i, v in enumerate(q) if not (v in seen or seen.add(v))]
