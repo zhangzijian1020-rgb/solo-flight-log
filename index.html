@@ -7111,16 +7111,16 @@ function stDir(sp,lon,lat,hd){
 /* 飞到某个时间点（0～1）：位置、航向、高度、当时的世界时间 */
 function stAt(L,t){
   const q=Math.min(1,1200/L.km), k=Math.max(0,Math.min(1,t-.32*q*Math.sin(2*Math.PI*t)/(2*Math.PI))), g=L.interp(k), hd=heading(L,Math.min(.999,Math.max(.001,k))), [f,d]=L.fr(k), wide=/a330|a350|b777|b787/.test(fam(L.type).k), ss=x=>{ x=Math.max(0,Math.min(1,x)); return x*x*(3-2*x); };
-  const hc=Math.min((wide?11.6:10.7)+((arHash(L.fl+L.date)%9)-4)*.12,2.6+d*.0135), up=Math.min(.36*d,hc*21), dn=Math.min(.40*d,hc*24), a=f*d, b=(1-f)*d, q1=ss(a/up), q2=ss(b/dn), CH=window.CITY_H||{}, h=.45+(hc-.45)*Math.pow(q1,.86)*Math.pow(q2,.92)+((CH[L.a]||0)*(1-q1)+(CH[L.b]||0)*(1-q2))/1000;      /* 机场本身有海拔（内罗毕 1,600 米），不加上去起飞时会钻到地下 */
-  return {k,lon:((g[0]+540)%360)-180,lat:g[1],hd,h,hc,ms:L.t0+(L.t1-L.t0)*t,left:L.km*(1-k),up:a<up*.93,dn:b<dn*.93,cl:Math.max(-1,Math.min(1,a<up?1-a/up:b<dn?-(1-b/dn):0))};
+  const hc=Math.min((wide?11.6:10.7)+((arHash(L.fl+L.date)%9)-4)*.12,2.6+d*.0135), up=Math.min(.36*d,hc*21), dn=Math.min(.40*d,hc*24), a=f*d, b=(1-f)*d, q1=ss(a/up), q2=ss(b/dn), CH=window.CITY_H||{}, el=((CH[L.a]||0)*(1-q1)+(CH[L.b]||0)*(1-q2))/1000, h=.45+(hc-.45)*Math.pow(q1,.86)*Math.pow(q2,.92)+el;      /* 机场本身有海拔（内罗毕 1,600 米），不加上去起飞时会钻到地下 */
+  return {k,lon:((g[0]+540)%360)-180,lat:g[1],hd,h,hc,el,ms:L.t0+(L.t1-L.t0)*t,left:L.km*(1-k),up:a<up*.93,dn:b<dn*.93,cl:Math.max(-1,Math.min(1,a<up?1-a/up:b<dn?-(1-b/dn):0))};
 }
-function stCloud(L,t){ const hs=arHash(L.date+L.fl), h1=(hs%97)/97, h2=(hs>>7)%89/89, cov=.52+.26*h2+.09*Math.sin(t*9+h1*7), base=1.0+.8*h1; return {h1,cov,base,th:1.0+2.4*h1*stS(.48,.74,cov)}; }
+function stCloud(L,t,P){ const hs=arHash(L.date+L.fl), h1=(hs%97)/97, h2=(hs>>7)%89/89, cov=.52+.26*h2+.09*Math.sin(t*9+h1*7), base=1.0+.8*h1+(P?P.el:0); return {h1,cov,base,th:1.0+2.4*h1*stS(.48,.74,cov)}; }
 /* 窗外那一侧的地面夜里有多亮（0～1），从夜光图上读 */
 function stLit(P,side){ const q=SEAT.lq; if(!q) return 0; let m=0; for(const D of P.h<6?[6,14]:[25,60]){ const a=(P.hd+90*side)*D2R, la=P.lat+D/111.2*Math.cos(a), lo=P.lon+D/(111.3*Math.max(.05,Math.cos(P.lat*D2R)))*Math.sin(a), x=((Math.floor((lo+180)/360*q.width)%q.width)+q.width)%q.width, y=Math.max(0,Math.min(q.height-1,Math.floor((90-la)/180*q.height))); m+=q.data[(y*q.width+x)*4]/510; } return m; }
 /* 从哪一刻开始看：优先窗外正对着日出日落的时候，其次白天，夜里就挑下面有城市灯火或者看得见月亮的时候 */
 function stBest(L,side){
   let b=.45, bs=-1; for(let i=0;i<=52;i++){ const t=.05+.90*i/52, P=stAt(L,t), A=astro(P.ms), s=stDir(A.sun,P.lon,P.lat,P.hd), al=Math.asin(s[1])/D2R, w=s[2]*side, m=stDir(A.moon,P.lon,P.lat,P.hd), g=Math.exp(-Math.pow((al-1.2)/4.6,2));
-    let v=al>6?1+.35*Math.max(0,1-al/45)+(w>0?0:.12):al<-9?.42+(m[1]>.03&&m[2]*side>.15?.45+.5*A.lit:0):.7; v+=g*(w>.05?1.6+1.5*w:.55); v+=.10*(1-Math.abs(t-.42)); if(al<-9) v+=1.5*Math.min(1,stLit(P,side)*1.5)*(P.h<6?1.2:.75)*(P.h<1.4?.3:1); else if(P.up||P.dn||t<.12||t>.88) v-=.6; const K=stCloud(L,t); if(P.h>K.base-.5&&P.h<Math.min(P.hc-1.6,K.base+K.th)+.9) v-=.9; if(v>bs){ bs=v; b=t; } }
+    let v=al>6?1+.35*Math.max(0,1-al/45)+(w>0?0:.12):al<-9?.42+(m[1]>.03&&m[2]*side>.15?.45+.5*A.lit:0):.7; v+=g*(w>.05?1.6+1.5*w:.55); v+=.10*(1-Math.abs(t-.42)); if(al<-9) v+=1.5*Math.min(1,stLit(P,side)*1.5)*(P.h<6?1.2:.75)*(P.h<1.4?.3:1); else if(P.up||P.dn||t<.12||t>.88) v-=.6; const K=stCloud(L,t,P); if(P.h>K.base-.5&&P.h<Math.min(P.hc-1.6,K.base+K.th)+.9) v-=.9; if(v>bs){ bs=v; b=t; } }
   return b;
 }
 const stTab=(x,T)=>{ if(x>=T[0][0]) return T[0].slice(1); for(let i=1;i<T.length;i++) if(x>=T[i][0]){ const a=T[i-1], b=T[i], q=(x-b[0])/(a[0]-b[0]); return b.slice(1).map((v,k)=>v+(a[k+1]-v)*q); } return T[T.length-1].slice(1); };
@@ -7352,7 +7352,7 @@ function seatFrame(now){
   const sd=stDir(A.sun,P.lon,P.lat,P.hd), md=stDir(A.moon,P.lon,P.lat,P.hd), al=Math.asin(sd[1])/D2R, nf=stS(-7,-14,al), mo=stS(-.02,.12,md[1])*A.lit, lk=al>-4.4||mo<=0?sd:md;
   const sc=stTab(al,ST_SUN), am=stTab(al,ST_AMB).map((v,i)=>v+nf*mo*[.030,.040,.064][i]), lc=lk===md?[.30*mo,.345*mo,.46*mo]:sc, sW=sd[2]*side;
   /* 云：每一班不一样，沿途慢慢变 */
-  const {h1,cov,base,th:thk}=stCloud(L,S.t), top=Math.min(P.hc-1.6,base+thk), fog=Math.max(stS(base-.35,base+.1,P.h)*(1-stS(top+.02,top+.75,P.h)),P.h<=base?.30*(1-stS(base-1.4,base-.2,P.h)*.4):0);
+  const {h1,cov,base,th:thk}=stCloud(L,S.t,P), top=Math.min(P.hc-1.6,base+thk), fog=Math.max(stS(base-.35,base+.1,P.h)*(1-stS(top+.02,top+.75,P.h)),P.h<=base?.30*(1-stS(base-1.4,base-.2,P.h)*.4):0);
   S.drift+=dt*.00025*1.7*Math.min(24,S.spd); const off=S.drift+P.k*L.km*.012;
   if(!S.bt||now>S.bt[4]){ const w=nf>.6&&Math.abs(P.lat)<24&&h1>.35; S.bt=[off+(Math.random()*70-20),side*(38+Math.random()*60),3+Math.random()*5,w?now+400+Math.random()*2600:1e18,now+(w?3800+Math.random()*7000:5000)]; } const bq=now-S.bt[3], bolt=bq>0&&bq<420?(Math.sin(bq*.09)>.1?1:.25)*(1-bq/420)*3.2:0;
   /* 分辨率：窗口占的面积大就降一点 */
@@ -7503,19 +7503,19 @@ Object.assign(UI2,{
 /* 屏幕在仪表板上的位置：[左边 x, 沿板面往上几米, 宽, 高]；前八块在主仪表板那个斜面上，接着两块在中间台子上，最后一条在遮光罩上 */
 const CK_R=[[-.6435,0,.1817,.1746],[-.4436,-.0005,.1817,.1748],[-.0802,.0086,.1859,.1752],[-.0802,-.1809,.1859,.1753],[.2594,.0004,.1860,.1746],[.4598,-.0002,.1859,.1746],[-.1679,.0357,.0626,.0583],[.1359,.0293,.0485,.0593],[-.2315,0,.0978,.0917],[.1337,0,.0977,.0917],[-.1090,0,.2169,.01724]];
 const CK_A=["pfd","nd","ewd","sd","nd","pfd","isi","clk","mcdu","mcdu","fcu"];
-const ST_PIT=`precision highp float; varying vec2 vUv; uniform sampler2D uPs,uPn,uPm,uA,uNz; uniform vec2 uTan; uniform mat3 uC; uniform vec3 uSky; uniform vec4 uL; uniform vec4 uR[11],uQ[11],uPa; uniform vec3 uE;
+const ST_PIT=`precision highp float; varying vec2 vUv; uniform sampler2D uPs,uPn,uPm,uA,uNz; uniform vec2 uTan; uniform mat3 uC; uniform vec3 uSky; uniform vec4 uL; uniform vec4 uR[11],uQ[11],uPa; uniform vec3 uE; uniform float uPx;
 void main(){
   vec3 r=normalize(uC*vec3((vUv*2.-1.)*uTan,1.)); vec2 p=vec2((atan(r.x,r.y)-uPa.x)/uPa.y,(asin(clamp(r.z,-1.,1.))-uPa.z)/uPa.w), pc=clamp(p,.0008,.9992); float ed=smoothstep(.0,.03,min(min(p.x,1.-p.x),min(p.y,1.-p.y))+.004);
   vec3 s=pow(texture2D(uPs,pc).rgb,vec3(2.2))*.12, n=pow(texture2D(uPn,pc).rgb,vec3(2.2))*.36; vec4 m=texture2D(uPm,pc); vec3 c=s*uSky+n*uL.x;
   for(int i=0;i<11;i++){ vec3 P=i<8?vec3(0.,.5317,.1394):i<10?vec3(0.,.3658,-.0711):vec3(0.,.3767,.4954), V=i<8?vec3(0.,.28287,.95916):i<10?vec3(0.,.98655,.16352):vec3(0.,.2900,.9570), N=cross(vec3(1.,0.,0.),V); float d=dot(r,N); if(abs(d)<1e-4) continue; float t=dot(P-uE,N)/d; if(t<=0.) continue; vec3 X=uE+r*t-P; vec4 q=uR[i]; vec2 u=(vec2(X.x,dot(X,V))-q.xy)/q.zw; if(u.x<=0.||u.x>=1.||u.y<=0.||u.y>=1.) continue;
-    vec4 a=uQ[i]; vec3 g=pow(texture2D(uA,vec2(a.x+u.x*a.z,a.y+u.y*a.w)).rgb,vec3(2.2))*uL.y; if(i==7) c+=g*1.2; else if(i==6) c=mix(c,g+c*.04,.97); else c=mix(c,g+c*.45,i<6?m.r:m.g); }
+    vec4 a=uQ[i]; vec3 g=pow(texture2DLodEXT(uA,vec2(a.x+u.x*a.z,a.y+u.y*a.w),log2(max(1.,t*uPx*a.z*2048./q.z))-.4).rgb,vec3(2.2))*uL.y; if(i==7) c+=g*1.2; else if(i==6) c=mix(c,g+c*.04,.97); else c=mix(c,g+c*.45,i<6?m.r:m.g); }
   c*=ed; float w=clamp(m.b,0.,1.)*ed; vec2 vg=vUv*2.-1.; c*=1.-.20*dot(vg,vg)*.5; vec3 o=1.-exp(-c*1.15); o=pow(o,vec3(1./2.2)); o+=(fract(sin(dot(gl_FragCoord.xy+uL.w,vec2(12.9898,78.233)))*43758.5453)-.5)/210.;
   gl_FragColor=vec4(o*(1.-w)+uL.z*w*vec3(.5,.6,.8),1.-w*(1.-uL.z*.5)); }`;
 function ckInit(){
   if(CK.mat) return ckLoad(0); const S=SEAT, U=o=>{ const q={}; for(const k in o) q[k]={value:o[k]}; return q; }, big=!LOWT();
   const c=CK.cv=document.createElement("canvas"); c.width=2048; c.height=1024; CK.x=c.getContext("2d"); CK.x.fillStyle="#000"; CK.x.fillRect(0,0,2048,1024); const a=CK.at=new THREE.CanvasTexture(c); a.generateMipmaps=true; a.minFilter=THREE.LinearMipmapLinearFilter; a.magFilter=THREE.LinearFilter; a.anisotropy=big?8:2;
   const at=CK_A.map(n=>{ const d=DU_AT.find(q=>q[0]===n); return new THREE.Vector4(d[1]/2048,1-(d[2]+d[4])/1024,d[3]/2048,d[4]/1024); });
-  CK.mat=new THREE.ShaderMaterial({vertexShader:ST_VS,fragmentShader:ST_PIT,uniforms:U({uPs:S.blank,uPn:S.blank,uPm:S.blank,uA:a,uNz:null,uTan:new THREE.Vector2(),uPa:new THREE.Vector4(-1.3962634,2.7925268,-.8726646,1.6755161),uE:new THREE.Vector3(0,-.90,.745),uC:new THREE.Matrix3(),uSky:new THREE.Vector3(),uL:new THREE.Vector4(0,1,0,0),uR:CK_R.map(q=>new THREE.Vector4(...q)),uQ:at}),depthTest:false,depthWrite:false,transparent:true,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendEquation:THREE.AddEquation});
+  CK.mat=new THREE.ShaderMaterial({vertexShader:ST_VS,fragmentShader:ST_PIT,uniforms:U({uPs:S.blank,uPn:S.blank,uPm:S.blank,uA:a,uNz:null,uTan:new THREE.Vector2(),uPa:new THREE.Vector4(-1.3962634,2.7925268,-.8726646,1.6755161),uE:new THREE.Vector3(0,-.90,.745),uPx:.002,uC:new THREE.Matrix3(),uSky:new THREE.Vector3(),uL:new THREE.Vector4(0,1,0,0),uR:CK_R.map(q=>new THREE.Vector4(...q)),uQ:at}),extensions:{shaderTextureLOD:true},depthTest:false,depthWrite:false,transparent:true,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendEquation:THREE.AddEquation});
   const ft=["400","700"].map(w=>{ try{ const f=new FontFace("B612 Mono","url(fonts/b612-mono-latin-"+w+"-normal.woff2)",{weight:w}); return f.load().then(f=>document.fonts.add(f)).catch(()=>{}); }catch(e){ return null; } });
   CK.ft=Promise.all(ft); return ckLoad(0);
 }
@@ -7549,7 +7549,8 @@ function ckView(S){
   const y0=Math.max(0,(lo+1)/2*H-4), y1=Math.min(H,(hi+1)/2*H+4), h=Math.max(0,y1-y0); return {f,rt,up,tx,ty,rects:h>2?[[0,y0,W,h]]:[[0,0,2,2]],area:Math.max(1,W*h)};
 }
 function ckPass(S,V,L,P,o){
-  const u=CK.mat.uniforms, {f,rt,up}=V; u.uTan.value.set(V.tx,V.ty); u.uC.value.set(rt[2],up[2],f[2],rt[0],up[0],f[0],rt[1],up[1],f[1]); u.uSky.value.set(o.sk[0]*1.62*o.mb,o.sk[1]*1.62*o.mb,o.sk[2]*1.62*o.mb); const nt=stS(5,-5,o.al); u.uL.value.set(.10+2.9*nt,2.3-1.15*nt,(S.stb||0)*.05,S.fr%97);
+  const u=CK.mat.uniforms, {f,rt,up}=V; u.uTan.value.set(V.tx,V.ty); u.uPx.value=2*V.ty/H/G.rp.getPixelRatio();      /* 缩小多少倍要自己算：Windows 的显卡驱动在循环里取不到，屏幕上的字会变成一粒一粒的 */
+  u.uC.value.set(rt[2],up[2],f[2],rt[0],up[0],f[0],rt[1],up[1],f[1]); u.uSky.value.set(o.sk[0]*1.62*o.mb,o.sk[1]*1.62*o.mb,o.sk[2]*1.62*o.mb); const nt=stS(5,-5,o.al); u.uL.value.set(.10+2.9*nt,2.3-1.15*nt,(S.stb||0)*.05,S.fr%97);
   if(o.now-CK.last>(S.jump?0:LOWT()?420:200)){ CK.last=o.now; duDraw(CK.x,L,P,o.tt,CK.full&&S.fr%5?["pfd","nd","clk","isi"]:null); CK.full=true; CK.at.needsUpdate=true; }
   stQuad(CK.mat,null);
 }
