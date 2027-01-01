@@ -3569,7 +3569,7 @@ function drawBase(lo){
   const o=x.createRadialGradient(cx-radius*.35,cy-radius*.4,radius*.1,cx,cy,radius); o.addColorStop(0,P.o1); o.addColorStop(1,P.o2); x.fillStyle=o; x.fill();
   x.beginPath(); path(GRAT); x.strokeStyle=P.grat; x.lineWidth=.6; x.stroke();
   x.beginPath(); path(GEO.land); x.fillStyle=P.land; x.fill();
-  x.beginPath(); path({type:"FeatureCollection",features:GEO.feats.filter(f=>visitedIds.has(f.id))}); x.fillStyle=P.visited; x.globalAlpha=P.va; x.fill(); x.globalAlpha=1;
+  x.beginPath(); path({type:"FeatureCollection",features:GEO.feats.filter(f=>visitedIds.has(f.id))}); if(!(typeof GSX!=="undefined"&&GSX)){ x.fillStyle=P.visited; x.globalAlpha=P.va; x.fill(); x.globalAlpha=1; }
   x.beginPath(); path(GEO.borders); x.strokeStyle=P.border; x.lineWidth=.7; x.stroke();
   x.beginPath(); path(GEO.land); x.strokeStyle=P.coast; x.lineWidth=.6; x.stroke();
   if(night) dusk(x,path,.42);
@@ -7705,7 +7705,7 @@ const gsName=o=>o.p[4].split("|")[LANG==="zh-CN"?0:LANG==="zh-TW"?1:2];
 function gsPlace(o){ if(o.p[3]){ try{ return new Intl.DisplayNames([LANG],{type:"region"}).of(CITIES[o.city].c); }catch(e){} } return cn(o.city); }
 function guessLabels(){ const b=$("bGuess"); if(b) b.lastElementChild.textContent=T2("gsBtn"); if(GUESS.on) guessCard(); }
 /* 手机横过来时和电脑一样：照片在左，地球在右 */
-var GSL=false; const gsN=()=>W<=860&&!GSL, gsMode=()=>{ GSL=GUESS.on&&innerHeight<=500&&innerWidth/innerHeight>1.25; }; addEventListener("resize",()=>{ if(!GUESS.on) return; const o=GSL; gsMode(); if(o!==GSL){ GUESS.cy=0; setTimeout(()=>{ if(GUESS.on){ guessView(); guessFit(); } },160); } });
+var GSL=false, GSX=false; const gsN=()=>W<=860&&!GSL, gsMode=()=>{ GSL=GUESS.on&&innerHeight<=500&&innerWidth/innerHeight>1.25; }; addEventListener("resize",()=>{ if(!GUESS.on) return; const o=GSL; gsMode(); if(o!==GSL){ GUESS.cy=0; setTimeout(()=>{ if(GUESS.on){ guessView(); guessFit(); } },160); } });
 const gsPts=d=>d<=40?1000:Math.round(1000*Math.exp(-(d-40)/2200));
 /* 朋友发来的链接 ?guess=编号.编号.…&s=分数：猜同样五张，最后比一比 */
 function guessFrom(ids,s){ const a=String(ids||"").split(".").filter(k=>GS_P.some(p=>p[0]===k)); return a.length===5&&new Set(a).size===5?{ids:a,s:Math.max(0,Math.min(5000,Math.round(+s)))||0}:null; }
@@ -7715,9 +7715,9 @@ function guessStart(ch){
   if(ch&&ch.ids.every(k=>GALLERY.set[k])) ch.ids.forEach(k=>{ const p=GS_P.find(q=>q[0]===k); out.push({id:k,city:GALLERY.set[k][0],ll:[p[1],p[2]],p}); }); else ch=null;
   if(!ch) for(const p of a){ const c=GALLERY.set[p[0]][0]; if(used.has(c)) continue; used.add(c); out.push({id:p[0],city:c,ll:[p[1],p[2]],p}); if(out.length===5) break; }
   try{ localStorage.setItem("sfl-gs",JSON.stringify(seen.concat(out.map(o=>o.id)).slice(-36))); }catch(e){}
-  Object.assign(G,{on:true,st:"ask",i:0,R:out,pin:null,q:0,ch:ch&&ch.s?ch.s:0}); gsMode(); if(!G.w){ const w=G.w=document.createElement("section"); w.id="guess"; w.setAttribute("aria-live","polite"); document.body.appendChild(w); } document.body.classList.add("guess-on"); guessCard(true); out.slice(1).forEach(o=>{ const im=new Image(); im.src="gallery/"+o.id+"_t.webp"; });
+  Object.assign(G,{on:true,st:"ask",i:0,R:out,pin:null,q:0,ch:ch&&ch.s?ch.s:0}); GSX=true; gsMode(); if(!G.w){ const w=G.w=document.createElement("section"); w.id="guess"; w.setAttribute("aria-live","polite"); document.body.appendChild(w); } document.body.classList.add("guess-on"); guessCard(true); out.slice(1).forEach(o=>{ const im=new Image(); im.src="gallery/"+o.id+"_t.webp"; });
 }
-function guessEnd(){ const G=GUESS; G.on=false; GSL=false; document.body.classList.remove("guess-on"); view.offTarget=0; flyTo(100,20,.95,1500,{tilt:0,bearing:0}); touch(); }
+function guessEnd(){ const G=GUESS; G.on=false; GSL=GSX=false; document.body.classList.remove("guess-on"); view.offTarget=0; flyTo(100,20,.95,1500,{tilt:0,bearing:0}); touch(); }
 /* 手机上卡片占了下半屏：地球挪到剩下那块的正中 */
 function guessFit(){ const G=GUESS; if(!G.on||!G.w||!gsN()){ G.cy=0; return; } const t=G.w.getBoundingClientRect().top; if(t>60){ G.cy=Math.max(.14,Math.min(.4,(t/2+6)/H)); G.top=t; touch(); if(window.CZ) CZ.snap=null; } }
 const guessMid=()=>GUESS.on&&GUESS.cy||.36;
