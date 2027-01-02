@@ -1,0 +1,39 @@
+[     0] UA878_2026-09-29 points 710 2026-09-29 14:35:12+00:00 2026-09-30 02:23:50+00:00 21.9595 48.4545 113.8217 237.83650000000003
+[     3] gfs 14 fields 131
+[     6] gfs 15 fields 131
+[     8] gfs 16 fields 131
+[    11] gfs 17 fields 131
+[    13] gfs 18 fields 131
+[    16] gfs 19 fields 131
+[    19] gfs 20 fields 131
+[    22] gfs 21 fields 131
+[    24] gfs 22 fields 131
+[    27] gfs 23 fields 131
+[    30] gfs 0 fields 131
+[    33] gfs 1 fields 131
+[    36] gfs 2 fields 131
+[    38] gfs 3 fields 131
+[    38] grid 474 1900 0.07098474447723133
+[    52] CHGT {'StartRow': ((), '1'), 'StartColumn': ((), '1'), 'Latitude': ((5500, 5500), 'degrees_north'), 'Longitude': ((5500, 5500), 'degrees_east'), 'AchaMode': ((), '1'), 'NumOfQualityFlag': ((), '1'), 'Shadow_Mask': ((5500, 5500), '1'), 'Latitude_Pc': ((5500, 5500), 'Degree'), 'Longitude_Pc': ((5500, 5500), 'Degree'), 'CldTopTemp': ((5500, 5500), 'Kelvin'), 'CldTopTempLow': ((5500, 5500), 'Kelvin'), 'CldTopPres': ((5500, 5500), 'hPa'), 'CldTopPresLow': ((5500, 5500), 'hPa'), 'CldTopHght': ((5500, 5500), 'Meter'), 'CldTopEmss': ((5500, 5500), '1'), 'CldOptDpth': ((5500, 5500), '1'), 'CloudHgtQF': ((5500, 5500), '1'), 'CldHgtFlag': ((5500, 5500, 5), '1'), 'ProcOrder': ((5500, 5500), '1'), 'Cost': ((5500, 5500), '1'), 'InverFlag': ((5500, 5500), '1'), 'TcError': ((5500, 5500), 'Kelvin'), 'PcError': ((5500, 5500), 'hPa'), 'ZcError': ((5500, 5500), 'Meter'), 'NightTimePixPct': ((), '%'), 'TerminatorPixPct': ((), '%'), 'DayTimePixPct': ((), '%'), 'TotalCloudPixel': ((), '1'), 'MinCldTopTemp': ((), 'Kelvin'), 'MaxCldTopTemp': ((), 'Kelvin'), 'MeanCldTopTemp': ((), 'Kelvin'), 'StdDevCldTopTemp': ((), 'Kelvin'), 'MinCldTopPres': ((), 'hPa'), 'MaxCldTopPres': ((), 'hPa'), 'MeanCldTopPres': ((), 'hPa'), 'StdDevCldTopPres': ((), 'hPa'), 'MinCldTopHeight': ((), 'Meter'), 'MaxCldTopHeight': ((), 'Meter'), 'MeanCldTopHeight': ((), 'Meter'), 'StdDevCldTopHeight': ((), 'Meter'), 'ValidRetrPct': ((), '%'), 'MarginalRetrPct': ((), '%'), 'AttemptFailRetrPct': ((), '%'), 'NoRetrAttemptPct': ((), '%'), 'granule_level_quality_flag': ((), '1'), 'CldOptDpthAWIPS': ((5500, 5500), '1'), 'CldTopHghtAWIPS': ((5500, 5500), 'Meter'), 'CldTopTempAWIPS': ((5500, 5500), 'Kelvin'), 'CldTopPresAWIPS': ((5500, 5500), 'hPa'), 'CloudHgtQFAWIPS': ((5500, 5500), '1')}
+[    52] CMSK {'StartRow': ((), '1'), 'StartColumn': ((), '1'), 'Latitude': ((5500, 5500), 'degrees_north'), 'Longitude': ((5500, 5500), 'degrees_east'), 'CloudMask': ((5500, 5500), '1'), 'CloudMaskBinary': ((5500, 5500), '1'), 'CloudMaskQualFlag': ((5500, 5500), '1'), 'CloudMaskPackedConstant': ((), '1'), 'CloudMaskPacked': ((5500, 5500, 7), '1'), 'granule_level_quality_flag': ((), '1'), 'Smoke_Mask': ((5500, 5500), '1'), 'Fire_Mask': ((5500, 5500), '1'), 'Dust_Mask': ((5500, 5500), '1'), 'CloudProbability': ((5500, 5500), '1'), 'ClearProbClear': ((), '%'), 'Cloudy': ((), '%'), 'ProbCloudy': ((), '%'), 'ProbClear': ((), '%'), 'Clear': ((), '%'), 'TotalPixel': ((), '1'), 'TerminatorPixPercent': ((), '%'), 'TotalCloudMaskPixel': ((), '1'), 'ClrSkyOBS_RTM': ((5, 5500, 5500), 'Kelvin'), 'MinClrSkyOBS_RTM': ((5,), 'Kelvin'), 'MaxClrSkyOBS_RTM': ((5,), 'Kelvin'), 'MeanClrSkyOBS_RTM': ((5,), 'Kelvin'), 'StdDevClrSkyOBS_RTM': ((5,), 'Kelvin'), 'MinAllSkyOBS_RTM': ((5,), 'Kelvin'), 'MaxAllSkyOBS_RTM': ((5,), 'Kelvin'), 'MeanAllSkyOBS_RTM': ((5,), 'Kelvin'), 'StdDevAllSkyOBS_RTM': ((5,), 'Kelvin'), 'PhaseUncertainty': ((5500, 5500), '1'), 'IceCloudProbability': ((5500, 5500), '1'), 'CloudMaskBinaryAWIPS': ((5500, 5500), '1'), 'CloudMaskQualFlagAWIPS': ((5500, 5500), '1')}
+[    53] himawari 09-29 15:00 12765 cloudy 6%
+[    67] himawari 09-29 16:00 9706 cloudy 15%
+[    82] himawari 09-29 17:00 9103 cloudy 46%
+[    95] himawari 09-29 18:00 8767 cloudy 95%
+[   111] himawari 09-29 19:00 8782 cloudy 93%
+[   127] himawari 09-29 20:00 8120 cloudy 100%
+[   144] himawari 09-29 21:00 7763 cloudy 100%
+[   147] HT {'HT': (5424, 5424), 'DQF': (5424, 5424)}
+[   147] mask {'BCM': (5424, 5424), 'ACM': (5424, 5424), 'Cloud_Probabilities': (5424, 5424), 'DQF': (5424, 5424)}
+[   148] goes18 OR_ABI-L2-ACHA2KMF-M6_G18_s20262722100204_e20262722109513_c2 1451 cloudy 0%
+[   148] GMGSI_LW ['GMGSI_LW/2026/09/29/21/GLOBCOMPLIR_v3r0_blend_s202609292100000_e202609292109599_c202609292133545.nc'] {'data': ((1, 3000, 4999), 'K'), 'dqf': ((1, 3000, 4999), '1'), 'lat': ((3000, 4999), 'degrees_north'), 'lon': ((3000, 4999), 'degrees_east'), 'time': ((1,), 'seconds since 1970-1-1 0:0:0'), 'quality_information': ((), '')}
+[   149] GMGSI_VIS ['GMGSI_VIS/2026/09/29/21/GLOBCOMPVIS_v3r0_blend_s202609292100000_e202609292109599_c202609292139156.nc'] {'data': ((1, 3000, 4999), 'K'), 'dqf': ((1, 3000, 4999), '1'), 'lat': ((3000, 4999), 'degrees_north'), 'lon': ((3000, 4999), 'degrees_east'), 'time': ((1,), 'seconds since 1970-1-1 0:0:0'), 'quality_information': ((), '')}
+[   150] gmgsi 2026-09-29 21:00:00+00:00 698 cloudy 100%
+[   164] himawari 09-29 22:00 4701 cloudy 100%
+[   167] goes18 OR_ABI-L2-ACHA2KMF-M6_G18_s20262722200204_e20262722209513_c2 11649 cloudy 0%
+[   181] himawari 09-29 23:00 616 cloudy 100%
+[   184] goes18 OR_ABI-L2-ACHA2KMF-M6_G18_s20262722300204_e20262722309513_c2 24793 cloudy 0%
+[   187] goes18 OR_ABI-L2-ACHA2KMF-M6_G18_s20262730000204_e20262730009513_c2 33702 cloudy 0%
+[   190] goes18 OR_ABI-L2-ACHA2KMF-M6_G18_s20262730100204_e20262730109513_c2 37381 cloudy 0%
+[   193] goes18 OR_ABI-L2-ACHA2KMF-M6_G18_s20262730200204_e20262730209513_c2 27485 cloudy 0%
+[   193] saved 182859

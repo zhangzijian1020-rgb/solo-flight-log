@@ -1,0 +1,21 @@
+[     0] CX791_2026-01-15 points 209 2026-01-15 05:11:01+00:00 2026-01-15 08:39:01+00:00 1.0771 22.3074 103.9075 113.9328
+[     5] gfs 5 fields 131
+[     9] gfs 6 fields 131
+[    15] gfs 7 fields 131
+[    20] gfs 8 fields 131
+[    24] gfs 9 fields 131
+[    24] grid 710 445 0.04
+[    48] CHGT {'StartRow': ((), '1'), 'StartColumn': ((), '1'), 'Latitude': ((5500, 5500), 'degrees_north'), 'Longitude': ((5500, 5500), 'degrees_east'), 'AchaMode': ((), '1'), 'NumOfQualityFlag': ((), '1'), 'Shadow_Mask': ((5500, 5500), '1'), 'Latitude_Pc': ((5500, 5500), 'Degree'), 'Longitude_Pc': ((5500, 5500), 'Degree'), 'CldTopTemp': ((5500, 5500), 'Kelvin'), 'CldTopTempLow': ((5500, 5500), 'Kelvin'), 'CldTopPres': ((5500, 5500), 'hPa'), 'CldTopPresLow': ((5500, 5500), 'hPa'), 'CldTopHght': ((5500, 5500), 'Meter'), 'CldTopEmss': ((5500, 5500), '1'), 'CldOptDpth': ((5500, 5500), '1'), 'CloudHgtQF': ((5500, 5500), '1'), 'CldHgtFlag': ((5500, 5500, 5), '1'), 'ProcOrder': ((5500, 5500), '1'), 'Cost': ((5500, 5500), '1'), 'InverFlag': ((5500, 5500), '1'), 'TcError': ((5500, 5500), 'Kelvin'), 'PcError': ((5500, 5500), 'hPa'), 'ZcError': ((5500, 5500), 'Meter'), 'NightTimePixPct': ((), '%'), 'TerminatorPixPct': ((), '%'), 'DayTimePixPct': ((), '%'), 'TotalCloudPixel': ((), '1'), 'MinCldTopTemp': ((), 'Kelvin'), 'MaxCldTopTemp': ((), 'Kelvin'), 'MeanCldTopTemp': ((), 'Kelvin'), 'StdDevCldTopTemp': ((), 'Kelvin'), 'MinCldTopPres': ((), 'hPa'), 'MaxCldTopPres': ((), 'hPa'), 'MeanCldTopPres': ((), 'hPa'), 'StdDevCldTopPres': ((), 'hPa'), 'MinCldTopHeight': ((), 'Meter'), 'MaxCldTopHeight': ((), 'Meter'), 'MeanCldTopHeight': ((), 'Meter'), 'StdDevCldTopHeight': ((), 'Meter'), 'ValidRetrPct': ((), '%'), 'MarginalRetrPct': ((), '%'), 'AttemptFailRetrPct': ((), '%'), 'NoRetrAttemptPct': ((), '%'), 'granule_level_quality_flag': ((), '1'), 'CldOptDpthAWIPS': ((5500, 5500), '1'), 'CldTopHghtAWIPS': ((5500, 5500), 'Meter'), 'CldTopTempAWIPS': ((5500, 5500), 'Kelvin'), 'CldTopPresAWIPS': ((5500, 5500), 'hPa'), 'CloudHgtQFAWIPS': ((5500, 5500), '1')}
+[    48] CMSK {'StartRow': ((), '1'), 'StartColumn': ((), '1'), 'Latitude': ((5500, 5500), 'degrees_north'), 'Longitude': ((5500, 5500), 'degrees_east'), 'CloudMask': ((5500, 5500), '1'), 'CloudMaskBinary': ((5500, 5500), '1'), 'CloudMaskQualFlag': ((5500, 5500), '1'), 'CloudMaskPackedConstant': ((), '1'), 'CloudMaskPacked': ((5500, 5500, 7), '1'), 'granule_level_quality_flag': ((), '1'), 'Smoke_Mask': ((5500, 5500), '1'), 'Fire_Mask': ((5500, 5500), '1'), 'Dust_Mask': ((5500, 5500), '1'), 'CloudProbability': ((5500, 5500), '1'), 'ClearProbClear': ((), '%'), 'Cloudy': ((), '%'), 'ProbCloudy': ((), '%'), 'ProbClear': ((), '%'), 'Clear': ((), '%'), 'TotalPixel': ((), '1'), 'TerminatorPixPercent': ((), '%'), 'TotalCloudMaskPixel': ((), '1'), 'ClrSkyOBS_RTM': ((5, 5500, 5500), 'Kelvin'), 'MinClrSkyOBS_RTM': ((5,), 'Kelvin'), 'MaxClrSkyOBS_RTM': ((5,), 'Kelvin'), 'MeanClrSkyOBS_RTM': ((5,), 'Kelvin'), 'StdDevClrSkyOBS_RTM': ((5,), 'Kelvin'), 'MinAllSkyOBS_RTM': ((5,), 'Kelvin'), 'MaxAllSkyOBS_RTM': ((5,), 'Kelvin'), 'MeanAllSkyOBS_RTM': ((5,), 'Kelvin'), 'StdDevAllSkyOBS_RTM': ((5,), 'Kelvin'), 'PhaseUncertainty': ((5500, 5500), '1'), 'IceCloudProbability': ((5500, 5500), '1'), 'CloudMaskBinaryAWIPS': ((5500, 5500), '1'), 'CloudMaskQualFlagAWIPS': ((5500, 5500), '1')}
+[    48] himawari 01-15 05:20 24159 cloudy 21%
+[    72] himawari 01-15 05:40 12901 cloudy 52%
+[    95] himawari 01-15 06:00 10222 cloudy 20%
+[   118] himawari 01-15 06:20 10707 cloudy 22%
+[   141] himawari 01-15 06:40 11036 cloudy 16%
+[   165] himawari 01-15 07:00 11109 cloudy 14%
+[   189] himawari 01-15 07:20 11318 cloudy 20%
+[   212] himawari 01-15 07:40 12921 cloudy 35%
+[   235] himawari 01-15 08:00 9377 cloudy 62%
+[   258] himawari 01-15 08:20 8677 cloudy 71%
+[   281] himawari 01-15 08:40 12903 cloudy 99%
+[   281] saved 120638

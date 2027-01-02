@@ -1,0 +1,37 @@
+[     0] KQ886_2026-09-04 points 812 2026-09-04 21:18:20+00:00 2026-09-05 10:48:52+00:00 -1.3276 23.394 36.9164 113.31
+[     1] gfs 21 fields 131
+[     3] gfs 22 fields 131
+[     4] gfs 23 fields 131
+[     5] gfs 0 fields 131
+[     6] gfs 1 fields 131
+[     7] gfs 2 fields 131
+[     8] gfs 3 fields 131
+[    10] gfs 4 fields 131
+[    11] gfs 5 fields 131
+[    12] gfs 6 fields 131
+[    13] gfs 7 fields 131
+[    14] gfs 8 fields 131
+[    16] gfs 9 fields 131
+[    17] gfs 10 fields 131
+[    18] gfs 11 fields 131
+[    18] grid 719 1900 0.04433604145669812
+[    20] GMGSI_LW ['GMGSI_LW/2026/09/04/21/GLOBCOMPLIR_v3r0_blend_s202609042100000_e202609042109599_c202609042134423.nc'] {'data': ((1, 3000, 4999), 'K'), 'dqf': ((1, 3000, 4999), '1'), 'lat': ((3000, 4999), 'degrees_north'), 'lon': ((3000, 4999), 'degrees_east'), 'time': ((1,), 'seconds since 1970-1-1 0:0:0'), 'quality_information': ((), '')}
+[    21] GMGSI_VIS ['GMGSI_VIS/2026/09/04/21/GLOBCOMPVIS_v3r0_blend_s202609042100000_e202609042109599_c202609042142285.nc'] {'data': ((1, 3000, 4999), 'K'), 'dqf': ((1, 3000, 4999), '1'), 'lat': ((3000, 4999), 'degrees_north'), 'lon': ((3000, 4999), 'degrees_east'), 'time': ((1,), 'seconds since 1970-1-1 0:0:0'), 'quality_information': ((), '')}
+[    21] gmgsi 2026-09-04 21:00:00+00:00 15216 cloudy 41%
+[    23] gmgsi 2026-09-04 22:00:00+00:00 29533 cloudy 2%
+[    25] gmgsi 2026-09-04 23:00:00+00:00 29743 cloudy 44%
+[    26] gmgsi 2026-09-05 00:00:00+00:00 28899 cloudy 2%
+[    28] gmgsi 2026-09-05 01:00:00+00:00 27958 cloudy 3%
+[    30] gmgsi 2026-09-05 02:00:00+00:00 27416 cloudy 1%
+[    32] gmgsi 2026-09-05 03:00:00+00:00 31398 cloudy 38%
+[    44] CHGT {'StartRow': ((), '1'), 'StartColumn': ((), '1'), 'Latitude': ((5500, 5500), 'degrees_north'), 'Longitude': ((5500, 5500), 'degrees_east'), 'AchaMode': ((), '1'), 'NumOfQualityFlag': ((), '1'), 'Shadow_Mask': ((5500, 5500), '1'), 'Latitude_Pc': ((5500, 5500), 'Degree'), 'Longitude_Pc': ((5500, 5500), 'Degree'), 'CldTopTemp': ((5500, 5500), 'Kelvin'), 'CldTopTempLow': ((5500, 5500), 'Kelvin'), 'CldTopPres': ((5500, 5500), 'hPa'), 'CldTopPresLow': ((5500, 5500), 'hPa'), 'CldTopHght': ((5500, 5500), 'Meter'), 'CldTopEmss': ((5500, 5500), '1'), 'CldOptDpth': ((5500, 5500), '1'), 'CloudHgtQF': ((5500, 5500), '1'), 'CldHgtFlag': ((5500, 5500, 5), '1'), 'ProcOrder': ((5500, 5500), '1'), 'Cost': ((5500, 5500), '1'), 'InverFlag': ((5500, 5500), '1'), 'TcError': ((5500, 5500), 'Kelvin'), 'PcError': ((5500, 5500), 'hPa'), 'ZcError': ((5500, 5500), 'Meter'), 'NightTimePixPct': ((), '%'), 'TerminatorPixPct': ((), '%'), 'DayTimePixPct': ((), '%'), 'TotalCloudPixel': ((), '1'), 'MinCldTopTemp': ((), 'Kelvin'), 'MaxCldTopTemp': ((), 'Kelvin'), 'MeanCldTopTemp': ((), 'Kelvin'), 'StdDevCldTopTemp': ((), 'Kelvin'), 'MinCldTopPres': ((), 'hPa'), 'MaxCldTopPres': ((), 'hPa'), 'MeanCldTopPres': ((), 'hPa'), 'StdDevCldTopPres': ((), 'hPa'), 'MinCldTopHeight': ((), 'Meter'), 'MaxCldTopHeight': ((), 'Meter'), 'MeanCldTopHeight': ((), 'Meter'), 'StdDevCldTopHeight': ((), 'Meter'), 'ValidRetrPct': ((), '%'), 'MarginalRetrPct': ((), '%'), 'AttemptFailRetrPct': ((), '%'), 'NoRetrAttemptPct': ((), '%'), 'granule_level_quality_flag': ((), '1'), 'CldOptDpthAWIPS': ((5500, 5500), '1'), 'CldTopHghtAWIPS': ((5500, 5500), 'Meter'), 'CldTopTempAWIPS': ((5500, 5500), 'Kelvin'), 'CldTopPresAWIPS': ((5500, 5500), 'hPa'), 'CloudHgtQFAWIPS': ((5500, 5500), '1')}
+[    44] CMSK {'StartRow': ((), '1'), 'StartColumn': ((), '1'), 'Latitude': ((5500, 5500), 'degrees_north'), 'Longitude': ((5500, 5500), 'degrees_east'), 'CloudMask': ((5500, 5500), '1'), 'CloudMaskBinary': ((5500, 5500), '1'), 'CloudMaskQualFlag': ((5500, 5500), '1'), 'CloudMaskPackedConstant': ((), '1'), 'CloudMaskPacked': ((5500, 5500, 7), '1'), 'granule_level_quality_flag': ((), '1'), 'Smoke_Mask': ((5500, 5500), '1'), 'Fire_Mask': ((5500, 5500), '1'), 'Dust_Mask': ((5500, 5500), '1'), 'CloudProbability': ((5500, 5500), '1'), 'ClearProbClear': ((), '%'), 'Cloudy': ((), '%'), 'ProbCloudy': ((), '%'), 'ProbClear': ((), '%'), 'Clear': ((), '%'), 'TotalPixel': ((), '1'), 'TerminatorPixPercent': ((), '%'), 'TotalCloudMaskPixel': ((), '1'), 'ClrSkyOBS_RTM': ((5, 5500, 5500), 'Kelvin'), 'MinClrSkyOBS_RTM': ((5,), 'Kelvin'), 'MaxClrSkyOBS_RTM': ((5,), 'Kelvin'), 'MeanClrSkyOBS_RTM': ((5,), 'Kelvin'), 'StdDevClrSkyOBS_RTM': ((5,), 'Kelvin'), 'MinAllSkyOBS_RTM': ((5,), 'Kelvin'), 'MaxAllSkyOBS_RTM': ((5,), 'Kelvin'), 'MeanAllSkyOBS_RTM': ((5,), 'Kelvin'), 'StdDevAllSkyOBS_RTM': ((5,), 'Kelvin'), 'PhaseUncertainty': ((5500, 5500), '1'), 'IceCloudProbability': ((5500, 5500), '1'), 'CloudMaskBinaryAWIPS': ((5500, 5500), '1'), 'CloudMaskQualFlagAWIPS': ((5500, 5500), '1')}
+[    45] himawari 09-05 04:00 26643 cloudy 48%
+[    47] gmgsi 2026-09-05 04:00:00+00:00 8402 cloudy 7%
+[    60] himawari 09-05 05:00 34038 cloudy 83%
+[    73] himawari 09-05 06:00 14557 cloudy 90%
+[    86] himawari 09-05 08:00 9433 cloudy 93%
+[    98] himawari 09-05 09:00 23046 cloudy 75%
+[   111] himawari 09-05 10:00 23146 cloudy 65%
+[   124] himawari 09-05 11:00 15186 cloudy 57%
+[   124] saved 326609
