@@ -8,20 +8,20 @@ def leapB(sg):   # 737 MAX：LEAP-1A 网格缩到 LEAP-1B 的尺寸，挂得更�
 B7="737-800YV/Models/"; W7="Boeing-777-Flightgear/777-VMD/Models/"
 R3="Airbus_A330/Models/"; D7="787-family/Models/"
 # 规则：(正则, 部件 or None=丢掉)，先匹配先算
-A320R=[(r'static|navglass|wiper|placard|cargo\d*\.inner|door[lr]\d\.inner|doorhinge|actuator|flapmech|nurbs|^rat|sidestay|^gear|light|torque|slidingtube|strut|wheels|fitting|lockstay|slavelink|cables|(gear|wing|aft|foreward)door.*inner|^mlgwingdoor',None),
+A320R=[(r'wiper',DARK),(r'static|navglass|placard|cargo\d*\.inner|door[lr]\d\.inner|doorhinge|actuator|flapmech|nurbs|^rat|sidestay|^gear|light|torque|slidingtube|strut|wheels|fitting|lockstay|slavelink|cables|(gear|wing|aft|foreward)door.*inner|^mlgwingdoor',None),
   (r'^windsh',GLASS),(r'fan',FAN),(r'^intake',LIP),(r'^exhaust',METAL),(r'^engine.*\.inner',METAL),(r'^reverser.*inner',None),(r'^reverseractuators',None),(r'^enginefairing',PYLON),(r'^engine|^reverser',COWL),(r'^pylon',PYLON),
   (r'sharklet|fence',WINGLET),(r'rudder',FIN),(r'hstab|elevator',HSTAB),(r'wing|aileron|flap[lr]|slat|spoiler|fairing[lr]',WING),(r'.',BODY)]
-B787R=[(r'gear(?!.*door)|wheel|bright|dim|light|wiper|deflector|^cac|fans|cone$|^[lr]hring$|reversergrid|casing',None),(r'^window$',GLASS),(r'chrome$|slat_[ab]$',LIP),
+B787R=[(r'wiper',DARK),(r'gear(?!.*door)|wheel|bright|dim|light|deflector|^cac|fans|cone$|^[lr]hring$|reversergrid|casing',None),(r'^window$',GLASS),(r'chrome$|slat_[ab]$',LIP),
   (r'^eng\dfan|^[lr]hfan$',FAN),(r'^front$',LIP),(r'engine(core)|inside|enginecore',METAL),(r'enge|reverser',COWL),(r'pylon|^wing$',PYLON),(r'^fin$|rudder',FIN),(r'stab|elevator',HSTAB),(r'wing|slat|flap|aileron|spoil|fairing$|ibdoor',WING),(r'.',BODY)]
 A330R=[(r'gear(?!.*door)|wheel|light|sphere|noseradio|reverser\.[du][lr]\di|drag|pw\.nacelle|^cylinder@pw_inside',None),(r'windshield|@windshield_pane',GLASS),(r'^fan|fan\.cone',FAN),(r'^intake',LIP),(r'exhaust',METAL),(r'nacelle|reverser',COWL),(r'pylon\d',PYLON),
   (r'vstab|rudder',FIN),(r'hstab|elevator',HSTAB),(r'winglet',WINGLET),(r'^wing|flap|aileron|slat|spoiler|@wings_main|fairingpylons',WING),(r'.',BODY)]
-B737R=[(r'gear|wheel|tire|tyre|strut|axle|rim|link|ww$|gdmid|gdouter|\.int$|circle|doorlf\.001|doorrhrear|dorrhfront|vstable|group|^mg|^mlg|landing|light|bearing',None),(r'windows\.ext|rearwindows\.ext',GLASS),(r'windows\.frame',DARK),(r'^fan',FAN),
+B737R=[(r'gear|wheel|tire|tyre|strut|axle|rim|link|ww$|gdmid|gdouter|\.int$|circle|doorlf\.001|doorrhrear|dorrhfront|vstable|group|^mg|^mlg|landing|light|bearing',None),(r'windows\.ext|rearwindows\.ext',GLASS),(r'windows\.frame',GLASS),(r'^fan',FAN),
   (r'engnose$|engnose\.00[23]$|^no2engnose',LIP),(r'engcore|tailpipe|ductinner|apuex',METAL),(r'engnose|fancase|reverser',COWL),(r'pylon',PYLON),(r'vstab|rudder',FIN),(r'hstab|elevator',HSTAB),(r'winglet',WINGLET),(r'lhfairing|rhwtob|fuselage\.001|nacascoop',BODY),
   (r'ible|oble|slat',LIP),(r'wing|flap|aileron|fairing|panel|spoiler',WING),(r'.',BODY)]
-B777R=[(r'^(green|red)nav$|gear(?!door)(?!1$)|flare|wiperglace|sortiewc|spot|ctrlnd|plancher|sprite|verre|cubes[lr]|wheel|axle|tubing|brace|damper|support|hinge|light|lumiere|taxi|interieur|mur|cloison|sol|plafond|coca|fanta|bouteille|cafet|bar|galley|siege|seat|rideau|placar|^entry\d[lr][apg]$|porte auto|wctoil|toilet|cabin|carpet|entry\d*[lr]c|entry9|entry10|^fuselage\.006|cage|chrome1\.001|spot|hotesse|cockpit|steward|personel|cargo.*int|nurbs|strut|antenne?int|rod|lock|pivot|ferme|stair',None),
+B777R=[(r'^wiper\.[lr]$',DARK),(r'^(green|red)nav$|gear(?!door)(?!1$)|flare|wiperglace|sortiewc|spot|ctrlnd|plancher|sprite|verre|cubes[lr]|wheel|axle|tubing|brace|damper|support|hinge|light|lumiere|taxi|interieur|mur|cloison|sol|plafond|coca|fanta|bouteille|cafet|bar|galley|siege|seat|rideau|placar|^entry\d[lr][apg]$|porte auto|wctoil|toilet|cabin|carpet|entry\d*[lr]c|entry9|entry10|^fuselage\.006|cage|chrome1\.001|spot|hotesse|cockpit|steward|personel|cargo.*int|nurbs|strut|antenne?int|rod|lock|pivot|ferme|stair',None),
   (r'glassehublot|window mix ext',GLASS),(r'^[rl]fan',FAN),(r'inlets|engchrome$',LIP),(r'engchrome1|engines\.001|cone|nozzle|core',METAL),(r'^engines|revers|^moteur|^clapet',COWL),(r'^wings\.00[23]|pylon',PYLON),(r'tail$|rudder|^tail',FIN),(r'hstab|elevator',HSTAB),
   (r'wing|flap|slat|aileron|spoiler|^[lr]brake|ramdoor',WING),(r'.',BODY)]
-A350R=[(r'gear|wheel|light|arm\d|scissor|strut|tire|tyre|lamp|fan2_eng|^wing\.text|^cube\.004|^cube\.030|^fuselage\.000|^sensors|cabin|interior|seat',None),(r'windshield',GLASS),(r'^fan_eng|cone_eng',FAN),(r'engine_chrome',LIP),(r'engine\.00|nozzle|exhaust|core',METAL),(r'nacelle|reverser|cowl',COWL),(r'pylon|^cube\.0(05|06|11|14)',PYLON),
+A350R=[(r'^wiper\d',DARK),(r'gear|wheel|light|arm\d|scissor|strut|tire|tyre|lamp|fan2_eng|^wing\.text|^cube\.004|^cube\.030|^fuselage\.000|^sensors|cabin|interior|seat',None),(r'windshield',GLASS),(r'^fan_eng|cone_eng',FAN),(r'engine_chrome',LIP),(r'engine\.00|nozzle|exhaust|core',METAL),(r'nacelle|reverser|cowl',COWL),(r'pylon|^cube\.0(05|06|11|14)',PYLON),
   (r'rudder|vstab|^fin',FIN),(r'hstab|elevator',HSTAB),(r'winglet',WINGLET),(r'wing|flap|slat|aileron|spoiler|canoe|fairing|track',WING),(r'.',BODY)]
 eng=lambda n:[(A+n+'.ac',Z)]
 A32TEX={'Fuse-Main':'a320','engine-CFM56':'cfm56','engine-leap1a':'leap','engine-IAE-V2500':'v2500','engine-pwpp':'pw1100'}
@@ -42,11 +42,11 @@ SPEC={
  'a321f':dict(files=[(A+'A320-216.ac',Z)]+eng('CFM56'),rules=NOSL+A320R,tex=A32TEX,fan=36,plug='a321'),
  'a321vf':dict(files=[(A+'A320-216.ac',Z)]+eng('IAEV2500'),rules=NOSL+A320R,tex=A32TEX,fan=22,plug='a321'),
  'c919':dict(files=[(A+'A320-216.ac',Z)]+eng('CFMLEAP1A'),rules=NOFE+A320R,tex=A32TEX,fan=18,plug='c919'),
- 'b738':dict(files=F7,rules=[(r'winglet\.001',None)]+B737R,tex=B73TEX,fan=24),
- 'b738s':dict(files=F7,rules=[(r'winglet\.001',None)]+B737R,tex=B73TEX,fan=24),
- 'b38m':dict(files=F7+[(A+'CFMLEAP1A.ac',None)],rules=B737R,tex=dict(B73TEX,**A32TEX),fan=18,maxeng=True),
- 'b39m':dict(files=F7+[(A+'CFMLEAP1A.ac',None)],rules=B737R,tex=dict(B73TEX,**A32TEX),fan=18,maxeng=True,plug='b39m'),
- 'b737':dict(files=F7,rules=[(r'winglet\.001',None)]+B737R,tex=B73TEX,fan=24,plug='b737'),
+ 'b738':dict(files=F7,rules=[(r'winglet\.001',None)]+B737R,tex=B73TEX,fan=24,sub=1),
+ 'b738s':dict(files=F7,rules=[(r'winglet\.001',None)]+B737R,tex=B73TEX,fan=24,sub=1),
+ 'b38m':dict(files=F7+[(A+'CFMLEAP1A.ac',None)],rules=B737R,tex=dict(B73TEX,**A32TEX),fan=18,maxeng=True,sub=1),
+ 'b39m':dict(files=F7+[(A+'CFMLEAP1A.ac',None)],rules=B737R,tex=dict(B73TEX,**A32TEX),fan=18,maxeng=True,sub=1,plug='b39m'),
+ 'b737':dict(files=F7,rules=[(r'winglet\.001',None)]+B737R,tex=B73TEX,fan=24,sub=1,plug='b737'),
  'b772':dict(files=[(W7+'Liveries-200/777-200.ac',I)],rules=B777R,tex=B77TEX,fan=22),
  'b77w':dict(files=[(W7+'Liveries-300ER/777-300.ac',I)],rules=B777R,tex=B77TEX,fan=22),
  'b788':dict(files=[(D7+'787-8.ac',I),(D7+'GEnx.ac',I)],rules=B787R,tex={'787-8':'b788','787-9':'b789','787-10':None,'GEnx':'genx','Trent1000':None},fan=18),
@@ -56,10 +56,11 @@ SPEC={
  'a359':dict(files=[('/home/claude/fg/A350XWB/Models/A350XWB-900.ac',I)],rules=A350R,tex={'a350xwb':'a350','wings':'a350_wing'},fan=22),
 }
 META={'a320':('airbus',1),'a320v':('airbus',1),'a321':('airbus',1),'a21n':('airbus',1),'a21np':('airbus',1),'c919':('c919',1),'b738':('737',1),'b738s':('737',1),'b38m':('737',1),'b39m':('737',1),'b737':('737',1),'a20np':('airbus',1),'a20n':('airbus',1),'a320vf':('airbus',1),'a321f':('airbus',1),'a321vf':('airbus',1),'a321v':('airbus',1),'b772':('boeing',0),'b77w':('boeing',0),'b788':('787',0),'b789':('787',0),'a333':('airbus',0),'a332':('airbus',0),'a359':('a350',0)}
+NOSEF={k:('c919' if k=='c919' else 'a350' if k=='a359' else 'a330' if k[:3]=='a33' else 'b787' if k[:3]=='b78' else 'b777' if k[:3]=='b77' else 'b737' if k[0]=='b' else 'a320') for k in META}
 def official(mid,P,pt,nm,names):
     """737 MAX 和 C919：机翼平面、平尾、垂尾的位置对到厂家的三视图（机身加长之前做；d = 离机头的距离，按没有加长的机身算）"""
-    if mid not in('b38m','b39m','c919'): return P
-    xn=P[pt==BODY][:,:,0].max(); d=xn-P[:,:,0]; y=P[:,:,1]; z=np.abs(P[:,:,2]); sgn=np.sign(P[:,:,2]); en=np.array([bool(re.search('LEAP',n)) for n in names])[nm]; W=np.isin(pt,[WING,LIP,PYLON])&~en; ip=np.interp
+    if mid not in('b38m','b39m','c919','b738','b738s','b737'): return P      # 737NG 和 MAX 的机翼平面、平尾（14.35 米）是同一套
+    xn=P[pt==BODY][:,:,0].max(); d=xn-P[:,:,0]; y=P[:,:,1]; z=np.abs(P[:,:,2]); sgn=np.sign(P[:,:,2]); en=np.array([bool(re.search('LEAP'+('' if mid in('b38m','b39m','c919') else '|eng|pylon|fancase|reverser|tailpipe|duct|apuex|^fan'),n,re.I)) for n in names])[nm]; W=np.isin(pt,[WING,LIP,PYLON])&~en; ip=np.interp
     if mid=='c919':
         k=ip(z,[2.2,5],[0,1]); d2=d-.13*k; y2=y+ip(z,[2.2,5,8,15,17],[0,.10,.15,.18,.19]); d=np.where(W[:,None],d2,d); y=np.where(W[:,None],y2,y); d0=24.94      # 前面还要插 1.066 米，所以 26 米处在这里是 24.94
         d=d+np.where(np.isin(pt,[BODY,GLASS,DARK,FIN,HSTAB])[:,None],.27*tips.smooth(d0,d0+6,d),0)
@@ -90,6 +91,10 @@ def gather(mid,sp,verbose=False):
             if mid=='c919' and 'LEAP' in f: V=V+np.array([.36,.38,.48 if V[:,2].mean()>0 else -.48])      # 中国商飞图纸：进气口离机头 12.08 米、离中心线 6.13 米
             q=V[o['F']]; P.append(q); U.append(o['UV']); pt.append(np.full(len(q),p)); tx.append(np.full(len(q),TX.index(t))); nm.append(np.full(len(q),len(names))); names.append(o['name'])
     P=np.concatenate(P); U=np.concatenate(U); pt=np.concatenate(pt); tx=np.concatenate(tx); nm=np.concatenate(nm)
+    if mid=='a359':      # 风挡一圈换成连续的一张（nosemap.py 按蒙皮弧度补的）
+        w=np.array([n.lower()=='windshield' for n in names])[nm]; T=np.load('/home/claude/acx2/nose/a350_patch.npy'); k=~w; P=np.concatenate([P[k],T]); U=np.concatenate([U[k],np.zeros((len(T),3,2))]); names.append('NosePatch')
+        if None not in TX: TX.append(None)
+        pt=np.r_[pt[k],np.full(len(T),GLASS)]; tx=np.r_[tx[k],np.full(len(T),TX.index(None))]; nm=np.r_[nm[k],np.full(len(T),len(names)-1)]
     if sp.get('maxeng'):  # 去掉 737NG 自己的发动机
         rm=np.isin(tx,[i for i,t in enumerate(TX) if t in(None,'b737')])&np.isin(pt,[COWL,LIP,METAL,FAN,PYLON])
         cen=P.mean(1); rm&=(np.abs(cen[:,2])>3.9)&(np.abs(cen[:,2])<6.4)&(cen[:,1]<.15)&~((pt==LIP)&(cen[:,1]>-.95)&(cen[:,0]<5.3)&(np.ptp(P[:,:,2],axis=1)>.0)&np.array([names[i].startswith(('ible','oble','slat','ibl','rhoble')) for i in nm]))
@@ -119,6 +124,28 @@ def plugs(P,U,ex,xs,sp_='A'):
             s=np.ones(len(ok),bool) if k==org else ok; parts.append((flat(Md[0],k)[s]+k*dv,Md[1][s],[e[s] for e in Md[2]]))
         P=np.concatenate([q[0] for q in parts]); U=np.concatenate([q[1] for q in parts]); ex=[np.concatenate([q[2][i] for q in parts]) for i in range(len(ex))]; pt=ex[0]
     return P,U,ex
+def c919_skin(P,U,pt,tx,nm,names,TX):
+    sys.path.insert(0,'/home/claude/acx2/c919'); import body as B9
+    names=list(names); TX=list(TX); q=P.reshape(-1,3); d=B9.XN-P[:,:,0]; y=P[:,:,1]-B9.YM; rh=B9.rho(np.c_[d.ravel(),y.ravel(),q[:,2]]).reshape(-1,3); dc=d.mean(1); yc=y.mean(1); yt=B9.S(np.clip(dc,.01,B9.LEN))[0]
+    b=np.isin(pt,[BODY,GLASS,DARK]); kill=b&((dc<10.)|((dc>=10)&(dc<23.6)&((rh.max(1)<.015)|(yc>1.9)))|((dc>=23.6)&(dc<29.6))|((dc>=29.6)&(yc<yt+.03)))
+    f=pt==FIN; 
+    if f.any():       # 垂尾后缘按手册侧视图往后放 15 厘米
+        dd=d[f]; lo=dd.min(); P[f,:,0]-=.15*np.clip((dd-33.)/(38.-33.),0,1)
+    K=~kill; P,U,pt,tx,nm=P[K],U[K],pt[K],tx[K],nm[K]; i0=len(names); names.append('C9Skin'); names.append('C9Wiper'); names.append('C9Blade')
+    def add(T,Uv,p,t,n):
+        nonlocal P,U,pt,tx,nm
+        if t not in TX: TX.append(t)
+        T=np.stack([B9.XN-T[:,:,0],T[:,:,1]+B9.YM,T[:,:,2]],-1); g=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]); c=T.mean(1)-np.array([0,B9.YM,0]); c[:,0]=0; 
+        if n==i0 and p==BODY: fl=(g*c).sum(1)<0; T[fl]=T[fl][:,[0,2,1]]; Uv=Uv.copy(); Uv[fl]=Uv[fl][:,[0,2,1]]
+        P=np.concatenate([P,T]); U=np.concatenate([U,Uv]); pt=np.r_[pt,np.full(len(T),p)]; tx=np.r_[tx,np.full(len(T),TX.index(t))]; nm=np.r_[nm,np.full(len(T),n)]
+    for (T,Uv),p,t in B9.skin(): add(T,Uv,dict(BODY=BODY,METAL=METAL,DARK=DARK)[p],t,i0)
+    w=B9.wipers(); add(w,np.zeros((len(w),3,2)),DARK,None,i0+1)
+    for d0,top in ((11.2,1),(25.7,1),(22.9,0)):       # 机背、机腹的刀形天线（照片里的位置）
+        y0,y1=(1.97,2.33) if top else (-2.17,-2.50); A_=[(d0,y0),(d0+.42,y0),(d0+.44,y1),(d0+.30,y1)]; h=.016
+        R_=[np.array([[x,v,s*h*(1 if j<2 else .5)] for j,(x,v) in enumerate(A_)]) for s in (1,-1)]; T=[[R_[0][a],R_[0][b_],R_[0][c_]] for a,b_,c_ in ((0,1,2),(0,2,3))]+[[R_[1][a],R_[1][b_],R_[1][c_]] for a,b_,c_ in ((0,2,1),(0,3,2))]
+        for j in range(4): k=(j+1)%4; T+=[[R_[0][j],R_[1][j],R_[1][k]],[R_[0][j],R_[1][k],R_[0][k]]]
+        add(np.array(T),np.zeros((len(T),3,2)),BODY,None,i0+2)
+    return P,U,pt,tx,nm,names,TX
 def fib(n):
     i=np.arange(n)+.5; ph=np.arccos(1-2*i/n); th=math.pi*(1+5**.5)*i; return np.c_[np.cos(th)*np.sin(ph),np.sin(th)*np.sin(ph),np.cos(ph)]
 def build(mid,quiet=False):
@@ -139,15 +166,20 @@ def build(mid,quiet=False):
     if sp.get('plug'):
         fus=np.isin(pt,[BODY,GLASS,DARK]); sel=PLUG[sp['plug']]
         P2,U2,ex=plugs(P,U,[pt,tx,nm],sel,'B' if sp['plug'][0]=='b' else 'A'); P,U,(pt,tx,nm)=P2,U2,ex
+    if mid=='c919': P,U,pt,tx,nm,names,TX=c919_skin(P,U,pt,tx,nm,names,TX)
     # 机翼、平尾、发动机不能跟着切 —— 等直段切口都选在没有它们的地方（见 PLUG）
     for lvl in range(sp.get('sub',0)):      # 面数太低的机身、短舱按曲面细分，轮廓变圆
         isf=np.array([bool(re.match('fuselage|cylinder',n)) for n in names]+[False])[nm]
-        m=(np.isin(pt,[BODY])&isf) if lvl else np.isin(pt,[BODY,COWL,GLASS]); N=smooth_normals(P[m],60); p2,n2,u2,ex=pn_subdiv(P[m],N,U[m],[pt[m],tx[m],nm[m]])
+        m=(np.isin(pt,[BODY])&isf) if lvl else np.isin(pt,[BODY,GLASS] if mid[:2]=='b7' or mid[:2]=='b3' else [BODY,COWL,GLASS]); N=smooth_normals(P[m],60); p2,n2,u2,ex=pn_subdiv(P[m],N,U[m],[pt[m],tx[m],nm[m]])
         P=np.concatenate([P[~m],p2]); U=np.concatenate([U[~m],u2]); pt,tx,nm=[np.concatenate([a[~m],b]) for a,b in zip((pt,tx,nm),ex)]
+    if sp.get('sub') and mid[0]=='b':      # 737 的机身是 8 米长的细长三角形：切成 1.2 米一段，机翼根部的阴影才不会拖成一条黑线
+        for xc in np.arange(P[:,:,0].min()+1.,P[:,:,0].max()-.5,1.2):
+            m=pt==BODY; F_,B_=cut(P[m],U[m],[pt[m],tx[m],nm[m]],xc); P=np.concatenate([P[~m],F_[0],B_[0]]); U=np.concatenate([U[~m],F_[1],B_[1]]); pt,tx,nm=[np.concatenate([q[~m],u_,v_]) for q,u_,v_ in zip((pt,tx,nm),F_[2],B_[2])]
     # 机身截面
     ids=np.unique(nm[pt==BODY]); big=max(ids,key=lambda i:np.ptp(P[(nm==i)&(pt==BODY)][:,:,0])); sk=np.array([names[i]==names[big] for i in nm])&(pt==BODY)
     S=sample(P[sk],160000); S=np.r_[S,P[sk].reshape(-1,3)]
     AB=P[pt==BODY].reshape(-1,3); AB=AB[(np.abs(AB[:,2])<1.6)]; xn0=S[:,0].max(); keep=(np.abs(S[:,2])>.42)|((xn0-S[:,0])<.5*np.ptp(S[:,0])); xt=min(S[:,0].min(),AB[:,0].min()); xh=max(xn0,AB[:,0].max()); lowt=S[(S[:,0]<S[:,0].min()+.4)&(np.abs(S[:,2])>.05)]; ytl=float(np.median(lowt[:,1])) if len(lowt) else 1.; SA=sample(P[pt==BODY],80000,5); SA=SA[SA[:,0]>xn0-.6]
+    if mid=='c919': xt=xh-38.9
     xn,L,st,pr,R=profile(np.r_[S[keep],SA,[[xt,ytl,0.05]]*20,[[xh,float(AB[np.argmax(AB[:,0]),1]),0.02]]*20])
     yc=pr[:,0]-pr[:,2]; ym=float(np.median(yc[(st>.3*L)&(st<.6*L)])); off=np.array([xn-L/2,ym,0]); P=P-off; pr[:,0]-=ym; pr[:,1]-=ym
     for f in fans: f[0]-=off[0]; f[1]-=ym
@@ -207,6 +239,7 @@ def build(mid,quiet=False):
     for (x0,x1,times,front) in ([q for q in PLUG[sp['plug']] if q[2]>0] if sp.get('plug') else []):      # 加长段是等截面：法线只跟截面角度走，每节之间看不出接缝
         a,b=((x1,x0+times*(x0-x1)) if front else (x1-times*(x0-x1),x0)); a-=off[0]; b-=off[0]
         if front is False or len(PLUG[sp['plug']])>1: pass
+        if mid=='c919': break
         m=(pt==BODY)&np.array([i>=0 and names[i] in('Fuselage','fuselage') for i in nm])&(P[:,:,0].min(1)>a-.02)&(P[:,:,0].max(1)<b+.02)
         q=P[m].reshape(-1,3); yy=q[:,1]-(.5*(q[:,1].max()+q[:,1].min())); rr=np.hypot(yy,q[:,2]); g=(rr>1.85 if sp['plug'][0]!='b' else rr>1.72); nv=N[m].reshape(-1,3)
         ar=np.repeat(np.linalg.norm(np.cross(P[m][:,1]-P[m][:,0],P[m][:,2]-P[m][:,0]),axis=1),3); th=np.arctan2(q[:,2],yy); bins=np.linspace(-math.pi,math.pi,121); c_=.5*(bins[1:]+bins[:-1]); ix=np.clip(np.digitize(th,bins)-1,0,119); acc=np.zeros((120,2))
@@ -253,8 +286,8 @@ def build(mid,quiet=False):
     ft=vt[F[:,0]]; o=np.argsort(ft,kind='stable'); F=F[o]; ft=ft[o]; grp=[]
     for t in np.unique(ft): w=np.where(ft==t)[0]; grp.append([TX[t] if t>=0 else '',int(w[0]*3),int(len(w)*3)])
     lo,hi=V.min(0),V.max(0); sc=np.maximum(hi-lo,1e-6); ulo,uhi=VU.min(0),VU.max(0); us=np.maximum(uhi-ulo,1e-6); n=len(V)
-    ck,nb=META[mid]
-    h=dict(id=mid,v=2,cock=ck_,L=round(float(L),3),nose=round(nose,3),tail0=round(tail0,3),R=round(R,3),lo=lo.round(5).tolist(),hi=hi.round(5).tolist(),ulo=ulo.round(6).tolist(),uhi=uhi.round(6).tolist(),nv=n,ni=int(F.size),i32=n>65535,groups=grp,fans=[[round(x,3) for x in f] for f in fans],blades=sp['fan'],lights=lt,fin=fi,span=round(float(np.abs(V[:,2]).max()*2),2),ck=ck,narrow=nb,holes=nh,
+    ck,nb=META[mid]; NJ=json.load(open('/home/claude/acx2/nose/noses.json')); nf=NOSEF[mid]; nose_=dict(NJ[nf],f=nf,c=[round(float(L)/2-NJ[nf]['c'][0],4),round(NJ[nf]['c'][1]-ym,4)]) if nf in NJ else None
+    h=dict(id=mid,v=2,cock=ck_,nw=nose_,L=round(float(L),3),nose=round(nose,3),tail0=round(tail0,3),R=round(R,3),lo=lo.round(5).tolist(),hi=hi.round(5).tolist(),ulo=ulo.round(6).tolist(),uhi=uhi.round(6).tolist(),nv=n,ni=int(F.size),i32=n>65535,groups=grp,fans=[[round(x,3) for x in f] for f in fans],blades=sp['fan'],lights=lt,fin=fi,span=round(float(np.abs(V[:,2]).max()*2),2),ck=ck,narrow=nb,holes=nh,
         prof=[[round(float(a),3) for a in pr[::5,0]],[round(float(a),3) for a in pr[::5,2]]])
     hj=json.dumps(h,separators=(',',':')).encode(); hj+=b' '*((4-len(hj)%4)%4); buf=b'SFM2'+struct.pack('<I',len(hj))+hj
     pad=lambda b:b+b'\0'*((4-len(b)%4)%4)

@@ -4166,7 +4166,7 @@ const LVX={
   CZ:{t:.19,n:"tide",  e:4,w:2,s:"#e1262f",a:"#7cc0ea"}, ZH:{t:.075,n:"terrace",e:2,w:1,p:"#a5131c",s:"#d9a441",a:"#f3dfae"},
   "3U":{t:.06,n:"ridge",e:0,w:2,p:"#bd1620",s:"#f3b84a"},MF:{t:.2,n:"spray", e:5,w:2,p:"#1756a8",s:"#7cc4ee"},
   UO:{t:.03,n:"skyline",e:1,w:1,p:"#5a2590",s:"#ff8a3c",a:"#d23c9a"},NZ:{t:.055,n:"contour",e:1,w:3,p:"#131417",s:"#c9ced4"},
-  FR:{t:.03,n:"diagonal",e:3,w:4,p:"#0b3a8c",s:"#f3c61f",a:"#3f7fd0"},RR:{t:.14,n:"harlequin",e:1,w:4,p:"#f2c200",s:"#17171b"},
+  FR:{t:.03,n:"diagonal",e:3,w:4,p:"#0b3a8c",s:"#f3c61f",a:"#3f7fd0"},RR:{t:.14,n:"harlequin",e:1,w:-1,p:"#f2c200",s:"#17171b"},
   W6:{t:.135,n:"pixel", e:5,w:1,p:"#c4007a",s:"#3a1d6e"}, BA:{t:.13,n:"pinstripe",e:1,w:3,p:"#14285c",s:"#c8202e",a:"#8fa9d6"},
   KQ:{t:.13,n:"bead",  e:7,w:0,p:"#b3161d",s:"#17181a",a:"#1f7a4c"},QR:{t:.155,n:"lattice",e:1,w:0,b:"#ece9e4",p:"#5c0632",s:"#b08a99"},
   TK:{t:.16,n:"kilim", e:3,w:2,p:"#c4101f",s:"#ffffff",a:"#7d0b16"},UA:{t:.12,n:"aurora",e:5,w:1,p:"#16306f",s:"#3f8fe0",a:"#7d5fd8"}
@@ -4377,7 +4377,6 @@ sweep(A){ const {c,Q,R,m,le0,P,S,top,tl}=A; A.zone(0,1.5); c.fillStyle=A.grad(le
 function livArt(h,lv,code){
   const low=LOWT(), o=lvOf(code,lv), Q=h.R*Math.PI/2, f=h.fin, fh=(f.y1||6)-(f.y0||h.R), L=h.L, le0=(f.le||[])[2]||-L*.3, W0=o.b||"#fbfbf9";
   const mk=(w,hh,box)=>{ const cv=document.createElement("canvas"); cv.width=w; cv.height=hh; const A=artPen(cv,box,h,o,code), c=A.c; A.all(W0);
-    if(h.id==="c919"&&h.cock&&h.cock.length){ c.fillStyle="#0b0e14"; const p=[], mx=h.cock.reduce((q,b)=>q+b[0],0)/h.cock.length, my=h.cock.reduce((q,b)=>q+b[1],0)/h.cock.length; h.cock.forEach((q,i)=>{ const b=h.cock[(i+1)%h.cock.length]; for(let k=0;k<8;k++){ const x=mx+(q[0]+(b[0]-q[0])*k/8-mx)*.97, y=my+(q[1]+(b[1]-q[1])*k/8-my)*.9; p.push([x,A.sOf(x,y)]); } }); A.poly(p); c.fill(); }      /* C919：四块大风挡连成一整条深色 */
     c.fillStyle=A.grad(0,-Q*.38,0,-Q*.92,[[0,"rgba(190,198,208,0)"],[1,"rgba(190,198,208,.95)"]]); c.fillRect(box[0],-Q-1,box[2]-box[0],Q*.64+1);
     c.save(); (LVP[o.n]||LVP.sweep)(A); c.restore();
     const t=new THREE.CanvasTexture(cv); t.anisotropy=8; t.userData={box}; return t; };
@@ -4419,7 +4418,7 @@ function livDecals(h,o,reg,code){
 /* ================= 高清机型（v2） =================
    外形、面板线、舱门、舷窗来自 FlightGear 社区的开源机型（GPL，出处见 models/README.md），整理成 models/hd/*.bin.gz + *.webp。
    涂装是本站原创的（见 livery.js）：每家航司一套配色和图案；不含任何航司标志。 */
-const HD_V="hd4";
+const HD_V="hd5";
 const HDM={a320:1,a320v:1,a320vf:1,a20n:1,a20np:1,a321:1,a321v:1,a321f:1,a321vf:1,a21n:1,a21np:1,c919:1,b737:1,b738:1,b738s:1,b38m:1,b39m:1,b772:1,b77w:1,b788:1,b789:1,a332:1,a333:1,a359:1};
 /* 按注册号核对过的具体型号（JetPhotos / Airfleets / Planefinder / AirHistory），比行程里写的 “A321”“B737” 更准 */
 const REGV={B1390:"b38m",B1783:"b738s",B206S:"b738",B5258:"b737",N17596:"b39m",B303F:"a20n",HALDF:"a21np",B32KC:"a21n",B32KW:"a20np",B1696:"a320vf",B6642:"a321vf",TCLBC:"a321v",TCJMP:"a321vf",B6363:"a321f",B1638:"a321",BLCH:"a320vf",ZKOXH:"a320v",ZKOXF:"a320v"};
@@ -4440,20 +4439,22 @@ function modelId(type,al,reg){
 }
 const LOWT=()=>W<=860||(navigator.deviceMemory||8)<4;
 const ACM=new Map(), ACM_P=new Map(), HDT=new Map();
-const HD4=/^(a320|b788|b789)$/;       /* 这几张有 4K 版：地球上用 2K，进机库才换 4K */
+const HD4=/^(a320|b788|b789|c919)$/;       /* 这几张有 4K 版：地球上用 2K，进机库才换 4K */
 function hdTex(n,hi){
   const k=n+(HD4.test(n)&&(!hi||LOWT())?"_2k":""); if(HDT.has(k)) return HDT.get(k);
   const p=new Promise((res,rej)=>new THREE.TextureLoader().load("models/hd/"+k+".webp",t=>{ t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=8; res(t); },undefined,rej));
   p.catch(()=>HDT.delete(k)); HDT.set(k,p); return p;
 }
+const NTX=new Map();      /* 驾驶舱窗的距离图 */
+function noseTex(f){ if(!NTX.has(f)){ const p=new Promise((res,rej)=>new THREE.TextureLoader().load("models/hd/nose/"+f+".webp",t=>{ t.anisotropy=8; res(t); },undefined,rej)); p.catch(()=>NTX.delete(f)); NTX.set(f,p); } return NTX.get(f); }
 function loadModel(id){
   if(!id||!HDM[id]) return Promise.reject(new Error("no model"));
   if(ACM_P.has(id)) return ACM_P.get(id);
   const p=fetch("models/hd/"+id+".bin.gz").then(r=>{ if(!r.ok) throw new Error("HTTP "+r.status); return r.arrayBuffer(); }).then(async ab=>{
     const u=new Uint8Array(ab,0,2);
     if(u[0]===0x1f&&u[1]===0x8b){ if(!window.DecompressionStream) throw new Error("no DecompressionStream"); ab=await new Response(new Blob([ab]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer(); }
-    const M=parseModel(ab), names=[...new Set(M.hdr.groups.map(g=>g[0]).filter(Boolean))], ts=await Promise.all(names.map(hdTex));
-    M.tex={}; names.forEach((n,i)=>M.tex[n]=ts[i]); ACM.set(id,M); return M;
+    const M=parseModel(ab), names=[...new Set(M.hdr.groups.map(g=>g[0]).filter(Boolean))], nw=M.hdr.nw, [ts,nt]=await Promise.all([Promise.all(names.map(n=>hdTex(n))),nw?noseTex(nw.f).catch(()=>null):null]);
+    M.tex={}; names.forEach((n,i)=>M.tex[n]=ts[i]); M.nose=nt; ACM.set(id,M); return M;
   });
   p.catch(e=>{ console.warn("[独行航迹] 机型模型 "+id+" 没能加载，用简化模型",e); ACM_P.delete(id); });
   ACM_P.set(id,p); return p;
@@ -4475,8 +4476,9 @@ function parseModel(ab){
 /* ---------- 材质：标准 PBR + 自己的上色函数 ----------
    part：0 机身 1 机翼 2 平尾 3 垂尾 4 短舱 5 金属 6 风扇 7 吊挂 8 小翼 9 玻璃 10 暗色 11 抛光前缘 / 进气道唇口 */
 const LIV_GLSL=`
-varying float vPart,vAo; varying vec2 vLv,vTx; varying vec3 vMP;
-uniform sampler2D uDet,uArt,uTail,uDec; uniform float uHas,uLines,uR,uQ,uFy,uFx,uE,uW; uniform vec3 uP,uS,uA; uniform vec4 uBox,uTB,uB1,uU1,uB2,uU2,uB3,uU3x,uNac;
+varying float vPart,vAo; varying vec2 vLv,vTx; varying vec3 vMP,vCm;
+uniform sampler2D uNose; uniform vec4 uNB,uNS,uCk,uRd; uniform vec3 uNC,uN0,uN1,uN2,uEc,uEr,uCh; float gGl=0.; vec3 gNn=vec3(0.);
+uniform sampler2D uDet,uArt,uTail,uDec; uniform float uHas,uLines,uR,uQ,uFy,uFx,uE,uW,uGs; uniform vec3 uP,uS,uA; uniform vec4 uBox,uTB,uB1,uU1,uB2,uU2,uB3,uU3x,uNac;
 vec3 toLin(vec3 c){ return pow(max(c,0.),vec3(2.2)); }
 float lum(vec3 c){ return dot(c,vec3(.299,.587,.114)); }
 float ln(float x,float w){ float a=max(fwidth(x),1e-5); return 1.-smoothstep(w,w+a*1.4,abs(x)); }
@@ -4493,25 +4495,47 @@ vec3 nacelle(float q,vec3 w){ float y=(vMP.y-uNac.y)/uNac.w, z=(abs(vMP.z)-uNac.
   if(uE<5.5){ return mix(uP,uS,smoothstep(.12,.92,q+.10*y)); }
   if(uE<6.5){ c=mix(c,uA,bnd(y,.34,.44)); c=mix(c,uP,bnd(y,.02,.24)); c=mix(c,uS,bnd(y,-.18,-.07)); c=mix(c,uP,bnd(y,-9.,-.30)); return c; }
   float r=(q-.10)/.26, k=an*12./3.14159, f=abs(fract(k)-.5)*2.; if(r>-.18&&r<1.18){ c=uS; if(r>0.&&r<1.) c=mix(vec3(.96),mod(floor(k),2.)<.5?uP:uA,1.-smoothstep(1.-r-.05,1.-r+.05,f)); } return c; }
-vec3 wtip(vec3 w){ float h=vLv.x, a=abs(h), ch=vLv.y, pa=smoothstep(.05,.09,a); vec3 c=uP;
+vec3 wtip(vec3 w){ if(uW<-.5) return vec3(.84,.845,.85); float h=vLv.x, a=abs(h), ch=vLv.y, pa=smoothstep(.05,.09,a); vec3 c=uP;
   if(uW<.5) c=mix(uP,uS,bnd(a,.70,.84));
   else if(uW<1.5) c=mix(uP,uS,smoothstep(.28,.92,a));
   else if(uW<2.5){ c=mix(vec3(.9,.905,.91),uP,bnd(a,.42,2.)); c=mix(c,uS,bnd(a,.35,.39)); }
   else if(uW<3.5) c=mix(uP,uS,bnd(ch,-1.,.17));
   else { float d=a-.62*ch; c=mix(uP,uS,bnd(d,.10,.42)); }
   return mix(w,c,pa); }
+/* ---------- 驾驶舱窗 ----------
+   uNose 是每种机型自己的窗形（距离图，由开源模型 / 真机照片量出）：r = 离玻璃边多远，g = 离窗框外沿多远，b = 第几块玻璃。
+   玻璃后面按视线算出遮光板、座椅、后墙；视线能从另一侧的窗穿出去时，看到的是天光。 */
+vec2 nUv(vec3 q){ return vec2(atan(abs(q.z),q.x)/uNB.x,(atan(q.y,length(q.xz))-uNB.y)/(uNB.z-uNB.y)); }
+float bx(vec3 o,vec3 r,vec3 c,vec3 h){ vec3 m=1./r, n=m*(o-c), k=abs(m)*h, a=-n-k, b=-n+k; float t0=max(max(a.x,a.y),a.z), t1=min(min(b.x,b.y),b.z); return t0>t1||t1<0.?99.:max(t0,0.); }
+vec3 pitIn(vec3 p,vec3 r){
+  vec3 o=p-vec3(uNC.x+uCk.y,uNC.y+uCk.x,0.); r+=vec3(1e-5); float H=uCk.z-uCk.x, t=99., u; vec3 c=vec3(.016,.017,.020);
+  u=bx(o,r,vec3(-.42,-.10,0.),vec3(.56,.085,1.25)); if(u<t){ t=u; vec3 q=o+r*u; c=q.x<-.94?vec3(.050,.048,.046):vec3(.030,.029,.029)*(.75+.5*smoothstep(-.9,.1,q.x)); }      /* 遮光板 */
+  for(int i=0;i<2;i++){ float z=i==0?.53:-.53; u=bx(o,r,vec3(-1.62,-.34,z),vec3(.10,.58,.25)); if(u<t){ t=u; vec3 q=o+r*u; c=abs(q.z-z)<.15&&q.x>-1.53?vec3(.150,.138,.120):vec3(.060,.066,.078); }      /* 座椅 */
+    u=bx(o,r,vec3(-1.66,.35,z),vec3(.07,.115,.135)); if(u<t){ t=u; c=vec3(.095,.096,.100); } }
+  u=bx(o,r,vec3(-1.25,H+.10,0.),vec3(.62,.05,.36)); if(u<t){ t=u; c=vec3(.040,.042,.046); }      /* 头顶板 */
+  u=(-2.75-o.x)/r.x; if(u>0.&&u<t){ vec3 q=o+r*u; if(abs(q.z)<1.5&&q.y>-1.2&&q.y<H+.25){ t=u; c=abs(q.z)<.34?vec3(.060,.060,.062):vec3(.038,.039,.042); } }      /* 后墙和舱门 */
+  vec3 e=(p-uNC-uEc)/uEr, g=r/uEr; float A=dot(g,g), B=dot(e,g), D=B*B-A*(dot(e,e)-1.); u=(-B+sqrt(max(D,0.)))/A; vec3 q=p-uNC+r*u; vec2 k=nUv(q);
+  float s=smoothstep(.50,.54,texture2D(uNose,k).r)*step(0.,k.y)*step(k.y,1.)*step(k.x,1.)*step(u,t)*step(.25,u); return mix(c,vec3(.34,.40,.47),s); }
+void noseWin(inout vec3 c,inout vec2 rm){
+  vec3 q=vMP-uNC; vec2 tk=nUv(q); vec4 T=texture2D(uNose,tk); if(tk.y<-.02||tk.y>1.02||tk.x>1.02) return; float d=(T.r-.5)*.256, f=(T.g-.5)*.256, w=max(fwidth(d),.0009)*.75, wf=max(fwidth(f),.0009)*.75;
+  float fr=smoothstep(-wf,wf,f); vec3 fc=uNS.z<.5?c*vec3(.93,.935,.945):uNS.z<1.5?vec3(.55,.565,.59):vec3(.010,.011,.013);
+  float ed=smoothstep(.0035+wf,.0035,abs(f))*.45*(1.-smoothstep(.004,.02,wf)); c=mix(c,fc,fr); c*=1.-ed; rm=mix(rm,uNS.z<.5?rm:uNS.z<1.5?vec2(.36,.45):vec2(.16,0.),fr);
+  float rv=fract((vMP.x*.8+vMP.y*.9+abs(vMP.z))*17.)-.5, rs=smoothstep(.0052,.0035,length(vec2(rv/17.,f-.017)))*(1.-smoothstep(.0015,.006,wf)); if(uNS.z<1.5) c*=1.-.35*rs;      /* 窗框上的螺钉 */
+  float se=smoothstep(-uNS.x-w,-uNS.x+w,d); c=mix(c,uNS.z>1.5?vec3(.085,.088,.094):vec3(.012,.012,.013),se); rm=mix(rm,vec2(.5,0.),se);
+  float g=smoothstep(-w,w,d); if(g>.003){ vec3 v=normalize(vMP-vCm), n=T.b<.17?uN0:T.b<.5?uN1:uN2; n.z*=vMP.z>=0.?1.:-1.;
+    vec3 k=pitIn(vMP,v)*mix(.30,1.,smoothstep(.0,.032,d)); c=mix(c,k,g); rm=mix(rm,vec2(.05,0.),g); gGl=g; gNn=n; } }
 vec3 livery(out vec2 rm){
   float p=floor(vPart+.5), side=vMP.z>=0.?1.:-1.; rm=vec2(.5,.1);
   vec3 det=uHas>.5?texture2D(uDet,vTx).rgb:vec3(1.); vec3 dl=toLin(det);
   float sb=uR*atan(vLv.x*vLv.y,abs(vMP.z)+1e-4), sf=vMP.x>uFx?uQ-.06:uQ+max(vMP.y-uFy,0.);      /* 机背上的天线跟着机背的颜色走 */
   vec3 art=artAt(vec2(vMP.x,p>2.5&&p<3.5?sf:sb)), c;
-  if(p<.5){ c=art; rm=vec2(.25,.0);
+  if(p<.5){ c=art; rm=vec2(uGs,.0);
     if(uLines>.5){ float r=max(vLv.y,.3); c*=1.-.10*ln(fract(vMP.x/2.4)*2.4-1.2,.006); c*=1.-.08*(ln((vLv.x-.55)*r,.006)+ln((vLv.x+.42)*r,.006)); }
     if(abs(vLv.x)<1.){ decal(c,uB1,uU1,side); decal(c,uB2,uU2,side); decal(c,uB3,uU3x,side); }
     c*=pow(dl,vec3(1.7)); if(lum(det)<.72) rm=vec2(.1,.0); }
   else if(p<2.5){ c=vec3(.47,.495,.53)*mix(vec3(1.),dl,.9); rm=vec2(.42,.12); }
-  else if(p<3.5){ c=art*mix(vec3(1.),dl,.8); rm=vec2(.25,0.); }
-  else if(p<4.5){ c=nacelle(vLv.x,vec3(.9,.905,.91)); c*=c.r<.302&&c.b>.329&&c.b<.331?vec3(lum(dl)):dl; rm=vec2(.24,.02); }
+  else if(p<3.5){ c=art*mix(vec3(1.),dl,.8); rm=vec2(uGs,0.); }
+  else if(p<4.5){ if(uCh.x>0.){ float an=atan((vMP.y-uNac.y),abs(vMP.z)-uNac.z); if(vLv.x>uCh.y-uCh.z*abs(fract(an/6.283185*uCh.x)-.5)*2.) discard; } c=nacelle(vLv.x,vec3(.9,.905,.91)); c*=c.r<.302&&c.b>.329&&c.b<.331?vec3(lum(dl)):dl; rm=vec2(uGs,.02); }
   else if(p<5.5){ c=uHas>.5?dl*.8:vec3(.42,.42,.43); rm=vec2(.34,.82); }
   else if(p<6.5){ c=vec3(.05); rm=vec2(.5,.4); }
   else if(p<7.5){ c=vec3(.72,.735,.75)*mix(vec3(1.),dl,.7); rm=vec2(.4,.08); }
@@ -4519,22 +4543,38 @@ vec3 livery(out vec2 rm){
   else if(p<9.5){ c=vec3(.006,.009,.016); rm=vec2(.07,.0); }
   else if(p<10.5){ c=vec3(.02,.022,.028); rm=vec2(.6,.1); }
   else { c=vec3(.62,.64,.67)*(uHas>.5?mix(vec3(1.),dl,.35):vec3(1.)); rm=vec2(.2,.88); }
+  if(uNB.x>0.&&vMP.x>uNB.w&&(p<.5||(p>8.5&&p<9.5))){
+    if(p>.5){ c=art; rm=vec2(uGs,0.); }
+    if(uRd.x>0.){ float r=uRd.x-uRd.y*(vMP.y-uRd.z)*(vMP.y-uRd.z), x=uRd.w-vMP.x; c*=1.-.42*ln(x-r,.0045);      /* 雷达罩接缝和避雷条 */
+      float a=atan(vMP.y-uRd.z,abs(vMP.z))*1.2732, s=abs(fract(a)-.5)*.7854*length(vec2(vMP.y-uRd.z,vMP.z)); c*=1.-.22*(1.-smoothstep(.004,.004+max(fwidth(s),.0008),s))*step(.16,x)*step(x,r-.06); }
+    noseWin(c,rm); }
   return c;
 }`;
+const GLOSS={value:.25};      /* 漆面粗糙度：机库、地球上用新的自然光时收到 .16，窗边座位那一套光保持原样 */
 const linC=h=>new THREE.Color(h).convertSRGBToLinear();
+/* 他自己照片里看得到的：这架的发动机外壳是白的 */
+const REGL={N17596:{e:0}};
+/* 雷达罩接缝离机头多远（米）、上下弯多少：照真机照片量的 */
+const RADOME={a320:[1.15,.05],a330:[1.25,.06],b737:[1.30,.10]};
+function noseU(M){
+  const w=M.hdr.nw, V=q=>({value:q}), v3=a=>V(new THREE.Vector3(...a)), v4=a=>V(new THREE.Vector4(...a)); if(!w||!M.nose) return {uNose:V(null),uNB:v4([0,0,1,1e9]),uNS:v4([0,0,0,0]),uCk:v4([0,0,0,0]),uRd:v4([0,0,0,0]),uNC:v3([0,0,0]),uN0:v3([1,0,0]),uN1:v3([1,0,0]),uN2:v3([1,0,0]),uEc:v3([0,0,0]),uEr:v3([1,1,1])};
+  const n=w.n, r=RADOME[w.f]||[0,0]; return {uNose:V(M.nose),uNB:v4([w.az,w.el[0],w.el[1],w.c[0]+w.back-.45]),uNS:v4(w.sty),uCk:v4([w.sill,w.base,w.top,w.back]),uRd:v4([r[0],r[1],w.c[1]+w.sill-.95,M.hdr.L/2]),uNC:v3([w.c[0],w.c[1],0]),uN0:v3(n[0]),uN1:v3(n[1]||n[0]),uN2:v3(n[2]||n[1]||n[0]),uEc:v3([w.el0[0],w.el0[1],0]),uEr:v3(w.er)};
+}
 function liveryMats(M,lv,reg,code){
-  const h=M.hdr, la=livArt(h,lv,code), o=la.o, dc=livDecals(h,o,reg,code), V=q=>({value:q}), F=h.fans&&h.fans[0]||[0,0,5,1], one=la.art;
-  const sh={uArt:V(la.art),uTail:V(la.tail),uDec:V(dc.tx),uE:V(o.e||0),uW:V(o.w||0),uLines:V(/^(b738|b738s|b38m|a359|b772|b77w)$/.test(h.id)?1:0),uP:V(linC(o.P)),uS:V(linC(o.S)),uA:V(linC(o.A)),uR:V(h.R),uQ:V(h.R*Math.PI/2),uFy:V(h.fin.y0||h.R),uFx:V((h.fin.xd||h.L)+.3),
+  const h=M.hdr, la=livArt(h,lv,code), o=Object.assign({},la.o,REGL[(reg||"").toUpperCase().replace(/-/g,"")]), dc=livDecals(h,o,reg,code), V=q=>({value:q}), F=h.fans&&h.fans[0]||[0,0,5,1], one=la.art;
+  const sh={uArt:V(la.art),uTail:V(la.tail),uDec:V(dc.tx),uE:V(o.e||0),uGs:GLOSS,uW:V(o.w||0),uLines:V(/^(b738|b738s|b38m|a359|b772|b77w)$/.test(h.id)?1:0),uP:V(linC(o.P)),uS:V(linC(o.S)),uA:V(linC(o.A)),uR:V(h.R),uQ:V(h.R*Math.PI/2),uFy:V(h.fin.y0||h.R),uFx:V((h.fin.xd||h.L)+.3),
+    ...noseU(M),uCh:V(new THREE.Vector3(...(/^b3[89]m$/.test(h.id)?[18,.871,.046]:[0,0,0]))),
     uBox:V(new THREE.Vector4(...la.art.userData.box)),uTB:V(new THREE.Vector4(...la.tail.userData.box)),uB1:V(dc.reg[0]),uU1:V(dc.reg[1]),uB2:V(dc.code[0]),uU2:V(dc.code[1]),uB3:V(dc.type[0]),uU3x:V(dc.type[1]),uNac:V(new THREE.Vector4(F[0],F[1],Math.abs(F[2]),F[3]))};
   const mats=h.groups.map(([tn])=>{
     const U=Object.assign({uDet:{value:tn&&M.tex[tn]||one},uHas:{value:tn&&M.tex[tn]?1:0}},sh);
     const m=new THREE.MeshStandardMaterial({color:0xffffff,metalness:.1,roughness:.35,envMapIntensity:.62,side:THREE.DoubleSide,shadowSide:THREE.DoubleSide}); m.extensions={derivatives:true};
     m.onBeforeCompile=q=>{ Object.assign(q.uniforms,U);
-      q.vertexShader=q.vertexShader.replace("#include <common>","#include <common>\nattribute float part,ao; attribute vec2 lv; varying float vPart,vAo; varying vec2 vLv,vTx; varying vec3 vMP;").replace("#include <begin_vertex>","#include <begin_vertex>\nvPart=part; vAo=ao; vLv=lv; vTx=uv; vMP=position;");
-      q.fragmentShader=q.fragmentShader.replace("#include <common>","#include <common>\n"+LIV_GLSL).replace("vec4 diffuseColor = vec4( diffuse, opacity );","vec2 lvRM; vec4 diffuseColor = vec4( livery(lvRM), opacity );")
+      q.vertexShader=q.vertexShader.replace("#include <common>","#include <common>\nattribute float part,ao; attribute vec2 lv; varying float vPart,vAo; varying vec2 vLv,vTx; varying vec3 vMP,vCm;").replace("#include <begin_vertex>","#include <begin_vertex>\nvPart=part; vAo=ao; vLv=lv; vTx=uv; vMP=position; { mat3 mr=mat3(modelViewMatrix); vCm=-(modelViewMatrix[3].xyz*mr)/dot(mr[0],mr[0]); }");
+      q.fragmentShader=q.fragmentShader.replace("#include <common>","#include <common>\nuniform mat3 normalMatrix;\n"+LIV_GLSL).replace("vec4 diffuseColor = vec4( diffuse, opacity );","vec2 lvRM; vec4 diffuseColor = vec4( livery(lvRM), opacity );")
         .replace("#include <roughnessmap_fragment>","#include <roughnessmap_fragment>\nroughnessFactor = lvRM.x;").replace("#include <metalnessmap_fragment>","#include <metalnessmap_fragment>\nmetalnessFactor = lvRM.y;")
+        .replace("#include <normal_fragment_maps>","#include <normal_fragment_maps>\nif(gGl>0.) normal=normalize(mix(normal,normalize(normalMatrix*gNn),gGl*uNS.w));").replace("#include <lights_physical_fragment>","#include <lights_physical_fragment>\nmaterial.specularColor=mix(material.specularColor,vec3(.088,.083,.092),gGl);")
         .replace("#include <aomap_fragment>","#include <aomap_fragment>\n{ float aoF=mix(.18,1.,vAo); reflectedLight.indirectDiffuse*=aoF; reflectedLight.indirectSpecular*=aoF*mix(.5,1.,vAo); reflectedLight.directDiffuse*=mix(.6,1.,vAo); }"); };
-    m.customProgramCacheKey=()=>"sfl-livery-5"; m.userData.U=U; m.userData.dn=tn; return m; });
+    m.customProgramCacheKey=()=>"sfl-livery-6"; m.userData.U=U; m.userData.dn=tn; return m; });
   mats[0]&&(mats[0].userData.texs=[la.art,la.tail,dc.tx]); return mats;
 }
 /* 风扇：真的叶片，会转；整流锥上有螺旋线 */
@@ -4566,6 +4606,14 @@ function buildPlaneReal(M,F,col,type,code,reg){
 /* 简化模型只在高清模型下载好之前顶一下：颜色换算到同一套色彩空间 */
 function toSRGBScene(P){ const seen=new Set(); P.grp.traverse(o=>{ const m=o.material; if(!m||seen.has(m)||o.isSprite) return; seen.add(m); if(m.color) m.color.convertSRGBToLinear(); if(m.map&&m.map!==glowTex.t) m.map.encoding=THREE.sRGBEncoding; }); return P; }
 /* ---------- 光：一个小小的天空当环境贴图，加一盏带阴影的主光 ---------- */
+function dayEnv(rp){
+  const s=new THREE.Scene(), g=new THREE.SphereGeometry(10,64,48), col=[], p=g.attributes.position, A=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t), sm=(a,b,x)=>{ x=Math.max(0,Math.min(1,(x-a)/(b-a))); return x*x*(3-2*x); };
+  for(let i=0;i<p.count;i++){ const y=p.getY(i)/10; let c; if(y>0){ c=A([.96,.99,1.02],[.50,.66,.92],sm(0,.35,y)); c=A(c,[.22,.38,.72],sm(.25,1,y)); } else c=A([.44,.445,.45],[.16,.168,.18],sm(0,.8,-y)); col.push(...c); }
+  g.setAttribute("color",new THREE.Float32BufferAttribute(col,3)); s.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide})));
+  const pm=new THREE.PMREMGenerator(rp), t=pm.fromScene(s,0).texture; pm.dispose(); return t;
+}
+/* 太阳在镜头左上方偏侧：朝观众的一面亮，机腹和背光面有明暗，看得出机身是圆的 */
+function dayKey(st,cam){ const w=(dayKey.w=dayKey.w||new THREE.Vector3()).copy(cam.position).normalize(), r=dayKey.r=dayKey.r||new THREE.Vector3(); r.set(w.z,0,-w.x).normalize(); st.key.position.copy(w).multiplyScalar(.55).addScaledVector(r,-.75); st.key.position.y+=1.25; st.key.position.normalize().multiplyScalar(3); st.rim.position.set(-w.x*2,.6,-w.z*2); }
 function studioEnv(rp){
   const s=new THREE.Scene(), g=new THREE.SphereGeometry(10,48,32), col=[], p=g.attributes.position, A=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
   for(let i=0;i<p.count;i++){ const y=p.getY(i)/10, c=y>0?A([1.05,1.12,1.2],[.18,.36,.78],Math.pow(y,.55)):A([.62,.70,.80],[.10,.14,.22],Math.pow(-y,.6)); col.push(...c); }
@@ -4576,10 +4624,10 @@ function studioEnv(rp){
 }
 /* 高光柔和收住：0.7 以下保持原色，往上慢慢压，白机身不会糊成一片 */
 THREE.ShaderChunk.tonemapping_pars_fragment=THREE.ShaderChunk.tonemapping_pars_fragment.replace("vec3 CustomToneMapping( vec3 color ) { return color; }","vec3 CustomToneMapping( vec3 color ) { color*=toneMappingExposure; const float k=.62; vec3 h=k+(1.-k)*(1.-exp(-(color-k)/(1.-k))); return mix(color,h,step(vec3(k),color)); }");
-function studioSetup(rp,scene){
+function studioSetup(rp,scene,day){
   rp.outputEncoding=THREE.sRGBEncoding; rp.toneMapping=THREE.CustomToneMapping; rp.toneMappingExposure=1; rp.shadowMap.enabled=true; rp.shadowMap.type=THREE.PCFSoftShadowMap;
-  scene.environment=studioEnv(rp); const key=new THREE.DirectionalLight(0xfff3e0,1.02); key.castShadow=true; const c=key.shadow.camera; c.left=c.bottom=-1.25; c.right=c.top=1.25; c.near=.2; c.far=6; key.shadow.mapSize.set(LOWT()?1024:2048,LOWT()?1024:2048); key.shadow.bias=-.0006; key.shadow.normalBias=.0025;
-  const rim=new THREE.DirectionalLight(0x9fc0ff,.28); scene.add(key,key.target,rim,rim.target); return {key,rim};
+  scene.environment=day?dayEnv(rp):studioEnv(rp); const key=new THREE.DirectionalLight(day?0xfff1dd:0xfff3e0,day?1.06:1.02); key.castShadow=true; const c=key.shadow.camera; c.left=c.bottom=-1.25; c.right=c.top=1.25; c.near=.2; c.far=6; key.shadow.mapSize.set(LOWT()?1024:2048,LOWT()?1024:2048); key.shadow.bias=-.0006; key.shadow.normalBias=.0025;
+  const rim=new THREE.DirectionalLight(0x9fc0ff,day?.10:.28); scene.add(key,key.target,rim,rim.target); return {key,rim};
 }
 function preloadModels(i){ for(let j=i;j<Math.min(ACTIVE.length,i+3);j++){ const L=ACTIVE[j], id=L&&modelId(L.type,L.al,L.reg); if(id&&!ACM_P.has(id)) loadModel(id).catch(()=>{}); } }
 /* 不再用到的细节贴图从显存里放掉（图还在内存里，下次用会自动再传上去） */
@@ -4606,7 +4654,7 @@ function gv(g,r,out){const E=CZ.ecef(g[0],g[1],(r-1)*6378137,_gvE);return out.se
 /* 飞机在自己的小场景里画（原点 = 飞机，1 单位 = 40 米），把 Cesium 的镜头换算过去。
    这样灯光、阴影、精度都和飞机在地球上的哪里、镜头多远无关。 */
 function planeScene(){
-  if(G.st) return G.st; const L=studioSetup(G.rp,G.pscene); [...G.pscene.children].forEach(o=>{ if(o.isLight&&o!==L.key&&o!==L.rim) G.pscene.remove(o); });
+  if(G.st) return G.st; const L=studioSetup(G.rp,G.pscene,1); [...G.pscene.children].forEach(o=>{ if(o.isLight&&o!==L.key&&o!==L.rim) G.pscene.remove(o); });
   G.camL=new THREE.PerspectiveCamera(30,1,.01,400); G.b=[new THREE.Matrix4(),new THREE.Matrix4(),new THREE.Quaternion(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()];
   return G.st=L;
 }
@@ -4645,8 +4693,7 @@ function renderPlane(){
   G.m4.makeBasis(fg,gn,zg).premultiply(Ri); shadow.quaternion.setFromRotationMatrix(G.m4); gv(PL.interp(t),1.00002,shadow.position); shadow.position.sub(P).applyMatrix4(Ri).divideScalar(sc);
   const g0=PL.interp(t), scr=czPJ(g0[0],g0[1],PL.alt(t)); G.planeScr=scr; grp.visible=shadow.visible=!!scr;
   /* 主光：从上方偏镜头一侧打过来，朝观众的一面总是亮的，机翼会在机身上投下影子 */
-  w.copy(cl.position).normalize(); st.key.position.set(w.x*1.1+.5,2.1,w.z*1.3+(w.z>=0?.7:-.7)).normalize().multiplyScalar(3); st.key.target.position.set(0,0,0);
-  st.rim.position.set(-w.x*2,.6,-w.z*2);
+  dayKey(st,cl); st.key.target.position.set(0,0,0); GLOSS.value=.16;
   const now=performance.now(); blinkLights(G.cur,now); if(G.cur.fans) G.cur.fans.forEach(o=>o.rotation.x=now*.011);
   G.rp.render(G.pscene,cl); G.planeOn=true;
 }
@@ -6780,7 +6827,7 @@ addEventListener("resize",()=>{ if(SOL.on) solResize(); });
 /* ================= 机库：坐过的每一架飞机，能转着看细节 =================
    缩略图是用同一套模型预先画好的（models/hd/t/）；新加的航班没有预制图时，在浏览器里现画。 */
 const HG={on:false,items:[],i:-1,c:{th:.78,ph:1.33,d:1.3,x:0,y:0,z:0},g:null,vel:[0,0],last:0,P:null,built:new Map(),idle:0,view:"all",tok:0};
-const HG_TH=new Set(["a20n_MU_B303F","a20np_3U_B32KW","a21n_BA_GTNEJ","a21n_BA_x","a21n_CX_BHPD","a21n_CX_BHPH","a21n_CX_BHPI","a21n_CX_BHPS","a21n_MU_B32KC","a21n_NZ_ZKOYB","a21np_W6_HALDF","a320v_NZ_ZKOXF","a320v_NZ_ZKOXH","a320vf_CZ_B1696","a320vf_UO_BLCH","a321_CA_B1638","a321f_CA_B6363","a321v_TK_TCLBC","a321vf_MU_B6642","a321vf_TK_TCJMP","a332_MU_B5908","a333_CA_B8386","a333_CA_x","a333_CX_BHLM","a333_CX_BHLQ","a333_CX_BHLS","a333_CX_BLAL","a333_CX_BLAP","a333_CX_BLAQ","a333_CX_BLBA","a333_CX_BLBD","a333_ZH_B303N","a359_CX_BLRI","a359_CX_BLRP","a359_CX_BLRT","b38m_HU_B1390","b38m_RR_SPRZC","b38m_RR_SPRZL","b39m_UA_N17596","b737_MU_B5258","b738_FR_9HQBN","b738_MF_B5529","b738_MU_B206S","b738s_HU_B1783","b772_UA_N769UA","b77w_MU_B2023","b77w_QR_A7BAM","b77w_QR_A7BOA","b77w_UA_N2136U","b77w_UA_N2332U","b77w_UA_N2644U","b77w_UA_x","b788_KQ_5YKZE","b788_KQ_5YKZH","b788_KQ_x","b788_QR_A7BCJ","b789_MU_B227T","c919_MU_B658U","c919_MU_x"]);
+const HG_TH=new Set(["a20n_MU_B303F","a20np_3U_B32KW","a21n_BA_GTNEJ","a21n_CX_BHPD","a21n_CX_BHPH","a21n_CX_BHPI","a21n_CX_BHPS","a21n_MU_B32KC","a21n_NZ_ZKOYB","a21np_W6_HALDF","a320v_NZ_ZKOXF","a320v_NZ_ZKOXH","a320vf_CZ_B1696","a320vf_UO_BLCH","a321_CA_B1638","a321f_CA_B6363","a321v_TK_TCLBC","a321vf_MU_B6642","a321vf_TK_TCJMP","a332_MU_B5908","a333_CA_B8386","a333_CX_BHLM","a333_CX_BHLQ","a333_CX_BHLS","a333_CX_BLAL","a333_CX_BLAP","a333_CX_BLAQ","a333_CX_BLBA","a333_CX_BLBD","a333_ZH_B303N","a359_CX_BLRI","a359_CX_BLRP","a359_CX_BLRT","b38m_HU_B1390","b38m_RR_SPRZC","b39m_UA_N17596","b737_MU_B5258","b738_FR_9HQBN","b738_MF_B5529","b738_MU_B206S","b738s_HU_B1783","b772_UA_N769UA","b77w_MU_B2023","b77w_QR_A7BAM","b77w_QR_A7BOA","b77w_UA_N2136U","b77w_UA_N2332U","b77w_UA_N2644U","b788_KQ_5YKZE","b788_KQ_5YKZH","b788_QR_A7BCJ","b789_MU_B227T","c919_MU_B658U"]);
 /* 机型 → [名称, 发动机, 机长, 翼展]（米） */
 const HGM={
   a320:["Airbus A320","CFM56-5B",37.57,35.8],a320v:["Airbus A320","IAE V2500",37.57,35.8],a320vf:["Airbus A320","IAE V2500",37.57,34.1],a20n:["Airbus A320neo","CFM LEAP-1A",37.57,35.8],a20np:["Airbus A320neo","Pratt & Whitney PW1100G",37.57,35.8],
@@ -6806,7 +6853,7 @@ const HG_T={
   hint:["拖动旋转 · 滚轮缩放 · ← → 换一架","拖曳旋轉 · 滾輪縮放 · ← → 換一架","Drag to rotate · scroll to zoom · ← → to switch","Arrastra para girar · rueda para acercar · ← → cambiar","Glisser pour tourner · molette pour zoomer · ← → changer","Ziehen zum Drehen · Mausrad zum Zoomen · ← → wechseln","Arraste para girar · role para ampliar · ← → trocar","Тяните, чтобы повернуть · колесо — масштаб · ← → сменить","ドラッグで回転 · ホイールで拡大 · ← → で切替","드래그 회전 · 휠 확대 · ← → 전환"],
   cred:["模型改自 FlightGear 社区的开源机型（GPL）· 涂装是本站自己画的配色，不是航司标志","模型改自 FlightGear 社群的開源機型（GPL）· 塗裝是本站自己畫的配色，不是航司標誌","Models adapted from FlightGear community aircraft (GPL) · liveries are this site's own artwork, not airline logos","Modelos adaptados de aeronaves de la comunidad FlightGear (GPL) · decoración propia, no logotipos","Modèles adaptés de la communauté FlightGear (GPL) · livrées dessinées pour ce site, pas de logos","Modelle nach FlightGear-Community-Flugzeugen (GPL) · eigene Lackierungen, keine Airline-Logos","Modelos adaptados da comunidade FlightGear (GPL) · pinturas próprias, não são logotipos","Модели на основе самолётов сообщества FlightGear (GPL) · раскраска своя, не логотипы","モデルは FlightGear コミュニティの機体（GPL）を改変 · 塗装は当サイト独自で、航空会社のロゴではありません","모델: FlightGear 커뮤니티 기체(GPL) 개작 · 도장은 자체 제작이며 항공사 로고가 아닙니다"],
   share:["行程里记的是{a}；按注册号查，这架飞机属于{b}","行程裡記的是{a}；按註冊號查，這架飛機屬於{b}","Logged as {a}; the registration belongs to {b}","Registrado como {a}; la matrícula pertenece a {b}","Noté {a} ; l’immatriculation appartient à {b}","Eingetragen als {a}; das Kennzeichen gehört {b}","Registrado como {a}; a matrícula pertence à {b}","В журнале — {a}; по регистрации самолёт принадлежит {b}","記録は{a}ですが、この登録記号の機体は{b}の所属です","기록은 {a}이지만 등록기호상 {b} 소속 기체입니다"],
-  c919:["机身改自 A320 的开源模型；机翼、小翼、发动机和尾翼的位置照中国商飞公开的图纸（ACAP 手册）","機身改自 A320 的開源模型；機翼、小翼、發動機和尾翼的位置照中國商飛公開的圖紙（ACAP 手冊）","Fuselage adapted from an open A320 model; wing, winglets, engines and tail placed from COMAC’s published drawings (ACAP)","Fuselaje adaptado de un A320 abierto; alas, winglets, motores y cola según los planos públicos de COMAC (ACAP)","Fuselage adapté d’un A320 libre ; ailes, winglets, moteurs et empennage d’après les plans publiés par COMAC (ACAP)","Rumpf nach einem freien A320-Modell; Flügel, Winglets, Triebwerke und Leitwerk nach COMACs veröffentlichten Zeichnungen (ACAP)","Fuselagem adaptada de um A320 aberto; asas, winglets, motores e cauda conforme os desenhos publicados pela COMAC (ACAP)","Фюзеляж — на основе открытой модели A320; крыло, винглеты, двигатели и хвост — по опубликованным чертежам COMAC (ACAP)","胴体は公開の A320 モデルを改変。主翼・ウィングレット・エンジン・尾翼は COMAC 公開図面（ACAP）に準拠","동체는 공개 A320 모델 개작. 날개·윙렛·엔진·꼬리는 COMAC 공개 도면(ACAP) 기준"],
+  c919:["机头和风挡按三张真机照片量出来重做，机身、舱门、机翼、小翼、发动机和尾翼的位置照中国商飞公开的图纸（ACAP 手册）", "機頭和風擋按三張真機照片量出來重做，機身、艙門、機翼、小翼、發動機和尾翼的位置照中國商飛公開的圖紙（ACAP 手冊）", "Nose and windscreens measured from three photos of real C919s; fuselage, doors, wing, winglets, engines and tail follow COMAC’s published drawings (ACAP)", "Morro y parabrisas medidos en tres fotos de C919 reales; fuselaje, puertas, alas, winglets, motores y cola según los planos públicos de COMAC (ACAP)", "Nez et pare-brise mesurés sur trois photos de vrais C919 ; fuselage, portes, ailes, winglets, moteurs et empennage d’après les plans publiés par COMAC (ACAP)", "Bug und Cockpitfenster aus drei Fotos echter C919 vermessen; Rumpf, Türen, Flügel, Winglets, Triebwerke und Leitwerk nach COMACs veröffentlichten Zeichnungen (ACAP)", "Nariz e para-brisas medidos em três fotos de C919 reais; fuselagem, portas, asas, winglets, motores e cauda conforme os desenhos publicados pela COMAC (ACAP)", "Нос и остекление кабины измерены по трём фотографиям настоящих C919; фюзеляж, двери, крыло, винглеты, двигатели и хвост — по опубликованным чертежам COMAC (ACAP)", "機首と操縦席の窓は実機写真 3 枚から計測。胴体・ドア・主翼・ウィングレット・エンジン・尾翼は COMAC 公開図面（ACAP）に準拠", "기수와 조종석 창은 실제 C919 사진 3장에서 측정. 동체·문·날개·윙렛·엔진·꼬리는 COMAC 공개 도면(ACAP) 기준"],
   max:["小翼、发动机和平尾照波音公开的图纸（ACAP 手册）","小翼、發動機和平尾照波音公開的圖紙（ACAP 手冊）","Winglets, engines and tailplane follow Boeing’s published drawings (ACAP)","Winglets, motores y estabilizador según los planos públicos de Boeing (ACAP)","Winglets, moteurs et plan horizontal d’après les plans publiés par Boeing (ACAP)","Winglets, Triebwerke und Höhenleitwerk nach Boeings veröffentlichten Zeichnungen (ACAP)","Winglets, motores e estabilizador conforme os desenhos publicados pela Boeing (ACAP)","Винглеты, двигатели и стабилизатор — по опубликованным чертежам Boeing (ACAP)","ウィングレット・エンジン・水平尾翼は Boeing 公開図面（ACAP）に準拠","윙렛·엔진·수평꼬리는 보잉 공개 도면(ACAP) 기준"],
   look:["3D 看这架飞机","3D 看這架飛機","View in 3D","Ver en 3D","Voir en 3D","In 3D ansehen","Ver em 3D","Смотреть в 3D","3D で見る","3D로 보기"],
   load:["正在推出机库…","正在推出機庫…","Rolling it out…","Preparando…","Sortie du hangar…","Wird herausgerollt…","Preparando…","Выкатываем…","準備中…","준비 중…"]};
@@ -6820,7 +6867,7 @@ function planeShot(L,w,h){
   return shotQ=shotQ.catch(()=>{}).then(async()=>{
     const id=modelId(L.type,L.al,L.reg), M=await loadModel(id), cv=document.createElement("canvas"); cv.width=w; cv.height=h;
     const r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,preserveDrawingBuffer:true}); r.setPixelRatio(1); r.setSize(w,h,false); r.setClearColor(0,0);
-    const sc=new THREE.Scene(), st=studioSetup(r,sc), P=buildPlaneReal(M,fam(L.type),(AIRLINES[L.al]||{}).c||"#888888",L.type,L.al,L.reg); sc.add(P.grp);
+    const sc=new THREE.Scene(), st=studioSetup(r,sc,1), P=buildPlaneReal(M,fam(L.type),(AIRLINES[L.al]||{}).c||"#888888",L.type,L.al,L.reg); sc.add(P.grp);
     P.grp.traverse(o=>{ if(o.isSprite) o.visible=false; });
     const cam=new THREE.PerspectiveCamera(12,w/h,.05,60), dir=new THREE.Vector3(.36,.15,1).normalize(), tg=new THREE.Vector3(), pos=M.g.attributes.position, v=new THREE.Vector3(); let D=P.len*4.6;
     for(let k=0;k<4;k++){          /* 量一下投影后的范围，让飞机正好占满画面 */
@@ -6829,7 +6876,7 @@ function planeShot(L,w,h){
       const t=Math.tan(6*D2R)*D, right=new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld,0), up=new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld,1);
       tg.addScaledVector(right,(a+b)/2*t*cam.aspect).addScaledVector(up,(c+d)/2*t); D*=Math.max((b-a)/2,(d-c)/2)/.965; }
     cam.position.copy(tg).addScaledVector(dir,D); cam.lookAt(tg);
-    st.key.position.set(1.0,2.1,1.6).normalize().multiplyScalar(3); st.rim.position.set(-1,.6,-2); r.render(sc,cam);
+    dayKey(st,cam); const g0=GLOSS.value; GLOSS.value=.42; r.render(sc,cam); GLOSS.value=g0;
     const out=document.createElement("canvas"); out.width=w; out.height=h; out.getContext("2d").drawImage(cv,0,0);
     disposePlane(P); r.dispose(); r.forceContextLoss&&r.forceContextLoss(); return out; });
 }
@@ -6854,7 +6901,7 @@ function hgInit(){
     <div class="hg-s"></div><p class="hg-h"></p><p class="hg-c"></p>`;
   document.body.appendChild(w);
   const cv=w.querySelector("#hgGL"); let r; try{ r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true}); }catch(e){ w.remove(); return false; }
-  r.setClearColor(0,0); HG.r=r; HG.w=w; HG.cv=cv; HG.sc=new THREE.Scene(); HG.st=studioSetup(r,HG.sc); HG.cam=new THREE.PerspectiveCamera(28,1,.004,60);
+  r.setClearColor(0,0); HG.r=r; HG.w=w; HG.cv=cv; HG.sc=new THREE.Scene(); HG.st=studioSetup(r,HG.sc,1); HG.cam=new THREE.PerspectiveCamera(28,1,.004,60);
   const q=s=>w.querySelector(s); HG.q=q; q(".hg-x").onclick=()=>hgClose(); q(".hg-a.l").onclick=()=>hgStep(-1); q(".hg-a.r").onclick=()=>hgStep(1);
   /* 拖动、缩放 */
   const P=new Map(); let pinch=0;
@@ -6948,7 +6995,7 @@ function hgFrame(now){
     if(!REDUCED&&HG.view==="all"&&now-HG.idle>1800) c.th+=dt*.00013*Math.min(1,(now-HG.idle-1800)/1200); }
   const L=HG.P.len, sp=Math.sin(c.ph), cam=HG.cam, tx=c.x*L, ty=c.y*L, tz=c.z*L, d=c.d*L*1.55;
   cam.position.set(tx+d*sp*Math.sin(c.th),ty+d*Math.cos(c.ph),tz+d*sp*Math.cos(c.th)); cam.up.set(0,1,0); cam.lookAt(tx,ty,tz); cam.near=Math.max(.003,d*.02); cam.far=d+12; cam.updateProjectionMatrix();
-  const w=cam.position.clone().normalize(); HG.st.key.position.set(w.x*1.1+.5,2.1,w.z*1.3+(w.z>=0?.7:-.7)).normalize().multiplyScalar(3); HG.st.rim.position.set(-w.x*2,.6,-w.z*2);
+  dayKey(HG.st,cam); GLOSS.value=.16;
   blinkLights(HG.P,now); HG.P.fans.forEach(o=>o.rotation.x=now*.0016); HG.P.shadow.visible=cam.position.y>-L*.3;
   HG.r.render(HG.sc,cam);
 }
@@ -7462,7 +7509,7 @@ function seatFrame(now){
   /* 天空、云 → 屏幕 */
   r.setRenderTarget(null); r.setClearColor(0,0); r.clear(); m.uT0.value=S.r0.texture; m.uCam.value.copy(cam); m.uTan.value.set(tx,ty); m.uOc.value.set(oc[0],oc[1]); m.uS.value.set(...sd); m.uM.value.set(...md); m.uSc.value.set(sc[0]*1.0,sc[1]*1.0,sc[2]*1.0); m.uH.value=P.h; m.uStar.value=nf*(1-fog)*1.5; m.uMo.value=stS(-3,-9,al)*(1-fog)*stS(-.05,0,md[1]); m.uFr.value=S.fr%97; m.uLt.value=S.lt||S.blank; m.uCity.value=dk; m.uGeo.value.set(P.lon,P.lat,Math.sin(P.hd*D2R),Math.cos(P.hd*D2R)); m.uPx.value=px; stQuad(S.mix,null,rects);
   /* 机翼 */
-  if(S.P&&!V){ const lb=bv(lk), lm=Math.max(...lc,.0001), lum=.3*am[0]+.59*am[1]+.11*am[2], c=S.cam; S.key.position.set(lb[0]*3,Math.max(.12,lb[1])*3,lb[2]*3); S.key.color.setRGB(lc[0]/lm,lc[1]/lm,lc[2]/lm); S.key.intensity=lm*(.58-.20*stS(12,45,al))*(1-fog*.85); const am1=Math.max(...am); S.hemi.color.setRGB(am[0]/am1,am[1]/am1,am[2]/am1); S.hemi.groundColor.setRGB((am[0]+lc[0]*.22)/(am1+lm*.22),(am[1]+lc[1]*.22)/(am1+lm*.22),(am[2]+lc[2]*.22)/(am1+lm*.22)); S.hemi.intensity=am1*(.68-.20*stS(12,45,al))+fog*.12*(1-nf); for(const x of S.mats) x.envMapIntensity=Math.min(.42,lum*.66);
+  if(S.P&&!V){ GLOSS.value=.25; const lb=bv(lk), lm=Math.max(...lc,.0001), lum=.3*am[0]+.59*am[1]+.11*am[2], c=S.cam; S.key.position.set(lb[0]*3,Math.max(.12,lb[1])*3,lb[2]*3); S.key.color.setRGB(lc[0]/lm,lc[1]/lm,lc[2]/lm); S.key.intensity=lm*(.58-.20*stS(12,45,al))*(1-fog*.85); const am1=Math.max(...am); S.hemi.color.setRGB(am[0]/am1,am[1]/am1,am[2]/am1); S.hemi.groundColor.setRGB((am[0]+lc[0]*.22)/(am1+lm*.22),(am[1]+lc[1]*.22)/(am1+lm*.22),(am[2]+lc[2]*.22)/(am1+lm*.22)); S.hemi.intensity=am1*(.68-.20*stS(12,45,al))+fog*.12*(1-nf); for(const x of S.mats) x.envMapIntensity=Math.min(.42,lum*.66);
     blinkLights(S.P,now); const stb=S.P.strobes, on=stb.some(x=>x.visible&&(x.material.opacity===undefined||x.material.opacity>.3)); S.fl.intensity=on?.75*nf:0; S.stb=on?nf*fog:0; S.fl.position.set(-.35,.5,side*1.3); const day=1-nf; stb.concat(S.P.beacons).forEach(x=>x.material.opacity=.45+.55*nf);
     c.fov=S.fv; c.aspect=W/H; c.position.set(...S.eye); c.up.set(0,1,0); c.lookAt(S.eye[0]+f[0],S.eye[1]+f[1],S.eye[2]+f[2]); c.updateProjectionMatrix(); c.projectionMatrix.elements[8]=-oc[0]; c.projectionMatrix.elements[9]=-oc[1]; c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); c.updateMatrixWorld(); r.render(S.sc,c); }
   /* 机舱 */
