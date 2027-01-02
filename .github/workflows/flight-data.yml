@@ -1,0 +1,58 @@
+name: flight data (one time)
+on:
+  push:
+    branches: [flight-data]
+    paths: ['job/**','.github/workflows/flight-data.yml']
+permissions:
+  contents: write
+concurrency: {group: flight-data, cancel-in-progress: false}
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: {days: "${{ steps.p.outputs.days }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: python3 job/plan.py >> "$GITHUB_OUTPUT"
+  track:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy: {fail-fast: false, max-parallel: 12, matrix: {day: "${{ fromJson(needs.plan.outputs.days) }}"}}
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q orjson && python3 job/track.py ${{ matrix.day }}
+        env: {GH_TOKEN: "${{ github.token }}"}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: "trk-${{ matrix.day }}", path: out, if-no-files-found: ignore}
+  metar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 job/metar.py
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: metar, path: out, if-no-files-found: ignore}
+  roads:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy: {fail-fast: false, max-parallel: 5, matrix: {a: [HKG, HGH, HAK, CAN, BKK, DOH, SFO, HNL, HRB, AKL, ROM, IST, NBO, PVG, ZQN, PEK]}}
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool && pip install -q numpy && python3 job/roads.py ${{ matrix.a }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: "roads-${{ matrix.a }}", path: out, if-no-files-found: ignore}
+  save:
+    needs: [track, metar, roads]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {path: out, merge-multiple: true}
+      - run: |
+          ls -laR out | tail -250 > out/list.txt; du -sh out
+          git config user.name "flight-data job"; git config user.email "actions@users.noreply.github.com"
+          git add out && git commit -q -m "flight data" && git push origin HEAD:flight-data
