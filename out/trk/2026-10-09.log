@@ -1,0 +1,6 @@
+2026-10-09 flights ['UA1346|2026-10-08', 'UA869|2026-10-09']
+v2026.10.09-planes-readsb-prod-0 [('v2026.10.09-planes-readsb-prod-0.tar.aa', 2000000000), ('v2026.10.09-planes-readsb-prod-0.tar.ab', 2000000000), ('v2026.10.09-planes-readsb-prod-0.tar.ac', 146533376)]
+HIT UA869|2026-10-09 a1c7e4 N2136U B77W ['hex', 'cs'] points 666 callsigns ['UAL869'] (3, -799)
+HIT UA1346|2026-10-08 a290d0 N2644U B77W ['cs'] points 915 callsigns ['UAL1346'] (20, 11)
+HIT UA869|2026-10-09 a2b8fe N2749U B77W ['cs'] points 0 callsigns [] 
+files 81756 hits 2 curl 0 seconds 49

@@ -1,0 +1,5 @@
+2026-03-21 flights ['NZ651|2026-03-21']
+v2026.03.21-planes-readsb-prod-0 [('v2026.03.21-planes-readsb-prod-0.tar.aa', 2000000000), ('v2026.03.21-planes-readsb-prod-0.tar.ab', 1388439040)]
+HIT NZ651|2026-03-21 c821ee ZK-OXH A320 ['hex'] points 411 callsigns ['ANZ642'] (107, 90)
+  note: other flight number in window
+files 74342 hits 1 curl 0 seconds 44

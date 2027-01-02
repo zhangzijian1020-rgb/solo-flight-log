@@ -1,0 +1,4 @@
+2025-07-10 flights ['CX958|2025-07-10']
+v2025.07.10-planes-readsb-prod-0 [('v2025.07.10-planes-readsb-prod-0.tar.aa', 2000000000), ('v2025.07.10-planes-readsb-prod-0.tar.ab', 1653703680)]
+HIT CX958|2025-07-10 789249 B-HPD A21N ['hex', 'cs'] points 155 callsigns ['CPA958'] (25, -67)
+files 75588 hits 1 curl 0 seconds 42

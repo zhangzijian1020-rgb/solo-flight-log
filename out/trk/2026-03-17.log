@@ -1,0 +1,5 @@
+2026-03-17 flights ['MU726|2026-03-18']
+v2026.03.17-planes-readsb-prod-0 [('v2026.03.17-planes-readsb-prod-0.tar.aa', 2000000000), ('v2026.03.17-planes-readsb-prod-0.tar.ab', 1338980864)]
+HIT MU726|2026-03-18 780611 B-6642 A321 ['hex', 'cs'] points 227 callsigns ['CES726'] (7, -140)
+HIT MU726|2026-03-18 782242 B-32LT A21N ['cs'] points 0 callsigns [] 
+files 66872 hits 1 curl 0 seconds 30

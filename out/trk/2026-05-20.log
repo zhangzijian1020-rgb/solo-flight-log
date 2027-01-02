@@ -1,0 +1,4 @@
+2026-05-20 flights ['MU509|2026-05-20']
+v2026.05.20-planes-readsb-prod-0 [('v2026.05.20-planes-readsb-prod-0.tar.aa', 2000000000), ('v2026.05.20-planes-readsb-prod-0.tar.ab', 1491963904)]
+HIT MU509|2026-05-20 781542 B-303F A20N ['hex', 'cs'] points 280 callsigns ['CES509'] (57, 28)
+files 70488 hits 1 curl 0 seconds 29

@@ -1,0 +1,4 @@
+2026-03-24 flights ['CX965|2026-03-24']
+v2026.03.24-planes-readsb-prod-0 [('v2026.03.24-planes-readsb-prod-0.tar.aa', 2000000000), ('v2026.03.24-planes-readsb-prod-0.tar.ab', 56757760)]
+HIT CX965|2026-03-24 78018d B-HLM A333 ['hex', 'cs'] points 74 callsigns ['CPA965'] (107, 42)
+files 62728 hits 1 curl 0 seconds 57

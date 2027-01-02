@@ -1,0 +1,5 @@
+2026-03-19 flights ['CX113|2026-03-18']
+v2026.03.19-planes-readsb-prod-0 [('v2026.03.19-planes-readsb-prod-0.tar.aa', 2000000000), ('v2026.03.19-planes-readsb-prod-0.tar.ab', 1775956480)]
+HIT CX113|2026-03-18 780aac B-LRI A359 ['hex', 'cs'] points 453 callsigns ['CPA113'] (625, 30)
+HIT CX113|2026-03-18 780aab B-LRG A359 ['cs'] points 212 callsigns ['CPA921'] (679, 87)
+files 80862 hits 2 curl 0 seconds 69

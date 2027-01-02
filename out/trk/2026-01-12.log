@@ -1,0 +1,4 @@
+2026-01-12 flights ['MF8814|2026-01-12', 'CX961|2026-01-12']
+v2026.01.12-planes-readsb-prod-0 [('v2026.01.12-planes-readsb-prod-0.tar.aa', 2000000000), ('v2026.01.12-planes-readsb-prod-0.tar.ab', 1200443904)]
+HIT CX961|2026-01-12 780a57 B-LBA A333 ['hex', 'cs'] points 111 callsigns ['CPA961'] (106, 24)
+files 66623 hits 1 curl 0 seconds 36

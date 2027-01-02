@@ -1,0 +1,9 @@
+2026-08-05 flights ['CX717|2026-08-05']
+v2026.08.05-planes-readsb-prod-0 [('v2026.08.05-planes-readsb-prod-0.tar.aa', 2000000000), ('v2026.08.05-planes-readsb-prod-0.tar.ab', 1980952576)]
+HIT CX717|2026-08-05 789291 B-HPS A21N ['hex', 'cs'] points 682 callsigns ['CPA717'] (49, 82)
+HIT CX717|2026-08-05 781fb5 B-32F3 A21N ['route'] points 554 callsigns ['CXA853'] (34, 64)
+HIT CX717|2026-08-05 789265 B-HPO A21N ['route'] points 1107 callsigns ['CPA705', 'CPA750'] (-54, 90)
+HIT CX717|2026-08-05 7805fd B-6629 A321 ['route'] points 593 callsigns ['@@@@@@@@', 'CSN8075'] (33, 54)
+HIT CX717|2026-08-05 7811d8 B-MCG A321 ['route'] points 1092 callsigns ['@@@@@@@@', 'AMU995', 'AMU996'] (-60, 72)
+HIT CX717|2026-08-05 7813b4 B-1089 A21N ['route'] points 841 callsigns ['CSN357', 'CSN358'] (-15, 90)
+files 80368 hits 6 curl 0 seconds 35

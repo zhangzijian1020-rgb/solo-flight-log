@@ -1,0 +1,4 @@
+2026-07-05 flights ['CX724|2026-07-05']
+v2026.07.05-planes-readsb-prod-0 [('v2026.07.05-planes-readsb-prod-0.tar.aa', 2000000000), ('v2026.07.05-planes-readsb-prod-0.tar.ab', 1416536064)]
+HIT CX724|2026-07-05 780a0e B-LAQ A333 ['hex', 'cs'] points 851 callsigns ['CPA724', 'CPA725'] (-49, 53)
+files 66131 hits 1 curl 0 seconds 80

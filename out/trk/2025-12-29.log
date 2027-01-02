@@ -1,0 +1,5 @@
+2025-12-29 flights ['MU5236|2025-12-29', 'MU6085|2025-12-30']
+v2025.12.29-planes-readsb-prod-0 [('v2025.12.29-planes-readsb-prod-0.tar.aa', 2000000000), ('v2025.12.29-planes-readsb-prod-0.tar.ab', 947108352)]
+HIT MU6085|2025-12-30 781543 B-206S B738 ['hex'] points 0 callsigns [] 
+HIT MU5236|2025-12-29 78055c B-5258 B737 ['hex', 'cs'] points 122 callsigns ['CES5236'] (48, -121)
+files 53208 hits 1 curl 0 seconds 49

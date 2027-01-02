@@ -1,0 +1,6 @@
+2026-03-23 flights ['MU712|2026-03-23', 'CX965|2026-03-24']
+v2026.03.23-planes-readsb-prod-0 [('v2026.03.23-planes-readsb-prod-0.tar.aa', 2000000000), ('v2026.03.23-planes-readsb-prod-0.tar.ab', 1479896576)]
+HIT CX965|2026-03-24 7801b6 B-HLW A333 ['cs'] points 0 callsigns [] 
+HIT MU712|2026-03-23 780932 B-5908 A332 ['hex', 'cs'] points 1467 callsigns ['CES712'] (166, 79)
+HIT CX965|2026-03-24 78018d B-HLM A333 ['hex'] points 0 callsigns [] 
+files 69994 hits 1 curl 0 seconds 154

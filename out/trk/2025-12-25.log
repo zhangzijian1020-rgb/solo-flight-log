@@ -1,0 +1,4 @@
+2025-12-25 flights ['CZ6547|2025-12-25']
+v2025.12.25-planes-readsb-prod-0 [('v2025.12.25-planes-readsb-prod-0.tar', 1989755392)]
+HIT CZ6547|2025-12-25 780e08 B-1696 A320 ['hex', 'cs'] points 42 callsigns ['CSN3584', 'CSN6547'] (51, 49)
+files 33640 hits 1 curl 0 seconds 25

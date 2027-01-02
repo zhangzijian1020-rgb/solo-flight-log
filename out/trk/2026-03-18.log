@@ -1,0 +1,8 @@
+2026-03-18 flights ['MU726|2026-03-18', 'CX369|2026-03-18', 'CX113|2026-03-18']
+v2026.03.18-planes-readsb-prod-0 [('v2026.03.18-planes-readsb-prod-0.tar.aa', 2000000000), ('v2026.03.18-planes-readsb-prod-0.tar.ab', 1612469760)]
+HIT CX369|2026-03-18 780a7e B-LBD A333 ['hex', 'cs'] points 379 callsigns ['CPA369'] (76, 41)
+HIT MU726|2026-03-18 780611 B-6642 A321 ['hex', 'cs'] points 212 callsigns ['CES726'] (30, -74)
+HIT CX113|2026-03-18 780aac B-LRI A359 ['hex', 'cs'] points 998 callsigns ['CPA113'] (5, -1)
+HIT CX113|2026-03-18 780aa3 B-LRC A359 ['cs'] points 244 callsigns ['CPA198'] (-33, -637)
+HIT MU726|2026-03-18 7822f5 B-32NP A21N ['cs'] points 0 callsigns [] 
+files 75921 hits 4 curl 0 seconds 41

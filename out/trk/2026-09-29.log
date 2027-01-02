@@ -1,0 +1,5 @@
+2026-09-29 flights ['UA878|2026-09-29']
+v2026.09.29-planes-readsb-prod-0 [('v2026.09.29-planes-readsb-prod-0.tar.aa', 2000000000), ('v2026.09.29-planes-readsb-prod-0.tar.ab', 1952184832)]
+HIT UA878|2026-09-29 a21656 N2332U B77W ['hex', 'cs'] points 549 callsigns ['UAL878'] (-5, -489)
+HIT UA878|2026-09-29 a290f3 N2645U B77W ['cs'] points 374 callsigns ['UAL877'] (287, -344)
+files 78333 hits 2 curl 0 seconds 27

@@ -1,0 +1,4 @@
+2025-08-20 flights ['CX303|2025-08-20']
+v2025.08.20-planes-readsb-prod-0 [('v2025.08.20-planes-readsb-prod-0.tar.aa', 2000000000), ('v2025.08.20-planes-readsb-prod-0.tar.ab', 1442288640)]
+HIT CX303|2025-08-20 789263 B-HPI A21N ['hex', 'cs'] points 60 callsigns ['CPA303'] (105, 10)
+files 73040 hits 1 curl 0 seconds 28

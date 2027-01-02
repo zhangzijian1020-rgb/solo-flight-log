@@ -1,0 +1,4 @@
+2025-08-08 flights ['CX376|2025-08-08']
+v2025.08.08-planes-readsb-prod-0 [('v2025.08.08-planes-readsb-prod-0.tar.aa', 2000000000), ('v2025.08.08-planes-readsb-prod-0.tar.ab', 1710720000)]
+HIT CX376|2025-08-08 780237 B-LAL A333 ['hex', 'cs'] points 91 callsigns ['CPA376'] (50, -66)
+files 81052 hits 1 curl 0 seconds 33

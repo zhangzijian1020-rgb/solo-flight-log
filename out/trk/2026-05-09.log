@@ -1,0 +1,5 @@
+2026-05-09 flights ['FR2672|2026-05-09']
+v2026.05.09-planes-readsb-prod-0 [('v2026.05.09-planes-readsb-prod-0.tar.aa', 2000000000), ('v2026.05.09-planes-readsb-prod-0.tar.ab', 1175415296)]
+HIT FR2672|2026-05-09 4ca4f8 EI-DPV B738 ['route'] points 1358 callsigns ['RYR14KP', 'RYR65CN'] (-34, 87)
+HIT FR2672|2026-05-09 4d2218 9H-QBN B738 ['hex'] points 1349 callsigns ['RYR598Z', 'RYR791X'] (-25, 90)
+files 64145 hits 2 curl 0 seconds 54

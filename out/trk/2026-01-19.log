@@ -1,0 +1,5 @@
+2026-01-19 flights ['CX734|2026-01-19']
+v2026.01.19-planes-readsb-prod-0 [('v2026.01.19-planes-readsb-prod-0.tar.aa', 2000000000), ('v2026.01.19-planes-readsb-prod-0.tar.ab', 1121659392)]
+HIT CX734|2026-01-19 780abb B-LRP A359 ['hex', 'cs'] points 225 callsigns ['CPA734'] (11, 3)
+HIT CX734|2026-01-19 781fb2 B-32EZ A359 ['route'] points 440 callsigns ['CCA825', 'CCA826'] (-60, 72)
+files 63314 hits 2 curl 0 seconds 19

@@ -1,0 +1,4 @@
+2026-07-01 flights ['CX723|2026-07-02']
+v2026.07.01-planes-readsb-prod-0 [('v2026.07.01-planes-readsb-prod-0.tar.aa', 2000000000), ('v2026.07.01-planes-readsb-prod-0.tar.ab', 2000000000), ('v2026.07.01-planes-readsb-prod-0.tar.ac', 61168640)]
+HIT CX723|2026-07-02 780193 B-HLS A333 ['hex', 'cs'] points 0 callsigns [] 
+files 81375 hits 0 curl 0 seconds 77

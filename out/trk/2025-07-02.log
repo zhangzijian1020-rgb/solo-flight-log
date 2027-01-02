@@ -1,0 +1,6 @@
+2025-07-02 flights ['CA111|2025-07-02']
+v2025.07.02-planes-readsb-prod-0 [('v2025.07.02-planes-readsb-prod-0.tar.aa', 2000000000), ('v2025.07.02-planes-readsb-prod-0.tar.ab', 1537551360)]
+HIT CA111|2025-07-02 78115d B-8386 A333 ['cs'] points 192 callsigns ['CCA111'] (18, 10)
+HIT CA111|2025-07-02 780a95 B-LBK A333 ['route'] points 184 callsigns ['CPA347'] (43, 26)
+HIT CA111|2025-07-02 7800ff B-8971 A333 ['route'] points 58 callsigns ['CES5339'] (-60, 38)
+files 75085 hits 3 curl 0 seconds 34

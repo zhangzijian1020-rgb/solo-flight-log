@@ -1,0 +1,5 @@
+2026-10-05 flights ['UA1170|2026-10-05']
+v2026.10.05-planes-readsb-prod-0 [('v2026.10.05-planes-readsb-prod-0.tar.aa', 2000000000), ('v2026.10.05-planes-readsb-prod-0.tar.ab', 1905034240)]
+HIT UA1170|2026-10-05 aa64ba N769UA B772 ['hex'] points 0 callsigns [] 
+HIT UA1170|2026-10-05 aa6e81 N771UA B772 ['cs'] points 429 callsigns ['UAL650'] (-49, -357)
+files 74486 hits 1 curl 0 seconds 23

@@ -1,0 +1,4 @@
+2026-09-05 flights ['KQ886|2026-09-04']
+v2026.09.05-planes-readsb-prod-0 [('v2026.09.05-planes-readsb-prod-0.tar.aa', 2000000000), ('v2026.09.05-planes-readsb-prod-0.tar.ab', 1671106560)]
+HIT KQ886|2026-09-04 04c11b 5Y-KZE B788 ['hex', 'cs'] points 1837 callsigns ['KQA886'] (302, 81)
+files 72950 hits 1 curl 0 seconds 28

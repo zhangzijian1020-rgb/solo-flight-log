@@ -1,0 +1,4 @@
+2026-05-17 flights ['BA801|2026-05-17']
+v2026.05.17-planes-readsb-prod-0 [('v2026.05.17-planes-readsb-prod-0.tar.aa', 2000000000), ('v2026.05.17-planes-readsb-prod-0.tar.ab', 1252543488)]
+HIT BA801|2026-05-17 408229 G-TNEJ A21N ['cs'] points 842 callsigns ['@@@@@@@@', 'BAW801'] (29, 39)
+files 62516 hits 1 curl 0 seconds 37

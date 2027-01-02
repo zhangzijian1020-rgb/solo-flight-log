@@ -1,0 +1,4 @@
+2025-07-23 flights ['MU722|2025-07-23']
+v2025.07.23-planes-readsb-prod-0 [('v2025.07.23-planes-readsb-prod-0.tar.aa', 2000000000), ('v2025.07.23-planes-readsb-prod-0.tar.ab', 1712450560)]
+HIT MU722|2025-07-23 782296 None None ['cs'] points 277 callsigns ['CES722'] (10, -124)
+files 80116 hits 1 curl 0 seconds 24

@@ -1,0 +1,11 @@
+2026-09-18 flights ['TK2001|2026-09-18', 'QR240|2026-09-18']
+v2026.09.18-planes-readsb-prod-0 [('v2026.09.18-planes-readsb-prod-0.tar.aa', 2000000000), ('v2026.09.18-planes-readsb-prod-0.tar.ab', 2000000000), ('v2026.09.18-planes-readsb-prod-0.tar.ac', 182962176)]
+HIT TK2001|2026-09-18 4ba9a9 TC-JMI A321 ['route'] points 232 callsigns ['THY5ER'] (18, 13)
+HIT TK2001|2026-09-18 4baa43 TC-JRC A321 ['route'] points 293 callsigns ['THY3ZP'] (5, 11)
+HIT TK2001|2026-09-18 4bb043 TC-LBC A321 ['hex'] points 196 callsigns ['THY8FV'] (39, 8)
+HIT TK2001|2026-09-18 4bc8c5 TC-RFE A21N ['route'] points 151 callsigns ['PGT691', 'PGT93WK'] (-60, 90)
+HIT QR240|2026-09-18 06a07a A7-BAM B77W ['hex'] points 564 callsigns ['QTR56L'] (31, 36)
+HIT TK2001|2026-09-18 4bc8c6 TC-RFF A21N ['route'] points 149 callsigns ['PGT28RN', 'PGT6BT'] (-37, 90)
+HIT TK2001|2026-09-18 4bc8d0 TC-RFP A21N ['route'] points 173 callsigns ['PGT40PJ', 'PGT741'] (-60, 90)
+HIT TK2001|2026-09-18 4baa8d TC-JTM A321 ['route'] points 248 callsigns ['THY5FM'] (28, 60)
+files 82983 hits 8 curl 0 seconds 98

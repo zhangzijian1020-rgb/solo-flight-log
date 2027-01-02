@@ -1,0 +1,4 @@
+2026-01-04 flights ['ZH9881|2026-01-05']
+v2026.01.04-planes-readsb-prod-0 [('v2026.01.04-planes-readsb-prod-0.tar.aa', 2000000000), ('v2026.01.04-planes-readsb-prod-0.tar.ab', 1054988288)]
+HIT ZH9881|2026-01-05 781565 B-303N A333 ['hex'] points 0 callsigns [] 
+files 56331 hits 0 curl 0 seconds 77

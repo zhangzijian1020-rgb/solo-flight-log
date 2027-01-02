@@ -1,0 +1,5 @@
+2025-05-30 flights ['CX958|2025-05-30']
+tag planes-readsb-prod-0 HTTP Error 404: Not Found
+v2025.05.30-planes-readsb-prod-0tmp [('v2025.05.30-planes-readsb-prod-0tmp.tar.aa', 2000000000), ('v2025.05.30-planes-readsb-prod-0tmp.tar.ab', 1329689600)]
+HIT CX958|2025-05-30 780a0d B-LAP A333 ['hex', 'cs'] points 175 callsigns ['CPA958'] (34, -55)
+files 73264 hits 1 curl 0 seconds 29

@@ -1,0 +1,6 @@
+2026-09-13 flights ['QR815|2026-09-13', 'QR245|2026-09-13']
+v2026.09.13-planes-readsb-prod-0 [('v2026.09.13-planes-readsb-prod-0.tar.aa', 2000000000), ('v2026.09.13-planes-readsb-prod-0.tar.ab', 1602902528)]
+HIT QR815|2026-09-13 06a372 A7-BOA B77W ['hex', 'cs'] points 111 callsigns ['QTR815'] (420, -21)
+HIT QR815|2026-09-13 06a374 A7-BOC B77W ['cs'] points 0 callsigns [] 
+HIT QR245|2026-09-13 06a0ae A7-BCJ B788 ['hex'] points 664 callsigns ['QTR47Q'] (3, 15)
+files 68297 hits 2 curl 0 seconds 36

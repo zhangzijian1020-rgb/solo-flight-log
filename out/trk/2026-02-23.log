@@ -1,0 +1,4 @@
+2026-02-23 flights ['UO213|2026-02-23']
+v2026.02.23-planes-readsb-prod-0 [('v2026.02.23-planes-readsb-prod-0.tar.aa', 2000000000), ('v2026.02.23-planes-readsb-prod-0.tar.ab', 1090398720)]
+HIT UO213|2026-02-23 780aa0 B-LCH A320 ['hex', 'cs'] points 46 callsigns ['HKE213'] (94, 49)
+files 60816 hits 1 curl 0 seconds 39

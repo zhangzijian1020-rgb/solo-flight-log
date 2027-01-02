@@ -1,0 +1,7 @@
+2026-01-15 flights ['CX791|2026-01-15']
+v2026.01.15-planes-readsb-prod-0 [('v2026.01.15-planes-readsb-prod-0.tar.aa', 2000000000), ('v2026.01.15-planes-readsb-prod-0.tar.ab', 1170448384)]
+HIT CX791|2026-01-15 781343 B-1080 A359 ['route'] points 433 callsigns ['CCA825', 'CCA826'] (-22, 90)
+HIT CX791|2026-01-15 789201 B-LRT A359 ['hex', 'cs'] points 320 callsigns ['CPA791'] (24, -12)
+HIT CX791|2026-01-15 76cd03 9V-SHC A359 ['route'] points 408 callsigns ['SIA882', 'SIA883'] (-38, 72)
+HIT CX791|2026-01-15 76cda2 9V-SMB A359 ['route'] points 306 callsigns ['SIA875'] (0, -39)
+files 66786 hits 4 curl 0 seconds 24

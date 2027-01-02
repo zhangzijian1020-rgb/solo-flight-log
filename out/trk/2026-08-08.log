@@ -1,0 +1,5 @@
+2026-08-08 flights ['CX704|2026-08-08']
+v2026.08.08-planes-readsb-prod-0 [('v2026.08.08-planes-readsb-prod-0.tar.aa', 2000000000), ('v2026.08.08-planes-readsb-prod-0.tar.ab', 1742754816)]
+HIT CX704|2026-08-08 789287 B-KKH A21N ['route'] points 603 callsigns ['@@@@@@@@', 'HKE616', 'HKE759'] (-60, 80)
+HIT CX704|2026-08-08 789249 B-HPD A21N ['hex', 'cs'] points 682 callsigns ['CPA704'] (2, -31)
+files 77404 hits 2 curl 0 seconds 39

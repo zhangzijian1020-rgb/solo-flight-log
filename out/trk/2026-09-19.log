@@ -1,0 +1,5 @@
+2026-09-19 flights ['QR816|2026-09-19']
+v2026.09.19-planes-readsb-prod-0 [('v2026.09.19-planes-readsb-prod-0.tar.aa', 2000000000), ('v2026.09.19-planes-readsb-prod-0.tar.ab', 1592569856)]
+HIT QR816|2026-09-19 06a136 A7-BAT B77W ['route'] points 623 callsigns ['QTR928'] (-19, 44)
+HIT QR816|2026-09-19 06a372 A7-BOA B77W ['hex', 'cs'] points 701 callsigns ['QTR816'] (19, 22)
+files 71632 hits 2 curl 0 seconds 40

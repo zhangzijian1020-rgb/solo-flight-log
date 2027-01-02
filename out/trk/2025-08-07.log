@@ -1,0 +1,5 @@
+2025-08-07 flights ['HU705|2025-08-07']
+v2025.08.07-planes-readsb-prod-0 [('v2025.08.07-planes-readsb-prod-0.tar.aa', 2000000000), ('v2025.08.07-planes-readsb-prod-0.tar.ab', 1670691840)]
+HIT HU705|2025-08-07 78105d B-1542 B738 ['route'] points 92 callsigns ['CHH7308'] (30, 6)
+HIT HU705|2025-08-07 780dbc B-1783 B738 ['hex', 'cs'] points 109 callsigns ['CHH705'] (58, 8)
+files 78581 hits 2 curl 0 seconds 91

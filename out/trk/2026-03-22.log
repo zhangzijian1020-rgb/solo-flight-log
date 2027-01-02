@@ -1,0 +1,5 @@
+2026-03-22 flights ['NZ628|2026-03-22', 'MU712|2026-03-23']
+v2026.03.22-planes-readsb-prod-0 [('v2026.03.22-planes-readsb-prod-0.tar.aa', 2000000000), ('v2026.03.22-planes-readsb-prod-0.tar.ab', 1287288320)]
+HIT NZ628|2026-03-22 c829ac ZK-OYB A21N ['cs'] points 1021 callsigns ['ANZ625', 'ANZ628'] (-60, 19)
+HIT MU712|2026-03-23 780932 B-5908 A332 ['hex', 'cs'] points 572 callsigns ['CES712'] (16, -735)
+files 67607 hits 2 curl 0 seconds 28

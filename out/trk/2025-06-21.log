@@ -1,0 +1,4 @@
+2025-06-21 flights ['CA110|2025-06-21']
+v2025.06.21-planes-readsb-prod-0 [('v2025.06.21-planes-readsb-prod-0.tar.aa', 2000000000), ('v2025.06.21-planes-readsb-prod-0.tar.ab', 1262504960)]
+HIT CA110|2025-06-21 7804bd B-6363 A321 ['hex', 'cs'] points 190 callsigns ['CCA110'] (18, -180)
+files 66121 hits 1 curl 0 seconds 33

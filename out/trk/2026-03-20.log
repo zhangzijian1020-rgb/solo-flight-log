@@ -1,0 +1,11 @@
+2026-03-20 flights ['NZ515|2026-03-21', 'NZ651|2026-03-21']
+v2026.03.20-planes-readsb-prod-0 [('v2026.03.20-planes-readsb-prod-0.tar.aa', 2000000000), ('v2026.03.20-planes-readsb-prod-0.tar.ab', 1732294656)]
+HIT NZ515|2026-03-21 c8216e ZK-OXF A320 ['hex', 'cs'] points 1496 callsigns ['ANZ515', 'ANZ534'] (-9, 90)
+HIT NZ651|2026-03-21 c821ee ZK-OXH A320 ['hex', 'cs'] points 533 callsigns ['ANZ651'] (-5, -17)
+HIT NZ515|2026-03-21 c81d8e ZK-OAB A320 ['route'] points 1494 callsigns ['ANZ1211'] (-8, 78)
+HIT NZ651|2026-03-21 c81d8e ZK-OAB A320 ['route'] points 635 callsigns ['ANZ1211', 'ANZ1212'] (-60, 30)
+HIT NZ515|2026-03-21 7c6b2f VH-VGH A320 ['route'] points 1771 callsigns ['JST226', 'JST295'] (7, 90)
+HIT NZ515|2026-03-21 7c6b35 VH-VGN A320 ['route'] points 1910 callsigns ['@@@@@@@@', 'JST225', 'JST270'] (4, 90)
+HIT NZ651|2026-03-21 c82269 ZK-OXK A320 ['route'] points 594 callsigns ['ANZ600', 'ANZ605'] (-60, 30)
+HIT NZ515|2026-03-21 7c6b2b VH-VGD A320 ['route'] points 1114 callsigns ['@@@@@@@@', 'JST227'] (57, 58)
+files 79592 hits 8 curl 0 seconds 46

@@ -1,0 +1,6 @@
+2026-05-14 flights ['FR6516|2026-05-14', 'W62427|2026-05-14']
+v2026.05.14-planes-readsb-prod-0 [('v2026.05.14-planes-readsb-prod-0.tar.aa', 2000000000), ('v2026.05.14-planes-readsb-prod-0.tar.ab', 1557545472)]
+HIT FR6516|2026-05-14 48c2ab SP-RZL B38M ['hex'] points 847 callsigns ['RYR4046', 'RYR7TU'] (-60, 73)
+HIT FR6516|2026-05-14 48c2a2 SP-RZC B38M ['route'] points 1346 callsigns ['RYR120T', 'RYR58ER', 'RYR8FJ'] (-60, 90)
+HIT W62427|2026-05-14 471d5f None None ['hex'] points 938 callsigns ['WZZ1377', 'WZZ148'] (9, 90)
+files 69718 hits 3 curl 0 seconds 89

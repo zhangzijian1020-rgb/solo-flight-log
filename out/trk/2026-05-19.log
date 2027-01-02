@@ -1,0 +1,4 @@
+2026-05-19 flights ['MU202|2026-05-19']
+v2026.05.19-planes-readsb-prod-0 [('v2026.05.19-planes-readsb-prod-0.tar.aa', 2000000000), ('v2026.05.19-planes-readsb-prod-0.tar.ab', 1368789504)]
+HIT MU202|2026-05-19 7822f4 B-227T B789 ['hex', 'cs'] points 2403 callsigns ['CES202'] (-1, 16)
+files 66579 hits 1 curl 0 seconds 32

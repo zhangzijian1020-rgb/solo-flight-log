@@ -1,0 +1,5 @@
+australia-oceania/new-zealand 000 0 curl: (7) Failed to connect to download.geofabrik.de port 443 after 1258 ms: Could not connect to server
+
+ERR Open failed for 'tmp/australia-oceania_new-zealand.osm.pbf': No such file or directory
+
+AKL done 0 0

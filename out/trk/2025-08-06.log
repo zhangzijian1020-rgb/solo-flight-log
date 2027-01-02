@@ -1,0 +1,6 @@
+2025-08-06 flights ['HU7056|2025-08-06', 'HU705|2025-08-07']
+v2025.08.06-planes-readsb-prod-0 [('v2025.08.06-planes-readsb-prod-0.tar.aa', 2000000000), ('v2025.08.06-planes-readsb-prod-0.tar.ab', 1583488000)]
+HIT HU705|2025-08-07 780dbc B-1783 B738 ['hex'] points 0 callsigns [] 
+HIT HU705|2025-08-07 780738 B-5579 B738 ['cs'] points 0 callsigns [] 
+HIT HU7056|2025-08-06 7812eb B-1390 B38M ['hex', 'cs'] points 112 callsigns ['CHH7056'] (159, 34)
+files 77227 hits 1 curl 0 seconds 44

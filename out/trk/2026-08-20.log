@@ -1,0 +1,4 @@
+2026-08-20 flights ['KQ887|2026-08-20']
+v2026.08.20-planes-readsb-prod-0 [('v2026.08.20-planes-readsb-prod-0.tar.aa', 2000000000), ('v2026.08.20-planes-readsb-prod-0.tar.ab', 2000000000), ('v2026.08.20-planes-readsb-prod-0.tar.ac', 72922112)]
+HIT KQ887|2026-08-20 04c15a 5Y-KZH B788 ['cs'] points 1465 callsigns ['KQA887'] (67, -210)
+files 83333 hits 1 curl 0 seconds 108

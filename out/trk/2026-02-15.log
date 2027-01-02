@@ -1,0 +1,4 @@
+2026-02-15 flights ['CA1734|2026-02-15']
+v2026.02.15-planes-readsb-prod-0 [('v2026.02.15-planes-readsb-prod-0.tar.aa', 2000000000), ('v2026.02.15-planes-readsb-prod-0.tar.ab', 992263168)]
+HIT CA1734|2026-02-15 780d8a B-1638 A321 ['hex', 'cs'] points 124 callsigns ['CCA1734'] (26, -56)
+files 56364 hits 1 curl 0 seconds 36

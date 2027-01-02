@@ -1,0 +1,6 @@
+2026-09-16 flights ['TK2000|2026-09-16']
+v2026.09.16-planes-readsb-prod-0 [('v2026.09.16-planes-readsb-prod-0.tar.aa', 2000000000), ('v2026.09.16-planes-readsb-prod-0.tar.ab', 2000000000), ('v2026.09.16-planes-readsb-prod-0.tar.ac', 23462912)]
+HIT TK2000|2026-09-16 4ba9b0 TC-JMP A321 ['hex'] points 117 callsigns ['THY1SF', 'THY8FV'] (20, 90)
+HIT TK2000|2026-09-16 4baa76 TC-JSV A321 ['route'] points 566 callsigns ['THY6NP'] (45, 89)
+HIT TK2000|2026-09-16 4baa43 TC-JRC A321 ['route'] points 334 callsigns ['THY3ZP', 'THY4KM'] (15, 86)
+files 79734 hits 3 curl 0 seconds 26

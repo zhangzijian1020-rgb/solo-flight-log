@@ -1,0 +1,4 @@
+2025-12-30 flights ['MU6085|2025-12-30']
+v2025.12.30-planes-readsb-prod-0 [('v2025.12.30-planes-readsb-prod-0.tar.aa', 2000000000), ('v2025.12.30-planes-readsb-prod-0.tar.ab', 1196860416)]
+HIT MU6085|2025-12-30 781543 B-206S B738 ['hex', 'cs'] points 51 callsigns ['CES6085'] (140, 5)
+files 61220 hits 1 curl 0 seconds 41

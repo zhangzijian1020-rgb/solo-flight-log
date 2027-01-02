@@ -1,0 +1,5 @@
+2025-06-02 flights ['CX965|2025-06-02']
+tag planes-readsb-prod-0 HTTP Error 404: Not Found
+v2025.06.02-planes-readsb-prod-0tmp [('v2025.06.02-planes-readsb-prod-0tmp.tar.aa', 2000000000), ('v2025.06.02-planes-readsb-prod-0tmp.tar.ab', 1327354880)]
+HIT CX965|2025-06-02 780191 B-HLQ A333 ['hex', 'cs'] points 166 callsigns ['CPA965'] (150, 50)
+files 70487 hits 1 curl 0 seconds 30

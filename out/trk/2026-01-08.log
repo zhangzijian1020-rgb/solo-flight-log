@@ -1,0 +1,4 @@
+2026-01-08 flights ['3U3157|2026-01-08']
+v2026.01.08-planes-readsb-prod-0 [('v2026.01.08-planes-readsb-prod-0.tar.aa', 2000000000), ('v2026.01.08-planes-readsb-prod-0.tar.ab', 1085802496)]
+HIT 3U3157|2026-01-08 7821ff B-32KW A20N ['hex', 'cs'] points 14 callsigns ['CSC3157'] (120, -42)
+files 64476 hits 1 curl 0 seconds 28
