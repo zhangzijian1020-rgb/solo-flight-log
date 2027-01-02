@@ -6,8 +6,14 @@ def log(*x): s=' '.join(map(str,x)); print(s,flush=True); L.write(s+'\n'); L.flu
 bb=f'{lo-dx},{la-dy},{lo+dx},{la+dy}'; CL={'motorway':0,'motorway_link':0,'trunk':1,'trunk_link':1,'primary':2,'primary_link':2,'secondary':3,'secondary_link':3,'tertiary':4,'tertiary_link':4,'residential':5,'unclassified':5,'living_street':5}
 W=H=None; cx=111320*math.cos(math.radians(la)); cy=110950; W=int(2*dx*cx/30); H=int(2*dy*cy/30); R=np.zeros((H,W),np.float32); XY=[]; OF=[0]; C=[]; LIT=[]; seen=set(); cnt=[0]*6
 for s in src:
-    f='tmp/'+s.replace('/','_')+'.osm.pbf'; t=time.time()
-    r=subprocess.run(['curl','-sSL','--retry','8','--retry-all-errors','--retry-delay','20','-w','%{http_code} %{size_download}','-o',f,f'https://download.geofabrik.de/{s}-latest.osm.pbf'],capture_output=True,text=True); log(s,r.stdout,r.stderr[:200])
+    f='tmp/'+s.replace('/','_')+'.osm.pbf'; t=time.time(); fr={'north-america/us/hawaii':'north-america/us-pacific/hawaii'}.get(s,s.replace('europe/united-kingdom','europe/united_kingdom').replace('greater-london','greater_london'))
+    for k in range(4):
+        ok=False
+        for u in (f'https://download.geofabrik.de/{s}-latest.osm.pbf',f'https://ftp5.gwdg.de/pub/misc/openstreetmap/download.geofabrik.de/{s}-latest.osm.pbf',f'https://download.openstreetmap.fr/extracts/{fr}-latest.osm.pbf',f'https://download.openstreetmap.fr/extracts/{fr}.osm.pbf'):
+            r=subprocess.run(['curl','-sSfL','--connect-timeout','25','-w','%{http_code} %{size_download}','-o',f,u],capture_output=True,text=True); log(u,r.stdout,r.stderr[:120].strip())
+            if r.returncode==0 and os.path.getsize(f)>200000: ok=True; break
+        if ok: break
+        time.sleep(30)
     try:
         subprocess.run(['osmium','extract','-b',bb,'-s','complete_ways','--overwrite','-o','tmp/e.osm.pbf',f],check=True,capture_output=True,text=True)
         subprocess.run(['osmium','tags-filter','--overwrite','-o','tmp/h.osm.pbf','tmp/e.osm.pbf','w/highway='+','.join(CL)],check=True,capture_output=True,text=True)
