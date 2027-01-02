@@ -49,11 +49,18 @@ def material(c):
         if "leather" in c or "fabric" in c or "carpet" in c: b.inputs["Roughness"].default_value = .9; b.inputs["Specular IOR Level"].default_value = .15
         return m
     k = [q for q in MATS if q[0] == c[4:]][0]; v = min(.8, k[1]); b.inputs["Base Color"].default_value = (v ** 2.2, v ** 2.2, v ** 2.2, 1); return m
+# 巡航时油门杆在 CL 卡位（25 度）；模型坐标 x 朝后、y 朝上
+THR = ("thr_l_body", "thr_r_body", "thr_l_button", "thr_r_button", "thr_l_screw", "thr_r_screw", "rev_l", "rev_r", "thr_l", "thr_r")
+def pose(x):
+    wv = x[3]
+    if x[0] in THR:
+        a = math.radians(float(A.get("thr", 25))); px, py = -.1607, -.1289; dx, dy = wv[:, 0] - px, wv[:, 1] - py; wv = np.stack([px + dx * math.cos(a) - dy * math.sin(a), py + dx * math.sin(a) + dy * math.cos(a), wv[:, 2]], 1)
+    return wv
 info = {}
 for c, xs in G.items():
     V, F, UV, n0 = [], [], [], 0
     for x in xs:
-        wv = x[3]; V.append(np.stack([-wv[:, 2], -wv[:, 0], wv[:, 1]], 1))
+        wv = pose(x); V.append(np.stack([-wv[:, 2], -wv[:, 0], wv[:, 1]], 1))
         for fl, mi, rf in x[4]:
             if (fl & 15) != 0 or len(rf) < 3: continue
             if x[0] == "pedestal_low_glare.001" and all(.83 < r[1] < .95 and r[2] < .04 for r in rf): continue      # 某一架飞机上贴的限制标牌

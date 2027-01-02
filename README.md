@@ -4,8 +4,13 @@
 
 - **开场**：第一次打开先看到一扇关着的舷窗，把遮光板推上去，外面是地球，航线按日期一条条亮起来。只放一次；点左上角的标题可以再看。
 - **九十秒看完**：从全部航班里挑十三班，用当时写在日志上的原话当字幕（`index.html` 里的 `HL_D`，改这张表就能换）。
-- **坐回我的座位**：每一班都能从当时的座位往窗外看。太阳、月亮、星光按那天的日期、时间和飞到的位置推算；机翼就是机库里的那架飞机；城市灯火的位置来自 NASA 夜光图，街道是程序生成的；云是随机的（没有当天的云图）；座位在机身的前后位置按座椅排布估算，会差两三排。
-- **驾驶舱**：2025 年夏天在日志上问过“能不能看看驾驶舱”的四班（CX958、CX963、CX376、CX303），坐进去以后可以走到驾驶舱。座舱是开源的 A320 模型，用 Blender 渲染成能转着看的全景；屏幕上的速度、高度、航向、距离跟着飞机当时的位置走，发动机和油量是常见值；飞行途中乘客其实进不去，这一段是想象。点一块屏幕可以凑近看，也可以坐到机长的位置。
+- **坐回我的座位**：每一班都能从当时的座位往窗外看，尽量照真实的来：
+  - 位置、航向、高度、坡度：飞机当时自己发出来的记录。55 班里有 52 班找到了记录，一般是起飞和降落前后那一段；内陆和海上收不到信号的地方，按前后的记录、公布的航路和当天的高空风补上。窗边的小字会说明此刻的位置是记录到的还是补上的。
+  - 云：哪里有云、多高、多厚，照当天的卫星云图、大气资料和机场的天气报告；云团细处的样子是画出来的。
+  - 太阳、月亮、星光：按当时的日期、时间和位置推算。
+  - 夜里的灯：起降机场周围一百公里是真实的街道，半路上按 NASA 500 米一格的夜光图；每盏灯是白是黄没有记录，是随意分的。
+  - 座位：照这一型的座位图和厂家公布的舱门位置，前后可能差一两排。机翼就是机库里的那架飞机。
+- **驾驶舱**：2025 年夏天在日志上问过“能不能看看驾驶舱”的四班（CX958、CX963、CX376、CX303），坐进去以后可以走到驾驶舱。CX958 和 CX376 是 A330，另外两班是 A321neo，座舱都是开源模型，用 Blender 渲染成能转着看的全景。屏幕上的速度、高度、航向、风、气温跟着飞机当时的记录和当天的气象资料走；推力、油耗、转速是照这些算出来的；没有记录也算不出来的（机油、振动、油量、客舱气压）照空客的规矩显示 XX。飞行途中乘客其实进不去，这一段是想象。点一块屏幕可以凑近看，也可以坐到机长的位置。
 - **存成图片**：在座位上或驾驶舱里点一下，把眼前这一幕存成一张带航班、座位和当时写的话的图。
 - **猜猜这是哪**：五张自己拍的照片，在地球上点出拍摄地。猜完可以把链接发给朋友，让他猜同样五张，最后比分数。
 - **分享**：每一班有自己的网址 `f/航班-日期/`，带窗外的预览图。`watch/`（九十秒）、`windows/`（五十五扇窗）、`cockpit/`（驾驶舱）、`guess/`（猜地点）四个网址直接打开那一项，发出去也各有预览图。
@@ -23,6 +28,10 @@
 | `index.html` | 整个网站（页面、样式、脚本） |
 | `config.js` | 网站设置：Cesium ion 令牌、是否只读 |
 | `data/flights.js` | 航班、城市、航司、日志本、里程碑，改这个文件就能改航迹 |
+| `data/real/trk.js` | 每一班的真实航迹（时刻、位置、高度，以及这一点有没有记录），地球上的航线、回放、座位都用它 |
+| `data/real/sky/` | 每一班沿途的云（卫星云图和沿航迹算好的云底、云顶、能见度） |
+| `data/real/st/`、`data/real/night/` | 夜里起降的机场周围的真实街道、沿途的夜光图 |
+| `data/real/CX*.json` | 四个驾驶舱屏幕上的数，每 8 秒一行 |
 | `data/gallery.js` | 每个城市的精选照片（城市、说明、拍摄日期、宽高比） |
 | `gallery/` | 照片：`编号.webp` 是大图，`编号_t.webp` 是缩略图 |
 | `tex/`、`hd/` | 本地地图贴图（没有 Cesium ion 时用） |
@@ -31,6 +40,7 @@
 | `f/`、`share/` | 每一班的分享网页和预览图、首页封面 |
 | `watch/` `windows/` `cockpit/` `guess/` | 四个功能的入口网页和预览图，由 `tools/cabin/share_pages.py` 的 `pages` 生成 |
 | `tools/cabin/` | 渲染舷窗、生成分享网页和小图的脚本 |
+| `tools/real/` | 取回并整理真实数据的脚本：航迹、天气、云图、街道、驾驶舱数据 |
 | `tools/models/` | 把 FlightGear 模型转成 `models/hd/*` 的脚本（Python） |
 | `models/` | 机型模型、细节贴图和每架飞机的缩略图（由 FlightGear 开源模型整理，GPL-2.0，见 `models/README.md`）；涂装和注册号在网页里实时画 |
 | `cesium/` | CesiumJS 1.148（Apache-2.0） |
@@ -72,7 +82,14 @@ python3 tools/cabin/share_pages.py http://127.0.0.1:8080/ . legs        # 只补
 python3 tools/cabin/windows.py f cabin/w windows.json                   # 再把 windows.json 的内容贴到 index.html 的 window.SFL_WIN=
 ```
 
+新航班没有 `data/real/` 里的数据时，航线画成大圆，云是随机的，窗边的小字会照实说明。要补上真实数据，按 `tools/real/README.md` 里的顺序跑一遍。
+
 ## 来源与授权
+
+- 航迹记录：[adsb.lol](https://www.adsb.lol/) 的公开存档（ODbL 1.0），由 `tools/real/` 整理成 `data/real/trk.js`，这个文件同样按 ODbL 提供。
+- 航路和航路点：FlightGear 附带的公开导航数据（2012 年 8 月，GPL v3）。跑道：[OurAirports](https://ourairports.com/data/)（公有领域）。
+- 云和高空气象：日本气象厅向日葵九号、美国海洋大气局 GOES-18 和全球拼图 GMGSI 的卫星云图，美国海洋大气局 GFS 大气资料（都取自 NOAA 的公开数据）。机场天气报告：爱荷华州立大学 IEM 存档。
+- 夜里的街道：© OpenStreetMap 贡献者（ODbL 1.0），`data/real/st/` 同样按 ODbL 提供。夜光图：NASA 黑色大理石（GIBS）。
 
 - 卫星图、地名、写实 3D 城市：Google（经 Cesium ion，个人非商业使用）。页面右下角的来源标注请保留。
 - 世界地形：Cesium World Terrain。
@@ -81,7 +98,8 @@ python3 tools/cabin/windows.py f cabin/w windows.json                   # 再把
 - 太阳系：行星贴图来自 NASA（[NASA-3D-Resources](https://github.com/nasa/NASA-3D-Resources)，公有领域），水星、天王星、太阳和土星环是程序生成的；行星位置按 JPL「Approximate Positions of the Planets」的轨道根数计算；卫星数量是 2026 年的公开统计，以后还会变。
 - 机型模型：FlightGear 社区开源飞机模型（GPL-2.0），作者和出处见 `models/README.md`；航司涂装是本站原创图案，不含任何航司标志。
 - 舷窗和机舱壁：自己按公开的窗户尺寸建模，用 Blender 渲染，不含任何航司标志。
-- 驾驶舱：[legoboyvdlp/A320-family](https://github.com/legoboyvdlp/A320-family) 的座舱模型（GPL-2.0，作者同机型模型），渲染脚本在 `tools/cabin/cockpit.py`；`cabin/pit-*.webp` 按同样的协议提供。
+- 驾驶舱：A321neo 用 [legoboyvdlp/A320-family](https://github.com/legoboyvdlp/A320-family)，A330 用 [jmaverick16/airbus_a330](https://github.com/jmaverick16/airbus_a330)（都是 GPL-2.0，作者见各自仓库），渲染脚本在 `tools/cabin/`；`cabin/pit*.webp`、`cabin/pil*.webp` 按同样的协议提供。
+- 空客各型的舱门、座位位置：空客公开的《飞机特性》手册和各航司公布的座位图。
 - 驾驶舱屏幕上的字体：[B612 Mono](https://github.com/polarsys/b612)，SIL Open Font License 1.1。
 - CesiumJS：Apache License 2.0，见 `cesium/LICENSE-Cesium.md`。
 - 照片和文字：© 张子健，保留所有权利。

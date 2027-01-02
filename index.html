@@ -1105,6 +1105,7 @@ body.panel-open .hud{right:436px}
 .card dt{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;opacity:.7}
 .card dd{font-family:var(--ui);font-weight:600;font-size:15px;font-variant-numeric:tabular-nums}
 .card .note{background:rgba(255,255,255,.12);border-radius:12px;color:#fff}
+.card .src{margin:-2px 0 0;font-size:11.5px;line-height:1.6;color:rgba(255,255,255,.62);text-wrap:pretty}
 .card .acts button{border:0;background:rgba(255,255,255,.17);color:#fff;font-weight:600;font-size:12.5px;padding:6px 13px}
 .card .acts button:hover{background:rgba(255,255,255,.28);color:#fff}
 #cDel{color:#ffb4a8!important}
@@ -1919,6 +1920,7 @@ body.hl-on #hl::before{content:"";position:absolute;inset:-120px 0 0;background:
       <div><dt>注册号</dt><dd id="cReg"></dd></div>
       <div><dt>座位</dt><dd id="cSeat"></dd></div>
     </dl>
+    <p class="src" id="cSrc"></p>
     <div class="mils cmils" id="cMils"></div>
     <p class="note" id="cNote" hidden></p>
     <div class="acts">
@@ -2015,7 +2017,8 @@ body.hl-on #hl::before{content:"";position:absolute;inset:-120px 0 0;background:
 </div>
 
 <script src="config.js"></script>
-<script src="data/flights.js?h=485aa12aad"></script>
+<script src="data/flights.js?h=39818c22a5"></script>
+<script src="data/real/trk.js?h=c585cb77b0"></script>
 <script src="data/world-110m.js"></script>
 <script src="data/world-50m.js"></script>
 <script src="data/gallery.js?h=2c23f83eb7"></script>
@@ -2296,7 +2299,9 @@ window.czSeat=function(o){
   g.enableLighting=true; (L.night||[]).forEach(l=>{ l.show=true; l.alpha=1; l.nightAlpha=.13; l.brightness=1.1; l.contrast=1.3; });      /* 灯光由座位视角自己画，这里只留一点底子 */ (L.day||[]).forEach(l=>{ l.nightAlpha=styleId==="sat"?.10:1; }); [L.labels,L.vis,L.capFar].forEach(l=>{ if(l) l.alpha=0; });
   f.fov=asp>1?2*Math.atan(o.tx):2*Math.atan(o.ty); f.xOffset=0; f.yOffset=0; { const q="translate("+(o.ox*W/2).toFixed(2)+"px,"+(-o.oy*H/2).toFixed(2)+"px)"; if(w.canvas.style.transform!==q) w.canvas.style.transform=q; }      /* 窗户不在屏幕正中：把整张地面挪过去。用视锥偏移不行，Cesium 画地面时会换近平面，偏移就没了，地平线对不上 */
   const lo=o.lon*RAD, la=o.lat*RAD, sl=Math.sin(lo), cl=Math.cos(lo), sp=Math.sin(la), cp=Math.cos(la), mk=(v,t)=>{ t.x=-sl*v[0]-sp*cl*v[1]+cp*cl*v[2]; t.y=cl*v[0]-sp*sl*v[1]+cp*sl*v[2]; t.z=cp*v[1]+sp*v[2]; return C.Cartesian3.normalize(t,t); };
-  C.Cartesian3.fromDegrees(o.lon,o.lat,o.h,C.Ellipsoid.WGS84,cam.position); mk(o.d,cam.direction); mk(o.u,cam.up); C.Cartesian3.cross(cam.direction,cam.up,cam.right); C.Cartesian3.normalize(cam.right,cam.right);
+  /* 起飞、落地前后：海拔换成离当地地面多高（地球模型的高度和海拔差着几十米），飞机才会正好停在跑道上 */
+  let hh=o.h; if(o.agl!=null&&o.agl<1500){ CZ.cg.longitude=lo; CZ.cg.latitude=la; CZ.cg.height=0; const gh=g.getHeight(CZ.cg); if(gh!==undefined) CZ.sgh=gh; if(CZ.sgh!==undefined){ const u=Math.max(0,Math.min(1,(o.agl-250)/1100)), e=u*u*(3-2*u); hh=(CZ.sgh+Math.max(7.5,o.agl+7.5))*(1-e)+o.h*e; if(gh!==undefined) hh=Math.max(hh,gh+6); } } else CZ.sgh=undefined;
+  C.Cartesian3.fromDegrees(o.lon,o.lat,hh,C.Ellipsoid.WGS84,cam.position); mk(o.d,cam.direction); mk(o.u,cam.up); C.Cartesian3.cross(cam.direction,cam.up,cam.right); C.Cartesian3.normalize(cam.right,cam.right);
   C.JulianDate.fromDate(new Date(o.ms),CZ.jd); w.clock.currentTime=CZ.jd; sc.requestRender(); try{ w.render(); }catch(e){ console.warn("[独行航迹] 座位视角的地面",e); }
 };
 window.czSeatOff=function(){
@@ -3135,6 +3140,10 @@ const toWall=(t,tz)=>t+tzOff(t,tz)*6e4;
 function airCode(fl){const m=fl.match(/^([A-Z0-9]{2})\d/);return m?m[1]:fl.slice(0,2);}
 
 const LEGS=[], CODES=[];
+/* 在空中飞了多少分钟：有航迹记录就用记录里离地到落地的时间，没有就用日志上写的计划时间，再没有就按距离估 */
+const airMin=L=>L.trk&&L.trk.part>0?Math.round(L.trk.up.reduce((s,u,i)=>s+L.trk.dn[i]-u,0)/6e4):(L.dur||Math.round(L.km/780*60+35));
+/* 卡片上的时间、注册号是哪来的 */
+const srcTx=L=>{ const K=L.trk, a=[T2(!K||!(K.part>0)?"srcE":K.ok[0]&&K.ok[1]?"srcA":K.ok[0]?"srcB":K.ok[1]?"srcC":"srcD")]; if(L.rs===1) a.push(T2("srcR")); else if(L.rs) a.push(T2("srcX",L.rs,L.reg)); return a.join(LANG.startsWith("zh")||LANG==="ja"?"":" "); };
 function buildLegs(){
 LEGS.length=0;
 TRIPS.forEach((tr,ci)=>tr.legs.forEach(r=>{
@@ -3144,12 +3153,14 @@ TRIPS.forEach((tr,ci)=>tr.legs.forEach(r=>{
   for(let i=0;i<pts.length-1;i++){const d=d3.geoDistance(pts[i],pts[i+1])*EARTH;segs.push({ip:d3.geoInterpolate(pts[i],pts[i+1]),d,at:km});km+=d;}
   const est=dep0.startsWith("~"), dep=dep0.replace("~","");
   const L={a,b,ci,y:tr.y,date,fl,al:x.op||airCode(fl),type,reg,seat,img,via:x.via||"",note:x.note||"",
-    uid:x.uid||"",imgAsset:x.imgAsset||"",user:!!x.user,apA:(x.ap||[])[0]||a,apB:(x.ap||[])[1]||b,dep,est,dur,km,line:{type:"LineString",coordinates:pts},seed:Math.random()};
-  flightPath(L,pts,segs,km);
+    uid:x.uid||"",imgAsset:x.imgAsset||"",user:!!x.user,rs:x.rs||0,apA:(x.ap||[])[0]||a,apB:(x.ap||[])[1]||b,dep,est,dur,km,line:{type:"LineString",coordinates:pts},seed:Math.random()};
+  { const TL=trkLine(L); if(TL&&TL.length===segs.length){ let z=0; TL.forEach((q,i)=>{ segs[i]={ip:q.ip,d:q.d,at:z,real:1}; z+=q.d; }); L.gkm=z; L.line={type:"LineString",coordinates:TL.flatMap(q=>q.P.filter((p,i)=>i%3===0||i===q.P.length-1)).map(p=>[((p[0]+540)%360+360)%360-180,p[1]])}; } }
+  flightPath(L,pts,segs,L.gkm||km);
   const flyMin=dur||Math.round(km/780*60+35);
   L.t0=toUTC(Date.parse(date+"T"+(dep||"12:00")+":00Z"),CITIES[a].tz);
   L.t1=L.t0+flyMin*6e4;
-  L.exact=!!dep&&!est&&!!dur;
+  L.exact=!!dep&&!est&&!!dur; L.dep0=L.dep; L.est0=L.est;
+  { const K=L.trk=trkOf(L); if(K){ L.t0=K.t0; L.t1=K.t1; if(K.part>0){ L.dep=new Date(toWall(K.up[0],CITIES[a].tz)+3e4).toISOString().slice(11,16); L.est=!K.ok[0]; L.exact=!!K.ok[1]; } } }
   LEGS.push(L);
 }));
 LEGS.forEach((L,i)=>{
@@ -3985,6 +3996,35 @@ function buildPlane3D(F,col,type,code,reg){
   shadow.renderOrder=-1;
   return {grp,shadow,strobes:[st1,st2,st3],beacons:[b1,b2],len:L*U3};
 }
+/* ================= 真实航迹 =================
+   data/real/trk.js：每一班从松刹车到落地减速的完整轨迹。有公开记录（飞机自己发出来的位置，adsb.lol 存档）的照记录，
+   没有接收站的路段按公布的航路、记录到的航向和用掉的时间补上，每个点都记着是哪一种。
+   d = 时刻、纬度、经度、高度、有没有记录；g = 给地球用的同一条线（机场附近的盘旋抹平了，在整个地球的尺度上看不见，飞机却会跟着打转）。 */
+function trkInts(s){ const o=[]; let i=0; while(i<s.length){ let r=0,h=0,b; do{ b=s.charCodeAt(i++)-63; r|=(b&31)<<h; h+=5; }while(b>31); o.push(r&1?~(r>>1):r>>1); } return o; }
+function trkOf(L){
+  const q=window.TRK&&!L.user&&TRK[L.fl+"|"+L.date]; if(!q) return null; if(q.K) return q.K;
+  const v=trkInts(q.d), n=v.length>>2, F=()=>new Float64Array(n), K={n,t0:q.t*1e3,T:F(),la:F(),lo:F(),ft:F(),s:F(),rc:new Uint8Array(n),up:q.up.map(x=>(q.t+x)*1e3),dn:q.dn.map(x=>(q.t+x)*1e3),part:q.rc,rw:q.rw,ok:q.ok||[0,0]}; let a=0,b=0,c=0,d=0;
+  for(let i=0;i<n;i++){ const w=v[i*4]; K.rc[i]=w&1; a+=w>>1; b+=v[i*4+1]; c+=v[i*4+2]; d+=v[i*4+3]; K.T[i]=a*2e3; K.la[i]=b/1e4; K.lo[i]=c/1e4; K.ft[i]=d*10; if(i) K.s[i]=K.s[i-1]+Math.hypot((K.la[i]-K.la[i-1])*111.2,(K.lo[i]-K.lo[i-1])*111.3*Math.cos(K.la[i]*Math.PI/180)); }
+  K.t1=K.t0+K.T[n-1]; K.km=K.s[n-1]; K.top=Math.max(...K.ft);
+  const tan=(y,m)=>{ const o=F(); for(let i=1;i<n-1;i++){ const h0=K.T[i]-K.T[i-1], h1=K.T[i+1]-K.T[i], p=(y[i]-y[i-1])/h0, r=(y[i+1]-y[i])/h1; o[i]=m?(p*r<=0?0:3*(h0+h1)/((2*h1+h0)/p+(h1+2*h0)/r)):(p*h1+r*h0)/(h0+h1); } return o; };
+  K.ma=tan(K.la); K.mo=tan(K.lo); K.mf=tan(K.ft,1); for(const [y,m] of [[K.la,K.ma],[K.lo,K.mo]]){ m[0]=0; m[n-1]=0; } return q.K=K;
+}
+/* 某一刻（世界时间，毫秒）：在哪、多高、朝哪飞、坡度多大 */
+function trkRaw(K,ms){
+  const T=K.T, x=Math.max(0,Math.min(T[K.n-1],ms-K.t0)); let a=0,b=K.n-1; while(b-a>1){ const m=(a+b)>>1; if(T[m]<=x) a=m; else b=m; }
+  const h=T[b]-T[a]||1, u=(x-T[a])/h, u2=u*u, u3=u2*u, f=(y,m)=>(2*u3-3*u2+1)*y[a]+(u3-2*u2+u)*h*m[a]+(3*u2-2*u3)*y[b]+(u3-u2)*h*m[b], g=(y,m)=>((6*u2-6*u)*(y[a]-y[b])+(3*u2-4*u+1)*h*m[a]+(3*u2-2*u)*h*m[b])/h;
+  return {la:f(K.la,K.ma),lo:f(K.lo,K.mo),ft:f(K.ft,K.mf),dy:g(K.la,K.ma)*111.2e6,dx:g(K.lo,K.mo)*111.3e6*Math.cos(K.la[a]*Math.PI/180),df:g(K.ft,K.mf)*6e4,s:K.s[a]+(K.s[b]-K.s[a])*u,rc:K.rc[a]&K.rc[b]};      /* dx、dy：米 / 秒；df：英尺 / 分 */
+}
+function trkAt(K,ms){
+  const R=Math.PI/180, q=trkRaw(K,ms), w=7e3, a=trkRaw(K,ms-w), b=trkRaw(K,ms+w), hd=p=>Math.atan2(p.dx,p.dy)/R, v=Math.hypot(q.dx,q.dy); let x=a.dx+b.dx+q.dx*2, y=a.dy+b.dy+q.dy*2; if(Math.hypot(x,y)<2){ const i=ms<(K.t0+K.t1)/2?trkRaw(K,K.up[0]):trkRaw(K,K.dn[K.dn.length-1]); x=i.dx; y=i.dy; }
+  q.hd=(Math.atan2(x,y)/R+360)%360; q.v=v; q.fpm=(a.df+b.df+2*q.df)/4; const om=Math.hypot(a.dx,a.dy)>40&&Math.hypot(b.dx,b.dy)>40?((hd(b)-hd(a)+540)%360-180)*R/(2*w/1e3):0; q.bank=Math.max(-30,Math.min(30,Math.atan(v*om/9.81)/R)); return q;
+}
+/* 地球上的那条线：沿线走了几分之几 → 经纬度 */
+function trkLine(L){
+  const q=window.TRK&&!L.user&&TRK[L.fl+"|"+L.date]; if(!q||!q.g) return null; if(q.G) return q.G;
+  return q.G=q.g.map((s,k)=>{ const v=trkInts(s), n=v.length>>1, P=[], S=[0]; let a=0,b=0; for(let i=0;i<n;i++){ a+=v[i*2]; b+=v[i*2+1]; P.push([b/1e3,a/1e3]); if(i) S.push(S[i-1]+d3.geoDistance(P[i-1],P[i])*6371); } const D=S[n-1];
+    return {d:D,P,ip:f=>{ const x=Math.max(0,Math.min(1,f))*D; let i=0,j=n-1; while(j-i>1){ const m=(i+j)>>1; if(S[m]<=x) i=m; else j=m; } const h=S[j]-S[i]||1, u=(x-S[i])/h, tg=(z,c)=>z<=0?(P[1][c]-P[0][c])/(S[1]-S[0]):z>=n-1?(P[n-1][c]-P[n-2][c])/(S[n-1]-S[n-2]):(P[z+1][c]-P[z-1][c])/(S[z+1]-S[z-1]), e=c=>{ const u2=u*u,u3=u2*u; return (2*u3-3*u2+1)*P[i][c]+(u3-2*u2+u)*h*tg(i,c)+(3*u2-2*u3)*P[j][c]+(u3-u2)*h*tg(j,c); }; return [((e(0)+540)%360+360)%360-180,e(1)]; }}; });
+}
 /* ================= 一班飞机怎么飞 =================
    航迹：大圆航线，两头各加一个离场 / 进近的转弯，像真实的飞行轨迹。
    高度：贴着地面滑出 → 爬升 → 平飞 → 更长的下降 → 贴着地面落地，两头的坡度都是零。
@@ -3995,7 +4035,7 @@ function flightPath(L,pts,segs,km){
   const RD=Math.PI/180, RE=6371, ss=x=>{ x=Math.max(0,Math.min(1,x)); return x*x*(3-2*x); }, h32=s=>{ let h=2166136261; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return h>>>0; };
   const S=segs.map((s,i)=>{ const d=s.d, q=h32(L.date+L.fl+i), k=Math.exp(-d/900), u=1/6371;
     return {d,at:s.at,ip:s.ip,c:Math.min(.25+.09*k,1500/d),e:Math.min(.33+.10*k,2300/d),H:Math.max(.0016,Math.min(.05,.072*d*u)),
-      w:Math.min(50,.009*d)*u,r0:Math.min(.30,1300/d),r1:Math.min(.32,1600/d),s0:q&1?1:-1,s1:q&2?1:-1}; });
+      w:s.real?0:Math.min(50,.009*d)*u,r0:Math.min(.30,1300/d),r1:Math.min(.32,1600/d),s0:q&1?1:-1,s1:q&2?1:-1}; });
   const seg=t=>{ const k=Math.max(0,Math.min(1,t))*km; let s=S[S.length-1]; for(const g of S) if(k<=g.at+g.d){ s=g; break; } return [s,Math.max(0,Math.min(1,(k-s.at)/s.d))]; };
   const gg=x=>x<=0||x>=1?0:x*(1-x)*(1-x)*(1-x)/.10547, g2=x=>x>=1?0:-6*(1-x)*(1-2*x)/6;      /* 转弯：横向偏移和它的二阶导（决定坡度） */
   const off=(s,f)=>s.w*(s.s0*gg(f/s.r0)+s.s1*gg((1-f)/s.r1));
@@ -4983,7 +5023,7 @@ function openCard(i){
   $("cB").textContent=L.apB; $("cBz").textContent=cn(L.b);
   $("cVia").textContent=L.via?tt("via",cn(L.via)):T("direct");
   $("cDep").textContent=L.dep?(L.est?T("approx"):"")+L.dep:"—";
-  $("cDur").textContent=L.dur?hmShort(L.dur):"—";
+  { const r=L.trk&&L.trk.part>0; $("cDur").textContent=r?hmShort(airMin(L)):L.dur?hmShort(L.dur):"—"; $("cDur").previousElementSibling.textContent=r?T2("airT"):T("plan"); $("cSrc").textContent=srcTx(L); }
   $("cKm").textContent=fmt(L.km)+" km";
   $("cProf").innerHTML=profileSVG(L,{ink:"rgba(255,255,255,.92)",body:"rgba(255,255,255,.16)"});
   if(typeof hgCard==="function") hgCard(L);
@@ -5401,7 +5441,7 @@ function renderStats(){
   let acc=0; ACTIVE.forEach(L=>{L.before=acc;acc+=L.km;});
   const cities=[...VIS].filter(c=>c!=="SYD");
   const countries=new Set(cities.map(c=>CITIES[c].c));
-  const mins=ACTIVE.reduce((s,L)=>s+(L.dur||Math.round(L.km/780*60+35)),0);
+  const mins=ACTIVE.reduce((s,L)=>s+airMin(L),0);
   $("sKm").textContent=fmt(acc); $("sLegs").textContent=ACTIVE.length;
   $("sCountries").textContent=countries.size; $("sCities").textContent=cities.length;
   $("laps").textContent=tt("laps",YEAR==="all"?yearSpan():tt("yr",YEAR),(acc/40075).toFixed(1),Math.round(mins/60));
@@ -5893,7 +5933,7 @@ function chapStats(legs){
   const d0=Date.parse(legs[0].date+"T00:00:00Z"), d1=Date.parse(legs[legs.length-1].date+"T00:00:00Z");
   const cc=new Set(); legs.forEach(L=>[L.a,L.b].forEach(c=>{const k=CITIES[c].c;if(k!==CITIES[HOME].c)cc.add(k);}));
   return {days:Math.round((d1-d0)/864e5)+1,countries:cc.size,flights:legs.length,km:legs.reduce((s,L)=>s+L.km,0),
-    hours:Math.round(legs.reduce((s,L)=>s+(L.dur||Math.round(L.km/780*60+35)),0)/60)};
+    hours:Math.round(legs.reduce((s,L)=>s+airMin(L),0)/60)};
 }
 function routeLine(legs){
   const out=[]; let prev=null;
@@ -5991,7 +6031,7 @@ function isWindow(L){
 const FAMN={a320:"A320",a321:"A321",a330:"A330",a350:"A350",b737:"Boeing 737",b777:"Boeing 777",b787:"Boeing 787",c919:"C919"};
 function dnaStats(legs){
   const S={legs,n:legs.length,km:legs.reduce((s,L)=>s+L.km,0)};
-  S.mins=legs.reduce((s,L)=>s+(L.dur||Math.round(L.km/780*60+35)),0);
+  S.mins=legs.reduce((s,L)=>s+airMin(L),0);
   const cnt=(arr)=>{const m={};arr.forEach(k=>{if(k)m[k]=(m[k]||0)+1;});return Object.entries(m).sort((a,b)=>b[1]-a[1]);};
   S.al=cnt(legs.map(L=>L.al)); S.fam=cnt(legs.filter(L=>L.type).map(L=>fam(L.type).k));
   S.cities=cnt(legs.flatMap(L=>[L.a,L.b])); S.airports=new Set(legs.flatMap(L=>[L.apA,L.apB])).size;
@@ -6919,6 +6959,14 @@ window.SFL_WIN={"3U3157-20260108":[0,"221,231,255",0.81],"BA801-20260517":[0,"20
 /* ================= 分享：每一班有自己的链接 =================
    链接是 f/航班-日期/：那个小网页带着这一班的预览图（窗外的样子），打开以后直接坐到那个座位上。 */
 Object.assign(UI2,{
+  airT:["飞行时间","飛行時間","Time in the air","Tiempo en el aire","Temps de vol","Flugzeit","Tempo no ar","Время в воздухе","飛行時間","비행 시간"],
+  srcA:["起飞和落地的时间，是飞机当时自己发出来的记录。","起飛和落地的時間，是飛機當時自己發出來的記錄。","Take-off and landing times come from signals the aircraft sent.","Las horas de despegue y aterrizaje proceden de las señales del avión.","Décollage et atterrissage : heures tirées des signaux de l'avion.","Start- und Landezeit stammen aus den Signalen des Flugzeugs.","Os horários de decolagem e pouso vêm dos sinais do avião.","Время взлёта и посадки взято из сигналов самолёта.","離陸と着陸の時刻は、機体が発信した信号の記録です。","이륙과 착륙 시각은 비행기가 보낸 신호의 기록입니다."],
+  srcB:["起飞时间是飞机当时自己发出来的记录，落地时间按最后收到的记录推算。","起飛時間是飛機當時自己發出來的記錄，落地時間按最後收到的記錄推算。","Take-off time comes from the aircraft's own signals; landing is worked out from the last ones received.","La hora de despegue procede de las señales del avión; la de aterrizaje se calcula con las últimas recibidas.","Décollage : heure tirée des signaux de l'avion ; atterrissage calculé d'après les derniers reçus.","Die Startzeit stammt aus den Signalen des Flugzeugs, die Landezeit ist aus den letzten empfangenen berechnet.","A decolagem vem dos sinais do avião; o pouso foi calculado pelos últimos recebidos.","Время взлёта взято из сигналов самолёта, посадки — рассчитано по последним принятым.","離陸時刻は機体の信号の記録、着陸時刻は最後に受信した信号からの計算です。","이륙 시각은 비행기 신호의 기록이고, 착륙 시각은 마지막으로 받은 신호로 계산했습니다."],
+  srcC:["落地时间是飞机当时自己发出来的记录，起飞时间按最早收到的记录推算。","落地時間是飛機當時自己發出來的記錄，起飛時間按最早收到的記錄推算。","Landing time comes from the aircraft's own signals; take-off is worked out from the first ones received.","La hora de aterrizaje procede de las señales del avión; la de despegue se calcula con las primeras recibidas.","Atterrissage : heure tirée des signaux de l'avion ; décollage calculé d'après les premiers reçus.","Die Landezeit stammt aus den Signalen des Flugzeugs, die Startzeit ist aus den ersten empfangenen berechnet.","O pouso vem dos sinais do avião; a decolagem foi calculada pelos primeiros recebidos.","Время посадки взято из сигналов самолёта, взлёта — рассчитано по первым принятым.","着陸時刻は機体の信号の記録、離陸時刻は最初に受信した信号からの計算です。","착륙 시각은 비행기 신호의 기록이고, 이륙 시각은 처음 받은 신호로 계산했습니다."],
+  srcD:["起飞和落地的时间按途中收到的记录推算，可能差几分钟。","起飛和落地的時間按途中收到的記錄推算，可能差幾分鐘。","Both times are worked out from signals received along the way and may be a few minutes off.","Ambas horas se calculan con señales recibidas en ruta y pueden variar unos minutos.","Heures calculées d'après les signaux reçus en route, à quelques minutes près.","Beide Zeiten sind aus unterwegs empfangenen Signalen berechnet und können ein paar Minuten abweichen.","Os dois horários foram calculados por sinais recebidos no caminho e podem variar alguns minutos.","Оба времени рассчитаны по сигналам, принятым в пути, возможна ошибка в несколько минут.","どちらの時刻も途中で受信した信号からの計算で、数分ずれることがあります。","두 시각 모두 비행 중 받은 신호로 계산해 몇 분 차이가 날 수 있습니다."],
+  srcE:["这一班找不到航迹记录，时间来自日志。","這一班找不到航跡記錄，時間來自日誌。","No track record was found for this flight; the times are from the logbook.","No se encontró registro de este vuelo; las horas son las del cuaderno.","Aucune trace enregistrée pour ce vol ; les heures sont celles du carnet.","Für diesen Flug fand sich keine Aufzeichnung; die Zeiten stammen aus dem Logbuch.","Nenhum registro deste voo foi encontrado; os horários são do diário.","Записи этого рейса не нашлось, время — из журнала.","この便の航跡記録は見つからず、時刻はログのものです。","이 항공편의 항적 기록을 찾지 못해 시각은 일지의 것입니다."],
+  srcR:["注册号日志上没写，是从航迹记录里查到的。","註冊號日誌上沒寫，是從航跡記錄裡查到的。","The registration isn't in the logbook; it was found in the track records.","La matrícula no figura en el cuaderno; se encontró en los registros de vuelo.","L'immatriculation n'est pas dans le carnet ; elle vient des relevés de vol.","Das Kennzeichen fehlt im Logbuch; es stammt aus den Flugaufzeichnungen.","A matrícula não está no diário; veio dos registros de voo.","Бортового номера в журнале нет, он найден в записях полётов.","機体記号はログになく、航跡記録から見つけたものです。","등록번호는 일지에 없어 항적 기록에서 찾았습니다."],
+  srcX:["日志上写的注册号是 {0}，航迹记录里飞这一班的是 {1}。","日誌上寫的註冊號是 {0}，航跡記錄裡飛這一班的是 {1}。","The logbook says {0}; the track records show {1} flew this one.","El cuaderno dice {0}; según los registros, voló {1}.","Le carnet indique {0} ; d'après les relevés, c'est {1} qui a volé.","Im Logbuch steht {0}; laut Aufzeichnung flog {1}.","O diário diz {0}; pelos registros, voou {1}.","В журнале указан {0}, а по записям летел {1}.","ログには {0} とありますが、記録ではこの便を飛んだのは {1} です。","일지에는 {0}로 되어 있지만, 기록으로는 {1}가 이 편을 운항했습니다."],
   copyLink:["复制这一班的链接","複製這一班的連結","Copy link to this flight","Copiar enlace de este vuelo","Copier le lien de ce vol","Link zu diesem Flug kopieren","Copiar link deste voo","Скопировать ссылку на рейс","この便のリンクをコピー","이 항공편 링크 복사"],
   linkOk:["链接已复制","連結已複製","Link copied","Enlace copiado","Lien copié","Link kopiert","Link copiado","Ссылка скопирована","リンクをコピーしました","링크를 복사했어요"],
   linkNo:["没能自动复制，请手动复制：{0}","沒能自動複製，請手動複製：{0}","Copying was blocked. Copy it by hand: {0}","No se pudo copiar. Cópialo a mano: {0}","Copie bloquée. Copiez-le à la main : {0}","Kopieren blockiert. Bitte von Hand kopieren: {0}","Não foi possível copiar. Copie à mão: {0}","Не удалось скопировать. Скопируйте вручную: {0}","コピーできませんでした。手動でコピーしてください：{0}","복사할 수 없어요. 직접 복사해 주세요: {0}"],
@@ -7036,9 +7084,11 @@ function introLab(){ const I=INTRO; if(I.lab>=1) return 1; if(!I.lt) return I.on
 
 /* ================= 坐回我的座位 =================
    每一班都从当时的座位往窗外看：
-   · 左边还是右边、离机翼多远：按座位号和这一型飞机的座椅排布估算；机翼、小翼就是机库里那架飞机。
+   · 位置、航向、高度、坡度：飞机当时自己发出来的记录（adsb.lol），收不到信号的那些段按前后的记录和航路补上（tools/real）。
+   · 左边还是右边、离机翼多远：按座位号、这家航司这一型的座位图和空客公布的舱门位置；机翼、小翼就是机库里那架飞机。
    · 太阳、月亮：按那一班的日期、起飞时间和当时飞到的位置算出来的，所以白天、黄昏、黑夜都对得上。
-   · 天空：大气散射算出来的颜色；云是随机生成的（没有当天的云图）；地面是地球本来的影像。
+   · 天空：大气散射算出来的颜色；哪里有云、多高、多厚，照当天的卫星云图、大气资料和机场的天气报告（data/real/sky），云团本身的样子是画出来的。
+   · 地面：地球本来的影像；夜里的灯照真实的街道和 NASA 夜光图（lamps.js）。
    · 机舱的墙和窗：按真实尺寸建模、光线追踪算好的几张光照图（tools/cabin），这里按当时的太阳加起来。
    三层画面：下面是 Cesium 的地面，中间是天空、云和机翼，上面是机舱的墙。 */
 const SEAT={on:false,L:null,t:.5,sh:0,shv:0,shT:1,yaw:0,pit:0,yw:0,pt:0,z:1,zT:1,ph:0,phT:0,spd:1,q:.5,u:null,last:0,fr:0,tok:0,snd:false};
@@ -7068,21 +7118,35 @@ Object.assign(UI2,{
   stX:["离开座位","離開座位","Leave the seat","Levantarse","Quitter le siège","Platz verlassen","Sair do lugar","Встать с места","席を立つ","자리에서 일어나기"],
   stHi:["拖动看四周，滚轮靠近窗户","拖動看四周，滾輪靠近窗戶","Drag to look around, scroll to lean in","Arrastra para mirar, rueda para acercarte","Glissez pour regarder, molette pour vous approcher","Ziehen zum Umsehen, scrollen zum Vorbeugen","Arraste para olhar, role para se aproximar","Тяните, чтобы осмотреться, колесо приближает","ドラッグで見回し、ホイールで窓に近づく","드래그로 둘러보고 휠로 창에 가까이"],
   stHm:["拖动看四周，双指靠近窗户","拖動看四周，雙指靠近窗戶","Drag to look around, pinch to lean in","Arrastra para mirar, pellizca para acercarte","Glissez pour regarder, pincez pour vous approcher","Ziehen zum Umsehen, zwei Finger zum Vorbeugen","Arraste para olhar, pince para se aproximar","Тяните, чтобы осмотреться, щипок приближает","ドラッグで見回し、ピンチで窓に近づく","드래그로 둘러보고 두 손가락으로 가까이"],
-  stNo:["太阳和月亮按那天的时间推算，云是随机的，座位前后是估算的。","太陽和月亮按那天的時間推算，雲是隨機的，座位前後是估算的。","Sun and moon are computed for that day; clouds are random and the row position is an estimate.","El sol y la luna se calculan para ese día; las nubes son aleatorias y la fila es aproximada.","Soleil et lune calculés pour ce jour-là ; nuages aléatoires, rangée estimée.","Sonne und Mond sind für diesen Tag berechnet; Wolken zufällig, Reihe geschätzt.","Sol e lua calculados para o dia; nuvens aleatórias e fileira estimada.","Солнце и луна рассчитаны на тот день; облака случайны, ряд приблизителен.","太陽と月はその日の時刻で計算。雲はランダム、座席の前後は推定です。","해와 달은 그날 시각으로 계산했고, 구름은 무작위, 좌석 위치는 추정입니다."],
+  stP1:["此刻的位置和高度，是飞机当时自己发出来的。","此刻的位置和高度，是飛機當時自己發出來的。","This position was sent out by the aircraft itself.","El propio avión transmitió esta posición.","Position transmise par l'avion lui-même.","Diese Position hat das Flugzeug selbst gesendet.","O próprio avião transmitiu esta posição.","Это положение передал сам самолёт.","この瞬間の位置と高度は、機体自身が発信した記録です。","이 순간의 위치와 고도는 비행기가 직접 보낸 기록입니다."],
+  stP2:["这一段没有收到飞机的信号，位置是按前后的记录和航路补上的。","這一段沒有收到飛機的訊號，位置是按前後的記錄和航路補上的。","No signal was received here; filled in from the records before and after and the airways.","Aquí no llegó señal; completado con los registros vecinos y las aerovías.","Aucun signal reçu ici ; complété d'après les relevés voisins et les routes aériennes.","Hier kein Signal; ergänzt aus den Aufzeichnungen davor und danach und den Luftstraßen.","Sem sinal aqui; completado com os registros vizinhos e as aerovias.","Сигнала здесь не было; восстановлено по соседним записям и трассам.","ここは受信記録がなく、前後の記録と航空路から補っています。","이 구간은 수신 기록이 없어 앞뒤 기록과 항공로로 채웠습니다."],
+  stP3:["这一班找不到航迹记录，位置是按航路和日志上的时间推算的。","這一班找不到航跡記錄，位置是按航路和日誌上的時間推算的。","No track record was found; worked out from the airways and the logbook times.","Sin registro de este vuelo; calculado con las aerovías y las horas del cuaderno.","Aucune trace pour ce vol ; calculé d'après les routes aériennes et le carnet.","Keine Aufzeichnung gefunden; berechnet aus Luftstraßen und Logbuchzeiten.","Sem registro deste voo; calculado pelas aerovias e pelos horários do diário.","Записи рейса не нашлось; рассчитано по трассам и времени из журнала.","この便の航跡記録は見つからず、航空路とログの時刻から推定しています。","이 항공편의 항적 기록을 찾지 못해 항공로와 일지의 시각으로 계산했습니다."],
+  stNo:["云照当天的卫星云图，座位照这一型的座位图，前后可能差一两排。","雲照當天的衛星雲圖，座位照這一型的座位圖，前後可能差一兩排。","Clouds come from that day's satellite images. The row may be off by one or two.","Nubes según los satélites de ese día. La fila puede variar en una o dos.","Nuages d'après les satellites du jour. Rangée à une ou deux près.","Wolken nach den Satellitenbildern des Tages. Reihe auf ein bis zwei genau.","Nuvens segundo os satélites do dia. A fileira pode variar em uma ou duas.","Облака — по спутниковым снимкам того дня. Ряд может отличаться на один-два.","雲はその日の衛星画像から。座席の前後は一、二列ずれることがあります。","구름은 그날의 위성 사진을 따랐고, 좌석 위치는 한두 줄 차이가 날 수 있습니다."],
+  stNr:["没有当天的云图，云是随机的；座位前后可能差一两排。","沒有當天的雲圖，雲是隨機的；座位前後可能差一兩排。","No cloud images for that day, so the clouds are random; the row may be off by one or two.","Sin imágenes de nubes de ese día: las nubes son aleatorias; la fila puede variar en una o dos.","Pas d'image des nuages de ce jour : nuages aléatoires ; rangée à une ou deux près.","Keine Wolkenbilder von diesem Tag, die Wolken sind zufällig; die Reihe stimmt auf ein bis zwei genau.","Sem imagens de nuvens do dia: nuvens aleatórias; a fileira pode variar em uma ou duas.","Снимков облаков за тот день нет, облака случайны; ряд может отличаться на один-два.","その日の雲画像がないため雲はランダムです。座席の前後は一、二列ずれることがあります。","그날의 구름 사진이 없어 구름은 무작위이며, 좌석 위치는 한두 줄 차이가 날 수 있습니다."],
+  stNl:["地上的灯照真实的街道和 NASA 夜光图。","地上的燈照真實的街道和 NASA 夜光圖。","Lights follow real streets and NASA's night map.","Luces según calles reales y el mapa nocturno de la NASA.","Lumières d'après les vraies rues et la carte nocturne de la NASA.","Lichter nach echten Straßen und der NASA-Nachtkarte.","Luzes segundo ruas reais e o mapa noturno da NASA.","Огни — по настоящим улицам и ночной карте NASA.","地上の灯りは実際の道路とNASAの夜間光マップから。","지상의 불빛은 실제 도로와 NASA 야간 지도를 따랐습니다."],
   stTr:["舱壁上的黑色三角：从这扇窗看机翼最清楚","艙壁上的黑色三角：從這扇窗看機翼最清楚","The black triangle marks the window with the clearest view of the wing","El triángulo negro marca la ventanilla con mejor vista del ala","Le triangle noir marque le hublot d'où l'aile se voit le mieux","Das schwarze Dreieck markiert das Fenster mit der besten Sicht auf den Flügel","O triângulo preto marca a janela com a melhor vista da asa","Чёрный треугольник отмечает окно с лучшим видом на крыло","黒い三角は、翼がいちばんよく見える窓の印","검은 삼각형은 날개가 가장 잘 보이는 창 표시"],
   stOf:["第 {0} 班，共 {1} 班","第 {0} 班，共 {1} 班","Flight {0} of {1}","Vuelo {0} de {1}","Vol {0} sur {1}","Flug {0} von {1}","Voo {0} de {1}","Рейс {0} из {1}","{1}便中 {0}便目","{1}편 중 {0}번째"]
 });
-/* 座位在机身的哪里：[行号, 离机头几米] 两个点之间按比例算。来自各航司这一型的排布（前舱到哪、经济舱从哪一排开始）和座椅间距，误差大约两三排 */
+/* 座位在机身的哪里：[行号, 离机头几米]，相邻两点之间按比例算。
+   空客几型的舱门、机翼上方应急出口用的是空客公开的《飞机特性》手册里的位置（A321：5.02、13.84、24.79、36.58 米；A321neo 新舱门布局：5.04、18.70、26.82、36.47 米；A330-300：5.85、17.74、35.96、50.96 米），
+   行号和舱门的对应关系来自各航司的座位图（国泰 A321neo 35 排在机翼出口、55 排在三号门后，A330 和 A350 的 59 排在三号门后，东航 C919 的 39、40 排在机翼出口……），中间按座椅间距数过去。
+   波音几型的舱门位置没有查到公开数字，按机翼和舱门的比例放，再用他自己从窗口拍的照片对过，误差大约一两排 */
 const ST_ROW={
-  "CX|a333":[40,21.5,72,51],"CX|a359":[40,31,72,57],"CX|a21":[30,12.5,65,38.2],"CA|a321":[1,7,40,38.5],"CA|a333":[31,20,66,54],"MU|c919":[31,10.5,57,32],"MU|a321":[31,10.5,63,38],"MU|a320":[31,10.2,57,31.5],
-  "MU|b73":[31,9,59,31.5],"MU|b737":[31,9.2,54,26],"MU|a332":[31,19.5,64,49.5],"MU|b77w":[31,27,73,65],"MU|b789":[31,20,74,55.5],"HU|b73":[31,9,59,31.8],"CZ|a320":[1,6.8,36,31.5],"ZH|a333":[1,8.5,48,54],"3U|a320":[31,10,60,31.5],
-  "MF|b738":[31,9.2,59,31.6],"UO|a320":[1,6.6,30,30.6],"NZ|a320":[1,6.8,29,30.5],"FR|b738":[1,6.3,33,30.6],"RR|b38m":[1,6.3,33,30.6],"W6|a321":[1,6.3,40,36.2],"BA|a321":[1,6.8,38,37.6],"KQ|b788":[10,18.5,34,47.5],
-  "QR|b77w":[10,20,71,64.5],"QR|b788":[10,19.5,36,47.5],"TK|a321":[1,6.8,34,38],"UA|b77w":[30,33,60,65],"UA|b39m":[7,11,38,34.5],"UA|b772":[20,21,57,56]
+  "CX|a333":[[39,19.2],[55,32.2],[59,37],[76,50.3]],"CX|a333|33K":[[39,26.5],[46,32.2],[59,37],[75,49.7]],"CX|a333|33E":[[39,23.3],[50,32.2],[59,37],[75,49.7]],
+  "CX|a359":[[39,29.6],[48,36.9],[59,41],[74,53]],"CX|a21":[[22,9.2],[34,18.15],[35,19.1],[45,26.4],[55,28.1],[64,34.8]],
+  "CA|a321":[[1,6.9],[4,10],[11,10.9],[14,13.2],[15,15.1],[26,23.75],[27,26.05],[38,34.7]],"CA|a333":[[31,20],[49,34.6],[50,37],[66,50]],
+  "MU|c919":[[31,10.6],[38,16],[39,16.9],[40,17.8],[56,30.4]],"MU|a321":[[31,10.5],[34,12.9],[35,15.1],[46,23.75],[47,26.05],[58,34.7]],"MU|a21":[[31,10.5],[40,17.9],[41,19.1],[50,26.1],[51,28.1],[60,34.9]],"MU|a320":[[31,10.2],[57,31.5]],
+  "MU|b73":[[31,9],[59,31.5]],"MU|b737":[[31,9.2],[54,26]],"MU|a332":[[31,19.5],[46,31.3],[47,34],[62,45]],"MU|b77w":[[31,27.5],[32,30.3],[44,40],[61,44],[74,54.6]],"MU|b789":[[31,18.5],[50,33.6],[51,37],[74,50.6]],
+  "HU|b73":[[31,9],[59,31.8]],"CZ|a320":[[1,6.8],[36,31.5]],"ZH|a333":[[1,8.5],[48,50]],"3U|a320":[[31,10],[60,31.5]],"MF|b738":[[31,9.2],[59,31.6]],"UO|a320":[[1,6.6],[30,30.6]],"NZ|a320":[[1,6.8],[29,30.5]],"NZ|a21":[[1,6.8],[36,35]],
+  "FR|b738":[[1,6.3],[33,30.6]],"RR|b38m":[[1,6.3],[33,30.6]],"W6|a321":[[1,6.5],[40,35]],"W6|a21":[[1,6.5],[40,35]],"BA|a21":[[1,6.8],[38,35.2]],"KQ|b788":[[10,16.6],[34,44]],
+  "QR|b77w":[[16,17],[22,23],[23,30.3],[34,39.6],[35,44],[48,54.4]],"QR|b77w|CX":[[39,30.3],[51,40],[59,44],[72,54.6]],"QR|b788":[[16,16.6],[26,26],[43,44]],"TK|a321":[[1,6.8],[10,13.4],[11,15.1],[22,23.7],[23,26],[34,35.2]],"TK|a21":[[1,6.8],[14,18],[15,19.1],[23,25.4],[24,28.1],[33,34.8]],
+  "UA|b77w":[[30,30.3],[43,40.3],[44,44.9],[60,57.5]],"UA|b39m":[[7,10.2],[14,14.6],[20,19.9],[38,34]],"UA|b772":[[20,18.2],[38,34],[39,38.6],[57,49.5]]
 };
+const ST_LAY={"B-HLQ":"33K","B-HLM":"33K","B-HLS":"33K","B-LBA":"33E","B-LBD":"33E","A7-BOA":"CX"};      /* 同一型号、不同排布（A7-BOA 是从国泰转过去的，还是国泰的行号） */
 function stDist(L,h){
-  const id=h.id, al=planeAl(L.al,L.reg), k=Object.keys(ST_ROW).filter(k=>{ const [a,m]=k.split("|"); return a===al&&(id.startsWith(m)||(m==="a321"&&id.startsWith("a21"))||(m==="a320"&&id.startsWith("a20"))||(m==="a21"&&/^a(21|321)/.test(id))||(m==="b73"&&/^b(73|38)/.test(id))); }).sort((a,b)=>b.length-a.length)[0];
+  const id=h.id, al=planeAl(L.al,L.reg), m=k=>id.startsWith(k)||(k==="b73"&&/^b(73|38)/.test(id))||(k==="a320"&&id.startsWith("a20"))||(k==="a321"&&id.startsWith("a21")), k=Object.keys(ST_ROW).filter(k=>{ const a=k.split("|"); return a[0]===al&&m(a[1])&&(!a[2]||a[2]===ST_LAY[L.reg]); }).sort((a,b)=>b.length-a.length)[0];
   const n=parseInt(L.seat||"",10), r=ST_ROW[k], len=h.L; if(!n) return len*.55; if(!r) return Math.max(7,Math.min(len-9,7+(n-1)*.78));
-  return Math.max(5.5,Math.min(len-8.5,r[1]+(n-r[0])/(r[2]-r[0])*(r[3]-r[1])));
+  let i=0; while(i<r.length-2&&n>r[i+1][0]) i++; return Math.max(5.5,Math.min(len-7.5,r[i][1]+(n-r[i][0])/(r[i+1][0]-r[i][0])*(r[i+1][1]-r[i][1])));
 }
 /* 左 / 右，靠窗 / 中间 / 过道 */
 function stSeat(L){
@@ -7108,19 +7172,28 @@ function stDir(sp,lon,lat,hd){
   const h=(sp[0]-lon)*D2R, d=sp[1]*D2R, p=lat*D2R, H=hd*D2R, e=Math.cos(d)*Math.sin(h), n=Math.sin(d)*Math.cos(p)-Math.cos(d)*Math.sin(p)*Math.cos(h), u=Math.sin(d)*Math.sin(p)+Math.cos(d)*Math.cos(p)*Math.cos(h);
   return [n*Math.cos(H)+e*Math.sin(H),u,e*Math.cos(H)-n*Math.sin(H)];
 }
-/* 飞到某个时间点（0～1）：位置、航向、高度、当时的世界时间 */
+/* 飞到某个时间点（0～1）：位置、航向、高度、当时的世界时间。有真实航迹就照航迹，坡度、俯仰也从航迹里来 */
 function stAt(L,t){
+  const K=L.trk; if(K){
+    const ms=K.t0+(K.t1-K.t0)*Math.max(0,Math.min(1,t)), q=trkAt(K,ms), CH=window.CITY_H||{}, ss=x=>{ x=Math.max(0,Math.min(1,x)); return x*x*(3-2*x); }, a=q.s, b=K.km-q.s, el=((CH[L.a]||0)*(1-ss(a/180))+(CH[L.b]||0)*(1-ss(b/180)))/1000;
+    let gd=ms<K.up[0]||ms>K.dn[K.dn.length-1]; for(let i=1;i<K.up.length;i++) if(ms>K.dn[i-1]&&ms<K.up[i]) gd=true; const f=gd?0:q.fpm, v=Math.max(20,q.v), cl=Math.max(-1,Math.min(1,f/2200)), h=q.ft*3.048e-4;
+    return {k:a/K.km,lon:((q.lo+540)%360+360)%360-180,lat:q.la,hd:q.hd,h:Math.max(h,el+.002),hc:Math.max(2.6,K.top*3.048e-4),el,ms,left:b,up:f>350,dn:f<-350,cl,v:q.v,fpm:f,rol:gd?0:q.bank,pit:gd?0:Math.atan(f*.00508/v)/D2R+2.2+4.4*(1-ss((v-72)/120)),gd,agl:Math.min(a,b)<14?h-(CH[a<b?L.a:L.b]||0)/1000:null,rc:q.rc};
+  }
   const q=Math.min(1,1200/L.km), k=Math.max(0,Math.min(1,t-.32*q*Math.sin(2*Math.PI*t)/(2*Math.PI))), g=L.interp(k), hd=heading(L,Math.min(.999,Math.max(.001,k))), [f,d]=L.fr(k), wide=/a330|a350|b777|b787/.test(fam(L.type).k), ss=x=>{ x=Math.max(0,Math.min(1,x)); return x*x*(3-2*x); };
   const hc=Math.min((wide?11.6:10.7)+((arHash(L.fl+L.date)%9)-4)*.12,2.6+d*.0135), up=Math.min(.36*d,hc*21), dn=Math.min(.40*d,hc*24), a=f*d, b=(1-f)*d, q1=ss(a/up), q2=ss(b/dn), CH=window.CITY_H||{}, el=((CH[L.a]||0)*(1-q1)+(CH[L.b]||0)*(1-q2))/1000, h=.45+(hc-.45)*Math.pow(q1,.86)*Math.pow(q2,.92)+el;      /* 机场本身有海拔（内罗毕 1,600 米），不加上去起飞时会钻到地下 */
   return {k,lon:((g[0]+540)%360)-180,lat:g[1],hd,h,hc,el,ms:L.t0+(L.t1-L.t0)*t,left:L.km*(1-k),up:a<up*.93,dn:b<dn*.93,cl:Math.max(-1,Math.min(1,a<up?1-a/up:b<dn?-(1-b/dn):0))};
 }
+/* 那一天真实的天：卫星拍到的云顶和云量（一张小图），和沿航迹一路算好的云底、云顶、上面那层云、能见度 */
+const ST_CL={}, ST_CK=["b","p","k","s","t2","c2","u","uo","uc","tr","fg","vs"];
+function skyLoad(L){ const k=L.fl+"-"+L.date; if(!L.trk) return Promise.resolve(null); return ST_CL[k]||(ST_CL[k]=Promise.all([fetch("data/real/sky/"+k+".json").then(r=>r.ok?r.json():null),stTex("data/real/sky/"+k+".webp")]).then(([j,t])=>{ if(!j){ return null; } t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping; t.generateMipmaps=true; t.minFilter=THREE.LinearMipmapLinearFilter; t.needsUpdate=true; j.tex=t; return j; }).catch(()=>{ delete ST_CL[k]; return null; })); }
+function skyAt(J,L,ms){ const x=(ms-L.trk.t0)/1e3, T=J.t; let a=0,b=T.length-1; while(b-a>1){ const m=(a+b)>>1; if(T[m]<=x) a=m; else b=m; } const u=Math.max(0,Math.min(1,(x-T[a])/(T[b]-T[a]||1))), o={}; for(const k of ST_CK) o[k]=J[k][a]+(J[k][b]-J[k][a])*u; o.rn=J.rn[u<.5?a:b]; if(J.vs[a]>90||J.vs[b]>90) o.vs=J.vs[a]>90&&J.vs[b]>90?99:Math.min(J.vs[a],J.vs[b]); return o; }
 function stCloud(L,t,P){ const hs=arHash(L.date+L.fl), h1=(hs%97)/97, h2=(hs>>7)%89/89, cov=.52+.26*h2+.09*Math.sin(t*9+h1*7), base=1.0+.8*h1+(P?P.el:0); return {h1,cov,base,th:1.0+2.4*h1*stS(.48,.74,cov)}; }
 /* 窗外那一侧的地面夜里有多亮（0～1），从夜光图上读 */
 function stLit(P,side){ const q=SEAT.lq; if(!q) return 0; let m=0; for(const D of P.h<6?[6,14]:[25,60]){ const a=(P.hd+90*side)*D2R, la=P.lat+D/111.2*Math.cos(a), lo=P.lon+D/(111.3*Math.max(.05,Math.cos(P.lat*D2R)))*Math.sin(a), x=((Math.floor((lo+180)/360*q.width)%q.width)+q.width)%q.width, y=Math.max(0,Math.min(q.height-1,Math.floor((90-la)/180*q.height))); m+=q.data[(y*q.width+x)*4]/510; } return m; }
 /* 从哪一刻开始看：优先窗外正对着日出日落的时候，其次白天，夜里就挑下面有城市灯火或者看得见月亮的时候 */
 function stBest(L,side){
   let b=.45, bs=-1; for(let i=0;i<=52;i++){ const t=.05+.90*i/52, P=stAt(L,t), A=astro(P.ms), s=stDir(A.sun,P.lon,P.lat,P.hd), al=Math.asin(s[1])/D2R, w=s[2]*side, m=stDir(A.moon,P.lon,P.lat,P.hd), g=Math.exp(-Math.pow((al-1.2)/4.6,2));
-    let v=al>6?1+.35*Math.max(0,1-al/45)+(w>0?0:.12):al<-9?.42+(m[1]>.03&&m[2]*side>.15?.45+.5*A.lit:0):.7; v+=g*(w>.05?1.6+1.5*w:.55); v+=.10*(1-Math.abs(t-.42)); if(al<-9) v+=1.5*Math.min(1,stLit(P,side)*1.5)*(P.h<6?1.2:.75)*(P.h<1.4?.3:1); else if(P.up||P.dn||t<.12||t>.88) v-=.6; const K=stCloud(L,t,P); if(P.h>K.base-.5&&P.h<Math.min(P.hc-1.6,K.base+K.th)+.9) v-=.9; if(v>bs){ bs=v; b=t; } }
+    let v=al>6?1+.35*Math.max(0,1-al/45)+(w>0?0:.12):al<-9?.42+(m[1]>.03&&m[2]*side>.15?.45+.5*A.lit:0):.7; v+=g*(w>.05?1.6+1.5*w:.55); v+=.10*(1-Math.abs(t-.42)); if(al<-9) v+=1.5*Math.min(1,stLit(P,side)*1.5)*(P.h<6?1.2:.75)*(P.h<1.4?.3:1); else if(P.up||P.dn||t<.12||t>.88) v-=.6; if(SEAT.cl){ const K=skyAt(SEAT.cl,L,P.ms); v-=1.2*K.fg+(al>-4?.55:.25)*(1-K.tr); if(K.vs<9&&P.h<2.5) v-=.3; } else{ const K=stCloud(L,t,P); if(P.h>K.base-.5&&P.h<Math.min(P.hc-1.6,K.base+K.th)+.9) v-=.9; } if(v>bs){ bs=v; b=t; } }
   return b;
 }
 const stTab=(x,T)=>{ if(x>=T[0][0]) return T[0].slice(1); for(let i=1;i<T.length;i++) if(x>=T[i][0]){ const a=T[i-1], b=T[i], q=(x-b[0])/(a[0]-b[0]); return b.slice(1).map((v,k)=>v+(a[k+1]-v)*q); } return T[T.length-1].slice(1); };
@@ -7141,7 +7214,7 @@ void main(){ float v=val(vUv,4.)*.5+val(vUv+.13,8.)*.27+val(vUv+.41,16.)*.15+val
   gl_FragColor=vec4(clamp((mix(w,v,.46)-.30)*1.9,0.,1.),wor(vUv,7.)*.58+wor(vUv+.3,15.)*.28+wor(vUv+.7,31.)*.14,wor(vUv,18.)*.55+wor(vUv+.4,37.)*.30+wor(vUv+.2,71.)*.15,v); }`;
 /* 天空 + 云 + 雾霭。输出：预乘的颜色和不透明度，透明的地方露出下面的地面 */
 const ST_SKY=`precision highp float; varying vec2 vUv;
-uniform sampler2D uN,uPrev; uniform mat3 uCam,uPCam; uniform vec2 uTan,uPTan,uOff,uOc,uPOc; uniform vec3 uS,uM,uL,uLc,uAmb,uFogC,uGnd,uNt,uMs; uniform vec4 uBolt; uniform float uEs,uEm,uH,uBase,uTop,uCov,uCir,uVis,uFr,uBlend,uHaveG,uFog,uMie,uHz;
+uniform sampler2D uN,uPrev,uCm; uniform vec2 uCo,uCx,uCz; uniform vec4 uC2; uniform vec3 uLu,uUp; uniform float uTh,uGd; uniform mat3 uCam,uPCam; uniform vec2 uTan,uPTan,uOff,uOc,uPOc; uniform vec3 uS,uM,uL,uLc,uAmb,uFogC,uGnd,uNt,uMs; uniform vec4 uBolt; uniform float uEs,uEm,uH,uBase,uTop,uVis,uFr,uBlend,uHaveG,uFog,uMie,uHz;
 #define RE 6371.
 const vec3 bR=vec3(5.80e-3,13.56e-3,33.1e-3), bO=vec3(.65e-3,1.881e-3,.085e-3);
 float chap(float X,float h,float c){ float k=sqrt(X+h); if(c>=0.) return k/(k*c+1.)*exp(-h); float x0=sqrt(max(0.,1.-c*c))*(X+h); return 2.*sqrt(x0)*exp(min(50.,X-x0))-k/(1.-k*c)*exp(-h); }
@@ -7155,47 +7228,61 @@ vec3 scat(vec3 rd,vec3 L,float y){
   gMs=1.-exp(-(bR*oR+uMie*oM)*.92); return sR*bR*pr+sM*uMie*pm;
 }
 float cov(vec2 p){ return texture2D(uN,p*.0107).r*.54+texture2D(uN,mat2(.8,-.6,.6,.8)*p*.0431+.37).r*.46; }
-float den(vec3 p,float lod){ float hf=(p.y-uBase)/(uTop-uBase); if(hf<=0.||hf>=1.) return 0.; float v=smoothstep(1.-uCov,1.-uCov+.30,cov(p.xz)), q=v*1.10-hf*(.34+.66*hf); if(q<=0.) return 0.;
-  q-=(1.-texture2D(uN,p.xz*.171+p.y*vec2(.11,-.07)).g)*.42+(1.-texture2D(uN,p.xz*.63+p.y*vec2(-.23,.31)).b)*.17*lod; return clamp(q*3.6,0.,1.)*smoothstep(0.,.10,hf); }
+/* 云图一格四公里。相邻两格高矮差不多就平滑过渡，差得多的是高低两层不同的云，直接断开，不拉出一道斜坡来。
+   离飞机 g 公里的地方：x 云顶多高，y 几成云，z 是不是上面那层高云（那样的话底下的低云卫星看不见，用当天的大气资料） */
+vec3 cm(vec2 g){ vec2 sz=vec2(textureSize(uCm,0)), q=(uCo+g.x*uCx+g.y*uCz)*sz; vec4 m=texture2DLodEXT(uCm,q/sz,0.); float tn=texelFetch(uCm,ivec2(clamp(q,vec2(0.),sz-1.)),0).r, tp=mix(m.r,tn,smoothstep(.012,.045,abs(m.r-tn)))*15.94, hi=smoothstep(uC2.z-.15,uC2.z+.35,tp)*step(.02,m.g)*uC2.w; return vec3(mix(uC2.x,mix(tp,uC2.x,hi),uC2.w),mix(uC2.y,mix(m.g,uC2.y,hi),uC2.w),hi*m.g); }
+float cth(float c){ return .58-.50*pow(c,.8)-.16*smoothstep(.82,1.,c); }      /* 几成云 → 噪声要多高才算有云（按噪声的分布量出来的） */
+/* 云层在这一点：x 顶，y 底，z 噪声，w 这一点在云层里多高（0 底，1 顶） */
+vec4 lay(vec3 p,out vec3 k){ vec2 g=p.xz-uOff+(texture2D(uN,p.xz*.047+p.y*vec2(.083,-.061)).gb-.46)*13.+(texture2D(uN,p.xz*.019+p.y*vec2(-.030,.037)+.21).gb-.46)*10.; k=cm(g); float n=cov(p.xz), sm=mix(texture2DLodEXT(uCm,uCo+g.x*uCx+g.y*uCz,3.6).r*15.94,k.x,max(1.-uC2.w,min(1.,k.z*20.))), tp=min(uTop,k.x+(n-.46)*(uTh*.9+1.3*abs(k.x-sm))), bs=max(uBase,min(tp,sm+.25)-uTh); return vec4(tp,bs,n,(p.y-bs)/max(.12,tp-bs)); }      /* sm：方圆五十公里的平均云顶。比它高出一截的是往上长的云塔，底还在原来的地方，所以是实心的，不是一张被顶起来的薄毯子 */
+float dn(vec3 p,vec3 k,float n,float hf,float lod){ if(k.y<.02||hf<=0.||hf>=1.) return 0.; float st=smoothstep(.55,1.,k.y), v=smoothstep(cth(k.y),cth(k.y)+.30,n), q=v*1.10-hf*(.34+.66*hf)*mix(1.,.72,st); if(q<=0.) return 0.;
+  q-=((1.-texture2D(uN,p.xz*.171+p.y*vec2(.11,-.07)).g)*.42+(1.-texture2D(uN,p.xz*.63+p.y*vec2(-.23,.31)).b)*.17*lod)*mix(1.,.62,st); return clamp(q*3.6,0.,1.)*smoothstep(0.,.10,hf); }
+float den(vec3 p,float lod){ vec3 k; vec4 l=lay(p,k); return dn(p,k,l.z,l.w,lod); }
 void main(){
-  vec3 rd=normalize(uCam*vec3((vUv*2.-1.-uOc)*uTan,1.)); float y=rd.y, hz=-sqrt(2.*uH/RE), jit=fract(52.9829189*fract(dot(gl_FragCoord.xy+5.588238*uFr,vec2(.06711056,.00583715))));
+  float sh=0.; vec3 rd=normalize(uCam*vec3((vUv*2.-1.-uOc)*uTan,1.)); float y=rd.y, hz=-sqrt(2.*uH/RE), jit=fract(52.9829189*fract(dot(gl_FragCoord.xy+5.588238*uFr,vec2(.06711056,.00583715))));
   float ys=max(y,hz+.0012); vec3 rs=normalize(vec3(rd.x,ys,rd.z)), sky=vec3(0.); gMs=vec3(0.); if(uEm>0.) sky+=scat(rs,uM,ys)*uEm; if(uEs>0.) sky+=scat(rs,uS,ys)*uEs; sky+=gMs*uMs; sky+=uNt*(.55+1.2*exp(-max(0.,ys-hz)*7.));
   vec3 hzc=mix(sky,sky*.42+uAmb*.34,smoothstep(hz-.02,hz-.34,y))*mix(1.,uHz,smoothstep(hz+.002,hz-.035,y)), C=sky; float A=1.;
-  if(y>hz){                                               /* 地平线以上：天空和一层薄薄的卷云 */
-    float dc=RE*(-y+sqrt(y*y+2.*max(.7,12.7-uH)/RE)); vec2 p=uOff+rd.xz*dc; float a=smoothstep(.40,.95,texture2D(uN,p*vec2(.0062,.0021)).r)*(.25+.75*texture2D(uN,p*vec2(.031,.013)+.3).g)*uCir*exp(-dc/210.)*smoothstep(hz,hz+.02,y); C=mix(C,uLc*(.52+1.5*pow(max(0.,dot(rd,uL)),7.))+uAmb*.8,a);
-  }else{
-    float dg=RE*(-y-sqrt(max(0.,y*y-2.*uH/RE))), T=1., wd=0., ws=0.; vec3 c=vec3(0.); float s0=y*y-2.*(uH-uTop)/RE;
-    if(uH>uTop&&s0>0.&&uCov>.01){ float q0=sqrt(s0), d0=RE*(-y-q0), d1=RE*(-y+q0), s1=y*y-2.*(uH-uBase)/RE; if(s1>0.) d1=min(d1,RE*(-y-sqrt(s1))); d1=min(d1,d0+150.);
-      float dt=(d1-d0)/float(NC), t=d0+dt*jit, mu=max(0.,dot(rd,uL)), ph=.62+.35*mu*mu+1.35*pow(mu,9.);
-      if(d0<420.) for(int i=0;i<NC;i++){ if(T<.02) break; vec3 p=vec3(uOff.x+rd.x*t,uH+t*y+t*t*(1.-y*y)/(2.*RE),uOff.y+rd.z*t); float lod=1.-smoothstep(22.,85.,t), a=den(p,lod);
-        if(a>.004){ float ls=den(p+uL*.26,lod)*.40+den(p+uL*.80,lod)*.85, hf=clamp((p.y-uBase)/(uTop-uBase),0.,1.); vec3 S=uLc*ph*exp(-ls*3.1)*(1.-.45*exp(-a*4.))+uAmb*(.42+.75*hf); float bd=dot(p.xz-uBolt.xy,p.xz-uBolt.xy); S+=vec3(.75,.82,1.)*uBolt.w*exp(-bd/(uBolt.z*uBolt.z))*(1.2-hf);
-          float ex=exp(-a*3.4*min(dt,2.6)), w=T*(1.-ex); c+=w*S; wd+=w*t; ws+=w; T*=ex; }
-        t+=dt; } }
-    float f=ws>0.?1.-exp(-(wd/ws)/uVis):0.; c=mix(c,hzc*(1.-T),f); float Th=exp(-dg/uVis)*smoothstep(0.,.012,hz-y+.004); C=c+T*(hzc*(1.-Th)+(1.-uHaveG)*Th*uGnd); A=1.-T*Th*uHaveG;
-  }
-  float fg=uFog*(.86+.28*texture2D(uN,vUv*vec2(.5,.35)+uOff*.35).r); fg=clamp(fg,0.,1.); C=mix(C,uFogC*(.93+.10*rd.y),fg); A=mix(A,1.,fg);
+  if(y>hz){                                               /* 地平线以上：天空，和比飞机高的那层云（多高、多厚、盖住几成都按当时的） */
+    float dc=RE*(-y+sqrt(y*y+2.*max(.35,uUp.x-uH)/RE)); vec2 g=rd.xz*dc, p=uOff+g; float cv=mix(uUp.z,max(uUp.z*.35,cm(g).z),uC2.w), op=uUp.y, nf=texture2D(uN,p*vec2(.031,.013)+.3).g, fi=smoothstep(.40,.95,texture2D(uN,p*vec2(.0062,.0021)).r)*(.25+.75*nf), sm=smoothstep(cth(cv),cth(cv)+.26,cov(p*.6))*(.86+.14*nf);
+    sh=mix(fi*1.3*smoothstep(0.,.6,cv)*exp(-dc/260.),sm,smoothstep(.25,.75,op))*min(1.,op*1.15)*smoothstep(hz,hz+.02,y); vec3 cc=uLu*(mix(.52,.15,op)+1.5*(1.-op)*pow(max(0.,dot(rd,uL)),7.))+uAmb*mix(.8,.95,op)*(.90+.20*nf); C=mix(C,mix(hzc,cc,exp(-dc/(uVis*1.4))),sh); }
+  /* 飞机下面（或者四周、刚起飞时头顶）的云：一层真的有厚度的云，顺着视线一步步走进去 */
+  float yp=0., T=1., wd=0., ws=0., d0=-1., d1=0., sT=y*y-2.*(uH-uTop)/RE, sB=y*y-2.*(uH-uBase)/RE, ex0=1.; vec3 c=vec3(0.);
+  if(uH>uTop){ if(y<0.&&sT>0.){ float q0=sqrt(sT); d0=RE*(-y-q0); d1=min(sB>0.?RE*(-y-sqrt(sB)):RE*(-y+q0),d0+150.); } }
+  else if(uH>uBase){ d0=.02; d1=min(y<0.&&sB>0.?RE*(-y-sqrt(sB)):RE*(-y+sqrt(sT)),100.); ex0=1.7; }
+  else if(y>hz){ d0=RE*(-y+sqrt(sB)); d1=min(RE*(-y+sqrt(sT)),d0+90.); ex0=1.25; }
+  if(uTh>.01&&d0>=0.&&d0<420.&&d1>d0){ float mu=max(0.,dot(rd,uL)), ph=.62+.35*mu*mu+1.35*pow(mu,9.), L0=d1-d0;
+    for(int i=0;i<NC;i++){ if(T<.02) break; float u=(float(i)+jit)/float(NC), t=d0+L0*pow(u,ex0), dt=L0*ex0*pow(max(u,.02),ex0-1.)/float(NC); vec3 p=vec3(uOff.x+rd.x*t,uH+t*y+t*t*(1.-y*y)/(2.*RE),uOff.y+rd.z*t); float lod=1.-smoothstep(22.,85.,t); vec3 k; vec4 l=lay(p,k); float a=0., y0=i==0?p.y:yp, hy=max(.12,l.x-l.y); yp=p.y;
+      if(min(y0,p.y)<l.x+.5&&max(y0,p.y)>l.y-.5){ float e=y0, m=0.; vec3 pm=p; for(int j=0;j<SS;j++){ float tj=max(d0,t-dt*(1.-(float(j)+1.)/float(SS))); vec3 pj=p, kj=k; vec4 lj=l; if(j<SS-1){ pj=vec3(uOff.x+rd.x*tj,uH+tj*y+tj*tj*(1.-y*y)/(2.*RE),uOff.y+rd.z*tj); lj=lay(pj,kj); }
+          float hj=max(.12,lj.x-lj.y), e0=(e-lj.y)/hj, aw=abs(lj.w-e0), a0=max(0.,min(e0,lj.w)), a1=min(1.,max(e0,lj.w)); if(a1>a0||aw<1e-4){ float aj=dn(pj,kj,lj.z,clamp(.5*(a0+a1),.02,.98),lod)*(aw<.02?1.:(a1-a0)/aw); a+=aj/float(SS); if(aj>m){ m=aj; pm=pj; } } e=pj.y; } p=pm; }      /* 一步有几公里，可能一步跨过整层薄云：靠近云就再细分，并按这一段有多长在云里算，不会漏成一粒一粒的点 */
+      if(a>.004){ float ls=den(p+uL*.26,lod)*.40+den(p+uL*.80,lod)*.85, hf=clamp((p.y-uBase)/(uTop-uBase),0.,1.); vec3 S=uLc*ph*exp(-ls*3.1)*(1.-.45*exp(-a*4.))+uAmb*(.42+.75*hf); float bd=dot(p.xz-uBolt.xy,p.xz-uBolt.xy); S+=vec3(.75,.82,1.)*uBolt.w*exp(-bd/(uBolt.z*uBolt.z))*(1.2-hf);
+        float ex=exp(-a*3.4*min(dt,2.6)), w=T*(1.-ex); c+=w*S; wd+=w*t; ws+=w; T*=ex; } } }
+  float f=ws>0.?1.-exp(-(wd/ws)/uVis):0.; c=mix(c,hzc*(1.-T),f);
+  if(y>hz){ C=c+T*C; A=2.-T*(1.-sh); }      /* 天空的不透明度都是 1，多出来的部分记着被云挡住多少，给太阳、月亮和星星用 */
+  else{ float dg=RE*(-y-sqrt(max(0.,y*y-2.*uH/RE))), Th=exp(-dg/uVis)*smoothstep(0.,.012,hz-y+.004); C=c+T*(hzc*(1.-Th)+(1.-uHaveG)*Th*uGnd); A=1.-T*Th*uHaveG*uGd; }
+  float fg=uFog*(.86+.28*texture2D(uN,vUv*vec2(.5,.35)+uOff*.35).r); fg=clamp(fg,0.,1.); C=mix(C,uFogC*(.93+.10*rd.y),fg); A=mix(A,y>hz?2.:1.,fg);
   vec4 o=vec4(C,A); if(uBlend>0.){ vec3 q=rd*uPCam; if(q.z>0.){ vec2 u=(q.xy/q.z/uPTan+uPOc)*.5+.5; if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.) o=mix(o,texture2D(uPrev,u),uBlend); } } gl_FragColor=o; }`;
 /* 合成：星星、月亮、太阳，再压到屏幕的亮度范围 */
-const ST_MIX=`precision highp float; varying vec2 vUv; uniform sampler2D uT0; uniform mat3 uCam; uniform vec2 uTan,uOc; uniform vec3 uS,uM,uSc; uniform sampler2D uLt; uniform vec4 uGeo; uniform float uH,uStar,uMo,uFr,uCity,uPx;
+const ST_MIX=`precision highp float; varying vec2 vUv; uniform sampler2D uT0; uniform mat3 uCam; uniform vec2 uTan,uOc; uniform vec3 uS,uM,uSc; uniform sampler2D uLt; uniform vec4 uGeo; uniform float uH,uStar,uMo,uFr,uCity,uPx; uniform sampler2D uLm,uNk; uniform vec4 uNg,uAr; uniform float uAf;
 float h1(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
 float n2(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(vec3(i,1.)),h1(vec3(i+vec2(1.,0.),1.)),f.x),mix(h1(vec3(i+vec2(0.,1.),1.)),h1(vec3(i+1.,1.)),f.x),f.y); }
-/* 夜里的城市。g：地面坐标（公里），k：卫星夜光图在这里有多亮，fl / fv：一个像素在地面上横着、顺着视线各盖住多少公里，v：视线方向。
-   夜光图一个像素有十公里，近处的样子要自己长出来：先分出一片片镇子和连着它们的路，再把路灯沿着街一盏盏排开；远到分不清时就换成平均亮度 */
+/* 半路上夜里的城镇（机场周围一百公里用真实街道，见 lamps.js）。g：地面坐标（公里），k：卫星夜光图在这里有多亮，fl / fv：一个像素在地面上横着、顺着视线各盖住多少公里，v：视线方向。
+   fn=1：500 米一格的夜光图，哪里有镇子、多大、多亮都照它，只有比 500 米更细的一盏盏路灯是排出来的；fn=0：整个地球那张十公里一格的粗图（很远的地方才用到），镇子的形状也得自己长出来。远到分不清时都换成平均亮度 */
 float lamp(vec2 e,vec2 v,vec2 s){ vec2 z=vec2(e.x*v.y-e.y*v.x,dot(e,v))/s; return exp(-dot(z,z)); }
-vec3 city(vec2 g,float k,float fl,float fv,vec2 v){
-  float t=.50*n2(g/6.3)+.32*n2(g/2.3+7.)+.18*n2(g/.8+3.), c=smoothstep(.70-.40*k,.86-.24*k,t), n3=n2(g/13.), n4=n2(g/17.+9.); vec2 rl=abs(fract(vec2(dot(g,vec2(.94,.34))/21.+n3*1.5,dot(g,vec2(-.42,.91))/27.+n4*1.7))-.5)*vec2(21.,27.); float ro=(smoothstep(.16+fv*.5,.03,rl.x)+smoothstep(.16+fv*.5,.03,rl.y))*sqrt(k)*.45*min(1.,.5/(.25+fv)), w=max(c,ro)*(.30+.70*k); if(w<.004) return vec3(0.);
+vec3 city(vec2 g,float k,float fl,float fv,vec2 v,float fn){
+  float t=.50*n2(g/6.3)+.32*n2(g/2.3+7.)+.18*n2(g/.8+3.), c=smoothstep(.70-.40*k,.86-.24*k,t), n3=n2(g/13.), n4=n2(g/17.+9.); vec2 rl=abs(fract(vec2(dot(g,vec2(.94,.34))/21.+n3*1.5,dot(g,vec2(-.42,.91))/27.+n4*1.7))-.5)*vec2(21.,27.); float ro=(smoothstep(.16+fv*.5,.03,rl.x)+smoothstep(.16+fv*.5,.03,rl.y))*sqrt(k)*.45*min(1.,.5/(.25+fv)), w=mix(max(c,ro)*(.30+.70*k),min(1.,k*1.25)*(.62+.76*n2(g/.42)),fn), th=mix(.26,clamp(.86-.80*k,.20,.86),fn); if(w<.004) return vec3(0.); if(fn>.5) w/=max(.25,1.-th*.8);
   vec2 s=max(vec2(.0045),vec2(fl,fv)*.62); s.y=max(s.y,s.x*fv/fl); float B=.95/(3.1416*s.x*s.y);
   vec2 dc=floor(g/1.9); float an=floor(h1(vec3(dc,5.))*6.)*.262+.1, ca=cos(an), sa=sin(an); vec2 q=vec2(ca*g.x+sa*g.y,-sa*g.x+ca*g.y); vec3 o=vec3(0.);
-  for(int j=0;j<2;j++){ vec2 a=(j==0?vec2(.052,.205):vec2(.064,.37))*(.8+.5*h1(vec3(dc,8.))), p=j==0?q:vec2(q.y,-q.x), u=p/a, i=floor(u), e=(fract(u)-.5)*a; e=j==0?e:vec2(-e.y,e.x); e=vec2(ca*e.x-sa*e.y,sa*e.x+ca*e.y); float rw=h1(vec3(i.y,dc)), on=step(.26,rw)*(.35+1.*h1(vec3(i,9.)))*(.45+.85*h1(vec3(i.y,3.,dc.x))), far=smoothstep(.30,.95,max(s.y/a.y,s.x/a.x*.5)); vec3 hue=rw>.70?vec3(.90,.95,1.):vec3(1.,.63,.29); o+=hue*mix(min(2.6,B*a.x*a.y*.36)*lamp(e,v,s)*on,.115,far)*(j==0?1.:.8); }
+  for(int j=0;j<2;j++){ vec2 a=(j==0?vec2(.052,.205):vec2(.064,.37))*(.8+.5*h1(vec3(dc,8.))), p=j==0?q:vec2(q.y,-q.x), u=p/a, i=floor(u), e=(fract(u)-.5)*a; e=j==0?e:vec2(-e.y,e.x); e=vec2(ca*e.x-sa*e.y,sa*e.x+ca*e.y); float rw=h1(vec3(i.y,dc)), on=step(th,rw)*(.35+1.*h1(vec3(i,9.)))*(.45+.85*h1(vec3(i.y,3.,dc.x))), far=smoothstep(.30,.95,max(s.y/a.y,s.x/a.x*.5)); vec3 hue=rw>.70?vec3(.90,.95,1.):vec3(1.,.63,.29); o+=hue*mix(min(2.6,B*a.x*a.y*.36)*lamp(e,v,s)*on,.115,far)*(j==0?1.:.8); }
   { vec2 u=g/1.35, i=floor(u), e=(fract(u)-.2-.6*vec2(h1(vec3(i,3.)),h1(vec3(i,17.))))*1.35; float r=h1(vec3(i,29.)); o+=mix(vec3(1.,.74,.42),vec3(.86,.93,1.),step(.55,fract(r*9.)))*step(r,.50)*lamp(e,v,s*1.5)*(.8+2.4*fract(r*37.))*(1.-smoothstep(.5,1.6,fv)); }
   return o*w; }
-void main(){ vec4 c=texture2D(uT0,vUv); vec3 rd=normalize(uCam*vec3((vUv*2.-1.-uOc)*uTan,1.)), u=c.rgb/max(c.a,.0015); float hz=-sqrt(2.*uH/6371.), up=smoothstep(hz+.004,hz+.10,rd.y);
-  if(uStar>0.&&up>0.){ vec3 q=rd*190., i=floor(q), f=fract(q)-.5; float r=h1(i); if(r>.968){ vec3 o=(vec3(h1(i+7.),h1(i+13.),h1(i+29.))-.5)*.6; float d=length(f-o), m=pow(h1(i+3.),5.); u+=uStar*up*(.10+1.5*m)*smoothstep(.20+.13*m,.0,d)*mix(vec3(1.,.84,.68),vec3(.72,.84,1.),h1(i+41.)); } }
-  if(uMo>0.){ float cm=dot(rd,uM); if(cm>.995){ vec3 a=normalize(cross(uM,vec3(.02,1.,.01))), b=cross(a,uM); vec2 p=vec2(dot(rd,a),dot(rd,b))/.0078; float r2=dot(p,p); if(r2<1.){ vec3 n=a*p.x+b*p.y-uM*sqrt(1.-r2); float l=smoothstep(-.06,.22,dot(n,uS)); u=mix(u,vec3(1.18,1.13,1.02)*(.70+.30*h1(floor(vec3(p*3.,1.)))),smoothstep(1.,.86,r2)*max(l,.035)*uMo); } u+=vec3(.50,.56,.70)*uMo*.10*exp(-(1.-cm)*2600.); } }
-  float cs=dot(rd,uS); if(rd.y>hz) u+=uSc*(smoothstep(.99994,.99998,cs)*9.+exp(-(1.-cs)*5200.)*1.6+exp(-(1.-cs)*420.)*.22);
-  vec3 lt=vec3(0.); if(uCity>.01&&rd.y<hz-.005&&c.a<.97){ float dg=6371.*(-rd.y-sqrt(max(0.,rd.y*rd.y-2.*uH/6371.))); vec2 en=vec2(rd.x*uGeo.z+rd.z*uGeo.w,rd.x*uGeo.w-rd.z*uGeo.z)*dg; float la=uGeo.y+en.y/111.2, cl=max(.05,cos(radians(uGeo.y))), cq=max(.05,cos(radians(floor(la)+.5))), lo=uGeo.x+en.x/(111.32*cl);
-    float k=smoothstep(.030,.80,texture2D(uLt,vec2(lo/360.+.5,la/180.+.5)).r); if(k>.003) lt=city(vec2(lo*111.32*cq,la*111.2),k,dg*uPx,dg*uPx/max(.03,-rd.y),normalize(en+1e-4))*exp(-dg/170.)*uCity*(1.-c.a); }
-  u=1.-exp(-u*1.06); u=mix(vec3(dot(u,vec3(.299,.587,.114))),u,1.10); u=pow(max(u,0.),vec3(1./2.2)); u+=(fract(sin(dot(gl_FragCoord.xy+uFr,vec2(12.9898,78.233)))*43758.5453)-.5)/160.; gl_FragColor=vec4(u*c.a+pow(1.-exp(-lt*1.5),vec3(1./2.2)),c.a); }`;
+void main(){ vec4 c=texture2D(uT0,vUv); float oc=1.-clamp(c.a-1.,0.,1.); c.a=min(c.a,1.); vec3 rd=normalize(uCam*vec3((vUv*2.-1.-uOc)*uTan,1.)), u=c.rgb/max(c.a,.0015); float hz=-sqrt(2.*uH/6371.), up=smoothstep(hz+.004,hz+.10,rd.y);
+  if(uStar>0.&&up*oc>.01){ vec3 q=rd*190., i=floor(q), f=fract(q)-.5; float r=h1(i); if(r>.968){ vec3 o=(vec3(h1(i+7.),h1(i+13.),h1(i+29.))-.5)*.6; float d=length(f-o), m=pow(h1(i+3.),5.); u+=uStar*up*oc*(.10+1.5*m)*smoothstep(.20+.13*m,.0,d)*mix(vec3(1.,.84,.68),vec3(.72,.84,1.),h1(i+41.)); } }
+  if(uMo>0.){ float cm=dot(rd,uM); if(cm>.995){ vec3 a=normalize(cross(uM,vec3(.02,1.,.01))), b=cross(a,uM); vec2 p=vec2(dot(rd,a),dot(rd,b))/.0078; float r2=dot(p,p); if(r2<1.){ vec3 n=a*p.x+b*p.y-uM*sqrt(1.-r2); float l=smoothstep(-.06,.22,dot(n,uS)); u=mix(u,vec3(1.18,1.13,1.02)*(.70+.30*h1(floor(vec3(p*3.,1.)))),smoothstep(1.,.86,r2)*max(l,.035)*uMo*oc); } u+=vec3(.50,.56,.70)*uMo*(.04+.06*oc)*exp(-(1.-cm)*2600.); } }
+  float cs=dot(rd,uS); if(rd.y>hz) u+=uSc*(smoothstep(.99994,.99998,cs)*9.*oc*oc+exp(-(1.-cs)*5200.)*1.6*oc+exp(-(1.-cs)*420.)*.22*(.3+.7*oc));
+  vec3 lt=vec3(0.); if(uCity>.01&&rd.y<hz-.005&&c.a<.97){ float dg=6371.*(-rd.y-sqrt(max(0.,rd.y*rd.y-2.*uH/6371.))); vec2 en=vec2(rd.x*uGeo.z+rd.z*uGeo.w,rd.x*uGeo.w-rd.z*uGeo.z)*dg; float ar=uAr.z>0.?smoothstep(0.,1.5,min(uAr.z-abs(en.x-uAr.x),uAr.w-abs(en.y-uAr.y)))*uAf:0.;
+    if(ar<1.){ float la=uGeo.y+en.y/111.2, cl=max(.05,cos(radians(uGeo.y))), cq=max(.05,cos(radians(floor(la)+.5))), lo=uGeo.x+en.x/(111.32*cl); vec2 q=vec2(mod(lo-uNg.x+180.,360.)-180.,uNg.y-la)/uNg.z; float fn=uNg.w*step(0.,q.x)*step(q.x,1.)*step(0.,q.y)*step(q.y,1.);
+      float k=fn>.5?smoothstep(.04,.95,texture2D(uNk,vec2(q.x,1.-q.y)).r):smoothstep(.030,.80,texture2D(uLt,vec2(lo/360.+.5,la/180.+.5)).r); if(k>.003) lt=city(vec2(lo*111.32*cq,la*111.2),k,dg*uPx,dg*uPx/max(.03,-rd.y),normalize(en+1e-4),fn)*exp(-dg/170.)*(1.-ar); } }
+  if(uAr.z>0.) lt+=texture2D(uLm,vUv).rgb*uAf; lt*=uCity*(1.-c.a); { float lm=dot(lt,vec3(.3,.59,.11))*1.5; lt*=1.5*(1.-exp(-lm))/max(lm,1e-5); lt=mix(lt,vec3(1.),.55*smoothstep(1.2,5.,lm)); }
+  u=1.-exp(-u*1.06); u=mix(vec3(dot(u,vec3(.299,.587,.114))),u,1.10); u=pow(max(u,0.),vec3(1./2.2)); u+=(fract(sin(dot(gl_FragCoord.xy+uFr,vec2(12.9898,78.233)))*43758.5453)-.5)/160.; gl_FragColor=vec4(u*c.a+pow(clamp(lt,0.,1.),vec3(1./2.2)),c.a); }`;
 /* 机舱：墙、窗框、遮光板、玻璃。uR：窗口中心（像素，左下角为原点）、一米几像素 */
 const ST_CAB=`precision highp float; uniform sampler2D uA,uB,uN,uPhoto; uniform vec3 uR,uCab,uSky,uSun,uFr3; uniform vec2 uPar,uPf,uSp; uniform float uDpr,uSh,uFl,uLo,uHi,uDim,uPh,uGl,uT,uNo,uK; uniform vec4 uGe,uBox;
 float dec(float v,float m){ return pow(v,2.2)*m; }
@@ -7230,8 +7317,8 @@ function seatInit(){
   S.nt=new THREE.WebGLRenderTarget(512,512,{wrapS:THREE.RepeatWrapping,wrapT:THREE.RepeatWrapping,minFilter:THREE.LinearMipmapLinearFilter,magFilter:THREE.LinearFilter,generateMipmaps:true,depthBuffer:false});
   const N=mk(ST_NOISE,{}); stQuad(N,S.nt); N.dispose(); const nx=S.nt.texture; nx.anisotropy=low?2:4;
   const half=r.extensions.has("EXT_color_buffer_float")||r.extensions.has("EXT_color_buffer_half_float"); S.tt=half?THREE.HalfFloatType:THREE.UnsignedByteType;
-  S.sky=mk(ST_SKY,U({uN:nx,uPrev:null,uCam:M3(),uPCam:M3(),uTan:V2(),uPTan:V2(),uOff:V2(),uOc:V2(),uPOc:V2(),uS:V(),uM:V(),uL:V(),uLc:V(),uAmb:V(),uFogC:V(),uGnd:V(),uNt:V(),uMs:V(),uBolt:new THREE.Vector4(0,0,1,0),uEs:0,uEm:0,uH:11,uBase:1.5,uTop:4,uCov:.5,uCir:.4,uVis:110,uFr:0,uBlend:0,uHaveG:1,uFog:0,uMie:.0036,uHz:1}),{defines:{NS:low?9:13,NC:low?22:36}});
-  S.mix=mk(ST_MIX,U({uT0:null,uCam:M3(),uTan:V2(),uOc:V2(),uS:V(),uM:V(),uSc:V(),uH:11,uStar:0,uMo:0,uFr:0,uLt:null,uGeo:new THREE.Vector4(),uCity:0,uPx:.001}));
+  S.sky=mk(ST_SKY,U({uN:nx,uPrev:null,uCam:M3(),uPCam:M3(),uTan:V2(),uPTan:V2(),uOff:V2(),uOc:V2(),uPOc:V2(),uS:V(),uM:V(),uL:V(),uLc:V(),uAmb:V(),uFogC:V(),uGnd:V(),uNt:V(),uMs:V(),uBolt:new THREE.Vector4(0,0,1,0),uEs:0,uEm:0,uH:11,uBase:1.5,uTop:4,uCm:null,uCo:V2(),uCx:V2(),uCz:V2(),uC2:new THREE.Vector4(4,.5,99,0),uLu:V(),uUp:new THREE.Vector3(12.7,.3,.6),uTh:1,uGd:1,uVis:110,uFr:0,uBlend:0,uHaveG:1,uFog:0,uMie:.0036,uHz:1}),{defines:{NS:low?9:13,NC:low?22:36,SS:low?2:3}});
+  S.mix=mk(ST_MIX,U({uT0:null,uCam:M3(),uTan:V2(),uOc:V2(),uS:V(),uM:V(),uSc:V(),uH:11,uStar:0,uMo:0,uFr:0,uLt:null,uGeo:new THREE.Vector4(),uCity:0,uPx:.001,uLm:null,uNk:null,uNg:new THREE.Vector4(0,0,6.75,0),uAr:new THREE.Vector4(),uAf:1}));
   const w1=new THREE.DataTexture(new Uint8Array([90,90,90,255]),1,1,THREE.RGBAFormat); w1.needsUpdate=true; S.blank=w1;
   S.cab=mk(ST_CAB,U({uA:w1,uB:w1,uN:nx,uPhoto:w1,uR:V(),uCab:V(),uSky:V(),uSun:V(),uFr3:V(),uPar:V2(),uPf:new THREE.Vector2(1,1),uSp:V2(),uDpr:1,uSh:0,uFl:1,uLo:1,uHi:0,uDim:0,uPh:0,uGl:0,uT:0,uNo:0,uK:.7,uGe:new THREE.Vector4(),uBox:new THREE.Vector4()}),{transparent:true,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendEquation:THREE.AddEquation});
   S.sc=new THREE.Scene(); const st=studioSetup(r,S.sc); S.key=st.key; S.rim=st.rim; S.rim.intensity=0; S.hemi=new THREE.HemisphereLight(0xffffff,0x888888,.3); S.fl=new THREE.DirectionalLight(0xffffff,0); S.sc.add(S.hemi,S.fl,S.fl.target);
@@ -7273,7 +7360,7 @@ function seatDom(){
   LEGS.forEach((L,i)=>{ const o=document.createElement("option"); o.value=i; E.sel.appendChild(o); });
 }
 function stTexts(){
-  const S=SEAT, E=S.el; if(!E) return; E.x.lastElementChild.textContent=T2("stX"); { const a=S.w.querySelector(".st-all"); a.title=T2("wnAll"); a.setAttribute("aria-label",T2("wnAll")); } E.sn.lastElementChild.textContent=T2("stSn"); E.ln.lastElementChild.textContent=T2("stLn"); if(!S.snap) E.sv.lastElementChild.textContent=T2("snBtn"); if(SNAP.on) snapText(); E.nt.textContent=T2("stNo"); E.hi.textContent=T2(matchMedia("(pointer:coarse)").matches?"stHm":"stHi"); E.pg.title=T2("stPg"); E.pg.setAttribute("aria-label",T2("stPg"));
+  const S=SEAT, E=S.el; if(!E) return; E.x.lastElementChild.textContent=T2("stX"); { const a=S.w.querySelector(".st-all"); a.title=T2("wnAll"); a.setAttribute("aria-label",T2("wnAll")); } E.sn.lastElementChild.textContent=T2("stSn"); E.ln.lastElementChild.textContent=T2("stLn"); if(!S.snap) E.sv.lastElementChild.textContent=T2("snBtn"); if(SNAP.on) snapText(); E.hi.textContent=T2(matchMedia("(pointer:coarse)").matches?"stHm":"stHi"); E.pg.title=T2("stPg"); E.pg.setAttribute("aria-label",T2("stPg"));
   [...E.sel.options].forEach((o,i)=>{ const L=LEGS[i]; o.textContent=L.date.replace(/-/g,".")+"  "+L.fl+"  "+cn(L.a)+" → "+cn(L.b)+(L.seat?"  "+L.seat:""); }); if(S.on) stCard(); if(S.ck) ckText();
 }
 function stCard(){
@@ -7288,6 +7375,8 @@ function stInfo(force){
   const S=SEAT, E=S.el, L=S.L, now=performance.now(); if(!force&&now-(S.inf||0)<900) return; S.inf=now; const P=stAt(L,S.t), el=(P.ms-L.t0)/6e4, f=stOverLand(P.lon,P.lat), z=(c,ms)=>new Intl.DateTimeFormat(LANG,{hour:"2-digit",minute:"2-digit",hour12:false,timeZone:CITIES[c].tz}).format(new Date(ms));
   if(document.activeElement!==E.rg||!force) E.rg.value=Math.round(S.t*1000); E.rg.style.setProperty("--q",(S.t*100).toFixed(1)+"%"); E.rg.setAttribute("aria-valuetext",T2("stEl",hm(Math.max(1,el))));
   const dl=LANG.startsWith("zh")||LANG==="ja"?["，","。"]:[", ",". "]; E.now.textContent=T2("stEl",hm(Math.max(1,el)))+dl[0]+T2("stAl",fmt(Math.round(P.h*10)*100))+dl[1]+T2("stLa",f?stLandName(f):T2("stSea"))+dl[0]+T2("stTo",cn(L.b),fmt(Math.max(1,P.left)))+(dl[1].trim());
+  /* 哪些是真的记录，哪些是补上的，当场说清楚 */
+  const J=LANG.startsWith("zh")||LANG==="ja"?"":" ", nt=[T2(!L.trk||!L.trk.part?"stP3":P.rc?"stP1":"stP2"),LMP.cur&&S.dk>.3?T2("stNl"):"",T2(S.cl?"stNo":"stNr")].filter(Boolean).join(J); if(E.nt.textContent!==nt) E.nt.textContent=nt;
   E.a.textContent=cn(L.a)+" "+z(L.a,L.t0); E.z.textContent=cn(L.b)+" "+z(L.b,L.t1);      /* 起飞和到达时间 */
 }
 /* 时间轴的底色：这一程的天光（白天、黄昏、夜里） */
@@ -7300,11 +7389,11 @@ function seatDefault(){ const c=["UA869","UA1170","CX113","NZ651"].map(f=>LEGS.f
 async function seatOpen(L,o){
   L=L||SEAT.L||seatDefault(); o=o||{}; if(!L) return; if(!seatCan()){ flash(T2("stNoGl")); return; } const S=SEAT; seatInit(); snapStop(); const tok=++S.tok, first=!S.on;
   if(first){ if(play.on) pausePlay(); stopPlay(); closeOverlays(); closePaper(); closeCard(); if(selected) closeCity(); S.on=true; S.view={lon:view.lon,lat:view.lat,k:view.k,tilt:view.tilt,bearing:view.bearing}; S.css=[cGLP.style.display]; cGLP.style.display="block"; document.body.classList.add("seat-on"); S.w.classList.add("on"); S.last=performance.now(); G.rp.autoClear=false; requestAnimationFrame(seatFrame); }
-  if(!S.lq){ S.L=L; await Promise.race([S.ltp,new Promise(r=>setTimeout(r,2500))]); if(tok!==S.tok) return; }
+  { S.L=L; const q=skyLoad(L); q.then(j=>{ if(tok===S.tok&&j) S.cl=j; }); S.cl=null; await Promise.race([Promise.all([q,S.lq?0:S.ltp]),new Promise(r=>setTimeout(r,3200))]); if(tok!==S.tok) return; }
   if(S.ck) ckExit(true); const q=stSeat(L); S.L=L; S.side=q.side; S.sh=0; S.shT=0; S.shD=undefined; S.shv=0; S.z=S.zT=1; S.phT=S.ph=0; S.jump=20; S.spd=1; S.drift=(arHash(L.fl+L.date)%4000)*.37; S.el.hi.classList.remove("gone"); S.w.classList.add("load");
   if(S.P){ S.sc.remove(S.P.grp); disposePlane(S.P); S.P=null; }
   const id=modelId(L.type||"A320",L.al,L.reg), kind=/^b78/.test(id)?"b787":"std"; S.G=ST_G[kind]; S.t=o.t!==undefined?o.t:stBest(L,S.side); S.hd=null; S.gap=0; S.yaw=S.pit=S.yw=S.pt=0; stLay(); stTrack(); S.el.no.textContent=L.seat||"—";
-  const [M,A,B]=await Promise.all([loadModel(id).catch(()=>null),stTex("cabin/"+kind+"-a.webp"),stTex("cabin/"+kind+"-b.webp")]); if(tok!==S.tok) return;
+  const [M,A,B]=await Promise.all([loadModel(id).catch(()=>null),stTex("cabin/"+kind+"-a.webp"),stTex("cabin/"+kind+"-b.webp"),Promise.race([lampWait(L,S.t),new Promise(r=>setTimeout(r,3000))])]); if(tok!==S.tok) return;
   const u=S.cab.uniforms; u.uA.value=A; u.uB.value=B; u.uBox.value.set(S.G.ex,S.G.ez,S.G.bx,S.G.bz);
   if(M){ const h=M.hdr, P=S.P=buildPlaneReal(M,fam(L.type||"A320"),(AIRLINES[L.al]||{}).c||"#888888",L.type||"A320",L.al,L.reg); S.sc.add(P.grp); S.hd=h; S.mats=[]; P.grp.traverse(m=>{ if(m.isSprite) m.scale.multiplyScalar(.42); [].concat(m.material||[]).forEach(x=>{ if(x.isMeshStandardMaterial&&!S.mats.includes(x)) S.mats.push(x); }); });
     const d=stDist(L,h), x=h.L/2-d, y=h.R*.30, z=Math.sqrt(h.R*h.R-y*y)+.05, tip=S.side>0?h.lights.navR:h.lights.navL, w=stWing(M,S.side,h.R); S.eye=[x*U3,y*U3,S.side*z*U3]; S.gap=x<w[1]?w[1]-x:x>w[0]?-(x-w[0]):0;
@@ -7344,15 +7433,17 @@ function seatFrame(now){
   S.z+=(S.zT-S.z)*(1-Math.exp(-dt/150)); S.yaw+=(S.yw-S.yaw)*e1; S.pit+=(S.pt-S.pit)*e1; S.ph+=((S.phT?1:0)-S.ph)*(1-Math.exp(-dt/260)); S.t=Math.min(.995,S.t+dt*S.spd/(L.t1-L.t0));
   const P=stAt(L,S.t), A=S.as&&Math.abs(S.asm-P.ms)<15e3?S.as:(S.asm=P.ms,S.as=astro(P.ms)), side=S.side, tt=now/1000;
   /* 飞机的姿态：平飞时机头微微抬起，偶尔轻轻晃一下 */
-  const bump=REDUCED?0:1, th=(2.3+4.2*Math.max(0,P.cl)-1.8*Math.max(0,-P.cl)+bump*(.10*Math.sin(tt*.9)+.05*Math.sin(tt*2.3)))*D2R, ro=(bump*(.55*Math.sin(tt*.21)+.16*Math.sin(tt*.83+1)))*D2R+Math.abs(P.cl)*.05*Math.sin(tt*.17);
+  const bump=REDUCED?0:1, gq=P.gd?.25:1, th=((P.pit!==undefined?P.pit:2.3+4.2*Math.max(0,P.cl)-1.8*Math.max(0,-P.cl))+gq*bump*(.10*Math.sin(tt*.9)+.05*Math.sin(tt*2.3)))*D2R, ro=((P.rol||0)+gq*bump*(.30*Math.sin(tt*.21)+.16*Math.sin(tt*.83+1)))*D2R+(P.rol===undefined?Math.abs(P.cl)*.05*Math.sin(tt*.17):0);
   const Xb=[Math.cos(th),Math.sin(th),0], y0=[-Math.sin(th),Math.cos(th),0], Yb=[y0[0]*Math.cos(ro),y0[1]*Math.cos(ro),Math.sin(ro)], Zb=[-y0[0]*Math.sin(ro),-y0[1]*Math.sin(ro),Math.cos(ro)], lv=v=>[v[0]*Xb[0]+v[1]*Yb[0]+v[2]*Zb[0],v[0]*Xb[1]+v[1]*Yb[1]+v[2]*Zb[1],v[0]*Xb[2]+v[1]*Yb[2]+v[2]*Zb[2]], bv=v=>[v[0]*Xb[0]+v[1]*Xb[1]+v[2]*Xb[2],v[0]*Yb[0]+v[1]*Yb[1]+v[2]*Yb[2],v[0]*Zb[0]+v[1]*Zb[1]+v[2]*Zb[2]];
   const V=S.ck?ckView(S):null, ya=(S.yaw0+S.yaw)*D2R, pa=(S.pit0+S.pit)*D2R, f=V?V.f:[Math.sin(ya)*Math.cos(pa),Math.sin(pa),side*Math.cos(ya)*Math.cos(pa)], rt=V3n(crs(f,[0,1,0])), up=crs(rt,f), F=lv(f), Rr=lv(rt), Uu=lv(up);
   /* 窗口：靠近时放大，并慢慢移到屏幕正中 */
   const R0=S.R0, zq=Math.min(1,(S.z-1)/1.1), R=S.R={S:R0.S*S.z,cx:R0.cx,cy:R0.cy+(H/2-R0.cy)*zq}, oc=V?[0,0]:[R.cx/W*2-1,1-R.cy/H*2], ty=V?V.ty:Math.tan(S.fv/2*D2R), tx=ty*W/H;
   const sd=stDir(A.sun,P.lon,P.lat,P.hd), md=stDir(A.moon,P.lon,P.lat,P.hd), al=Math.asin(sd[1])/D2R, nf=stS(-7,-14,al), mo=stS(-.02,.12,md[1])*A.lit, lk=al>-4.4||mo<=0?sd:md;
-  const sc=stTab(al,ST_SUN), am=stTab(al,ST_AMB).map((v,i)=>v+nf*mo*[.030,.040,.064][i]), lc=lk===md?[.30*mo,.345*mo,.46*mo]:sc, sW=sd[2]*side;
+  const sc=stTab(al,ST_SUN), am=stTab(al,ST_AMB).map((v,i)=>v+nf*mo*[.030,.040,.064][i]), lc=lk===md?[.30*mo,.345*mo,.46*mo]:sc.slice(), sW=sd[2]*side;
   /* 云：每一班不一样，沿途慢慢变 */
-  const {h1,cov,base,th:thk}=stCloud(L,S.t,P), top=Math.min(P.hc-1.6,base+thk), fog=Math.max(stS(base-.35,base+.1,P.h)*(1-stS(top+.02,top+.75,P.h)),P.h<=base?.30*(1-stS(base-1.4,base-.2,P.h)*.4):0);
+  const J=S.cl, K=J?skyAt(J,L,P.ms):null, oC=K?null:stCloud(L,S.t,P), h1=oC?oC.h1:(arHash(L.date+L.fl)%97)/97, base=K?K.b:oC.base, top=K?Math.max(base+.15,K.p):Math.min(P.hc-1.6,base+oC.th), wob=.5+.28*Math.sin(P.k*L.km*.9)+.22*Math.sin(P.k*L.km*2.3+1), fog=K?stS(.30,.62,K.fg*(.55+.9*wob)):Math.max(stS(base-.35,base+.1,P.h)*(1-stS(top+.02,top+.75,P.h)),P.h<=base?.30*(1-stS(base-1.4,base-.2,P.h)*.4):0);
+  /* 头顶有厚云：直射的阳光照不进来，天光也暗、也灰 */
+  const tr=K?K.tr:1, lu=lc.slice(); if(tr<1){ for(let i=0;i<3;i++) lc[i]*=.03+.97*tr; const g=.30*am[0]+.50*am[1]+.20*am[2], q=.46+.54*tr; for(let i=0;i<3;i++) am[i]=(g*[.97,1,1.05][i]*(1-tr)+am[i]*tr)*q; }
   S.drift+=dt*.00025*1.7*Math.min(24,S.spd); const off=S.drift+P.k*L.km*.012;
   if(!S.bt||now>S.bt[4]){ const w=nf>.6&&Math.abs(P.lat)<24&&h1>.35; S.bt=[off+(Math.random()*70-20),side*(38+Math.random()*60),3+Math.random()*5,w?now+400+Math.random()*2600:1e18,now+(w?3800+Math.random()*7000:5000)]; } const bq=now-S.bt[3], bolt=bq>0&&bq<420?(Math.sin(bq*.09)>.1?1:.25)*(1-bq/420)*3.2:0;
   /* 分辨率：窗口占的面积大就降一点 */
@@ -7360,19 +7451,23 @@ function seatFrame(now){
   const rects=V?V.rects:[], hwp=D.hw*R.S*1.04+3, hhp=D.hh*R.S*1.04+3; if(!V) for(let i=-2;i<=2;i++){ const x0=Math.max(0,R.cx+i*D.pit*R.S-hwp), x1=Math.min(W,R.cx+i*D.pit*R.S+hwp), y0=Math.max(0,H-R.cy-hhp), y1=Math.min(H,H-R.cy+hhp); if(x1-x0>2&&y1>y0) rects.push([x0,y0,x1-x0,y1-y0]); }
   const u=S.sky.uniforms, cam=u.uCam.value; u.uPCam.value.copy(cam); u.uPTan.value.copy(u.uTan.value); u.uPOc.value.copy(u.uOc.value); cam.set(Rr[0],Uu[0],F[0],Rr[1],Uu[1],F[1],Rr[2],Uu[2],F[2]); u.uTan.value.set(tx,ty); u.uOc.value.set(oc[0],oc[1]);
   u.uOff.value.set(off,0); u.uS.value.set(...sd); u.uM.value.set(...md); u.uL.value.set(...lk); u.uLc.value.set(...lc); u.uAmb.value.set(...am); { const q=(S.stb||0)*.016; u.uFogC.value.set(am[0]*1.15+lc[0]*.20+q,am[1]*1.12+lc[1]*.20+q,am[2]*1.08+lc[2]*.20+q*1.1); } { const q=stTab(al,ST_MS); u.uMs.value.set(q[0],q[1],q[2]); } u.uNt.value.set(.0042*nf,.0064*nf,.0150*nf);
-  u.uGnd.value.set(.020*(am[0]+lc[0]),.052*(am[1]+lc[1]),.085*(am[2]+lc[2])); u.uBolt.value.set(S.bt[0],S.bt[1],S.bt[2],bolt); u.uEs.value=stTab(al,ST_EXP)[0]; u.uEm.value=nf*mo*.62; u.uH.value=P.h; u.uBase.value=base; u.uTop.value=top; u.uCov.value=Math.max(.44,Math.min(.84,cov)); u.uCir.value=.25+.6*h1; u.uFr.value=S.fr%64; u.uFog.value=fog; u.uHaveG.value=window.CZ&&CZ.on?1:0; u.uVis.value=stTab(al,[[20,120],[0,95],[-6,150],[-14,190]])[0]*(.36+.64*stS(1,9.5,P.h)); u.uHz.value=stTab(al,[[4,1],[0,.86],[-4,.46],[-8,.24],[-14,.30],[-18,.55]])[0];
+  u.uGnd.value.set(.020*(am[0]+lc[0]),.052*(am[1]+lc[1]),.085*(am[2]+lc[2])); u.uBolt.value.set(S.bt[0],S.bt[1],S.bt[2],bolt); u.uEs.value=stTab(al,ST_EXP)[0]; u.uEm.value=nf*mo*.62; u.uH.value=P.h; u.uBase.value=base; u.uTop.value=top; u.uLu.value.set(...lu); u.uGd.value=.58+.42*tr;
+  if(K){ let x=P.lon; while(x<J.lo0) x+=360; const w=J.w*J.res, v=J.h*J.res, cp=Math.max(.05,Math.cos(P.lat*D2R)), sh=Math.sin(P.hd*D2R), ch=Math.cos(P.hd*D2R); u.uCm.value=J.tex; u.uCo.value.set((x-J.lo0)/w,1-(J.la1-P.lat)/v); u.uCx.value.set(sh/(111.3*cp*w),ch/(111.2*v)); u.uCz.value.set(ch/(111.3*cp*w),-sh/(111.2*v)); u.uC2.value.set(K.t2,K.c2,K.s,1); u.uTh.value=K.k; u.uUp.value.set(K.u,K.uo,K.uc); }
+  else{ u.uCm.value=S.blank; u.uC2.value.set(top,Math.pow(Math.max(.02,Math.min(.84,oC.cov)-.40)/.5,1.25),99,0); u.uTh.value=top-base; u.uUp.value.set(Math.max(P.h+1,12.7),.22+.2*h1,.7); } u.uFr.value=S.fr%64; u.uFog.value=fog; u.uHaveG.value=window.CZ&&CZ.on?1:0; { let v=stTab(al,[[20,120],[0,95],[-6,150],[-14,190]])[0]*(.36+.64*stS(1,9.5,P.h)); if(K&&K.vs<90){ const q=K.vs*1.25; if(q<v) v=q+(v-q)*stS(.6,3.3,P.h-P.el); } u.uVis.value=v; } u.uHz.value=stTab(al,[[4,1],[0,.86],[-4,.46],[-8,.24],[-14,.30],[-18,.55]])[0];
   const steady=S.hist>0&&!S.jump; u.uBlend.value=steady?(low?.80:.86):0; if(S.jump) S.jump--; u.uPrev.value=S.r0.texture; stQuad(S.sky,S.r1,rects,S.q); [S.r0,S.r1]=[S.r1,S.r0]; S.hist++;
   /* 地面 */
-  if(window.CZ&&CZ.on&&window.czSeat){ const Hd=P.hd*D2R, enu=v=>[v[0]*Math.sin(Hd)+v[2]*Math.cos(Hd),v[0]*Math.cos(Hd)-v[2]*Math.sin(Hd),v[1]]; if(S.sh>.02&&(S.fr%(S.gs||2)===0||S.snap||S.jump||Math.abs(S.yw-S.yaw)>.05)) czSeat({lon:P.lon,lat:P.lat,h:P.h*1000,d:enu(F),u:enu(Uu),tx,ty,ox:oc[0],oy:oc[1],ms:P.ms}); }
+  if(window.CZ&&CZ.on&&window.czSeat){ const Hd=P.hd*D2R, enu=v=>[v[0]*Math.sin(Hd)+v[2]*Math.cos(Hd),v[0]*Math.cos(Hd)-v[2]*Math.sin(Hd),v[1]]; if(S.sh>.02&&(S.fr%(S.gs||2)===0||S.snap||S.jump||Math.abs(S.yw-S.yaw)>.05)) czSeat({lon:P.lon,lat:P.lat,h:P.h*1000,agl:P.agl!=null?P.agl*1000:null,d:enu(F),u:enu(Uu),tx,ty,ox:oc[0],oy:oc[1],ms:P.ms}); }
+  /* 夜里地上的灯：机场周围是真实的街道，半路上是 500 米一格的夜光图 */
+  const dk=S.dk=S.lt?stS(-3.5,-8,al)*(1-fog):0, px=2*ty/H/r.getPixelRatio(), m=S.mix.uniforms, LA=dk>.01?lampTick(S,P):null, NK=dk>.01?nightTick(S,P):null; if(LA){ m.uLm.value=lampDraw(S,P,LA,{cam,tx,ty,oc,px,rects}); m.uAr.value.set(-LA.x,-LA.y,LA.H.hx/1e3,LA.H.hy/1e3); m.uAf.value=LA.f; } else{ m.uLm.value=S.blank; m.uAr.value.set(0,0,0,0); } m.uNk.value=NK?NK.t:S.blank; if(NK) m.uNg.value.set(NK.lo,NK.la,6.75,1); else m.uNg.value.w=0;
   /* 天空、云 → 屏幕 */
-  r.setRenderTarget(null); r.setClearColor(0,0); r.clear(); const m=S.mix.uniforms; m.uT0.value=S.r0.texture; m.uCam.value.copy(cam); m.uTan.value.set(tx,ty); m.uOc.value.set(oc[0],oc[1]); m.uS.value.set(...sd); m.uM.value.set(...md); m.uSc.value.set(sc[0]*1.0,sc[1]*1.0,sc[2]*1.0); m.uH.value=P.h; m.uStar.value=nf*(1-fog)*1.5; m.uMo.value=stS(-3,-9,al)*(1-fog)*stS(-.05,0,md[1]); m.uFr.value=S.fr%97; m.uLt.value=S.lt||S.blank; m.uCity.value=S.lt?stS(-3.5,-8,al)*(1-fog):0; m.uGeo.value.set(P.lon,P.lat,Math.sin(P.hd*D2R),Math.cos(P.hd*D2R)); m.uPx.value=2*ty/H/r.getPixelRatio(); stQuad(S.mix,null,rects);
+  r.setRenderTarget(null); r.setClearColor(0,0); r.clear(); m.uT0.value=S.r0.texture; m.uCam.value.copy(cam); m.uTan.value.set(tx,ty); m.uOc.value.set(oc[0],oc[1]); m.uS.value.set(...sd); m.uM.value.set(...md); m.uSc.value.set(sc[0]*1.0,sc[1]*1.0,sc[2]*1.0); m.uH.value=P.h; m.uStar.value=nf*(1-fog)*1.5; m.uMo.value=stS(-3,-9,al)*(1-fog)*stS(-.05,0,md[1]); m.uFr.value=S.fr%97; m.uLt.value=S.lt||S.blank; m.uCity.value=dk; m.uGeo.value.set(P.lon,P.lat,Math.sin(P.hd*D2R),Math.cos(P.hd*D2R)); m.uPx.value=px; stQuad(S.mix,null,rects);
   /* 机翼 */
   if(S.P&&!V){ const lb=bv(lk), lm=Math.max(...lc,.0001), lum=.3*am[0]+.59*am[1]+.11*am[2], c=S.cam; S.key.position.set(lb[0]*3,Math.max(.12,lb[1])*3,lb[2]*3); S.key.color.setRGB(lc[0]/lm,lc[1]/lm,lc[2]/lm); S.key.intensity=lm*(.58-.20*stS(12,45,al))*(1-fog*.85); const am1=Math.max(...am); S.hemi.color.setRGB(am[0]/am1,am[1]/am1,am[2]/am1); S.hemi.groundColor.setRGB((am[0]+lc[0]*.22)/(am1+lm*.22),(am[1]+lc[1]*.22)/(am1+lm*.22),(am[2]+lc[2]*.22)/(am1+lm*.22)); S.hemi.intensity=am1*(.68-.20*stS(12,45,al))+fog*.12*(1-nf); for(const x of S.mats) x.envMapIntensity=Math.min(.42,lum*.66);
     blinkLights(S.P,now); const stb=S.P.strobes, on=stb.some(x=>x.visible&&(x.material.opacity===undefined||x.material.opacity>.3)); S.fl.intensity=on?.75*nf:0; S.stb=on?nf*fog:0; S.fl.position.set(-.35,.5,side*1.3); const day=1-nf; stb.concat(S.P.beacons).forEach(x=>x.material.opacity=.45+.55*nf);
     c.fov=S.fv; c.aspect=W/H; c.position.set(...S.eye); c.up.set(0,1,0); c.lookAt(S.eye[0]+f[0],S.eye[1]+f[1],S.eye[2]+f[2]); c.updateProjectionMatrix(); c.projectionMatrix.elements[8]=-oc[0]; c.projectionMatrix.elements[9]=-oc[1]; c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); c.updateMatrixWorld(); r.render(S.sc,c); }
   /* 机舱 */
-  const w=S.cab.uniforms, sx=-side*sd[0], cb=stTab(al,[[14,.170,.172,.176],[2,.100,.092,.096],[-5,.062,.066,.086],[-12,.040,.047,.070]]), sk=stTab(al,[[30,3.9,4.5,5.3],[10,3.5,3.9,4.5],[2,3.0,2.3,2.1],[-1,2.3,1.45,1.35],[-4,.78,.62,.86],[-8,.20,.22,.40],[-14,.045,.055,.10]]), hq=stS(15,34,al), si=stS(.03,.34,sW)*(1-fog)*stS(-3.4,-.6,al), bs=now<S.opened+1e9?1:1;
-  w.uR.value.set(R.cx,H-R.cy,R.S); w.uDpr.value=r.getPixelRatio(); w.uCab.value.set(...cb); const mb=1+nf*mo*(md[2]*side>.1?1.5:.3); w.uSky.value.set(sk[0]*mb,sk[1]*mb,sk[2]*mb).multiplyScalar(1+fog*.35); w.uSun.value.set(sc[0]*si*.62,sc[1]*si*.62,sc[2]*si*.62); w.uFl.value=sx>=0?1:-1; w.uLo.value=1-hq; w.uHi.value=hq; w.uSh.value=D.sh?S.sh:1; w.uDim.value=D.sh?0:1-S.sh; w.uGe.value.set(D.e0,D.tr,D.sh,0); w.uFr3.value.set(D.hw,D.hh,stS(25,200,(P.ms-L.t0)/6e4)*stS(5,9,P.h)*.85); w.uPh.value=S.ph; w.uT.value=tt%1000;
+  const w=S.cab.uniforms, sx=-side*sd[0], cb=stTab(al,[[14,.170,.172,.176],[2,.100,.092,.096],[-5,.062,.066,.086],[-12,.040,.047,.070]]), sk=stTab(al,[[30,3.9,4.5,5.3],[10,3.5,3.9,4.5],[2,3.0,2.3,2.1],[-1,2.3,1.45,1.35],[-4,.78,.62,.86],[-8,.20,.22,.40],[-14,.045,.055,.10]]), hq=stS(15,34,al), si=stS(.03,.34,sW)*(1-fog)*stS(-3.4,-.6,al)*tr*tr, bs=now<S.opened+1e9?1:1;
+  w.uR.value.set(R.cx,H-R.cy,R.S); w.uDpr.value=r.getPixelRatio(); w.uCab.value.set(...cb); const mb=1+nf*mo*(md[2]*side>.1?1.5:.3); w.uSky.value.set(sk[0]*mb,sk[1]*mb,sk[2]*mb).multiplyScalar((1+fog*.35)*(.5+.5*tr)); w.uSun.value.set(sc[0]*si*.62,sc[1]*si*.62,sc[2]*si*.62); w.uFl.value=sx>=0?1:-1; w.uLo.value=1-hq; w.uHi.value=hq; w.uSh.value=D.sh?S.sh:1; w.uDim.value=D.sh?0:1-S.sh; w.uGe.value.set(D.e0,D.tr,D.sh,0); w.uFr3.value.set(D.hw,D.hh,stS(25,200,(P.ms-L.t0)/6e4)*stS(5,9,P.h)*.85); w.uPh.value=S.ph; w.uT.value=tt%1000;
   w.uPar.value.set((S.yaw*.00042*side*-1)+bump*.00035*Math.sin(tt*1.7),S.pit*.00030+bump*.0005*Math.sin(tt*2.9)*(.4+fog)); { const v=[sd[0]*Rr[0]+sd[1]*Rr[1]+sd[2]*Rr[2],sd[0]*Uu[0]+sd[1]*Uu[1]+sd[2]*Uu[2],sd[0]*F[0]+sd[1]*F[1]+sd[2]*F[2]]; if(v[2]>.05){ const px=(v[0]/v[2]/tx+oc[0]+1)/2*W, py=(v[1]/v[2]/ty+oc[1]+1)/2*H; w.uSp.value.set(px,py); w.uGl.value=si>0&&al>-2?1.1*(1-fog)*stS(1.6,.7,Math.hypot((px-R.cx)/(D.hw*R.S),(py-(H-R.cy))/(D.hh*R.S))):0; } else w.uGl.value=0; }
   if(V){ if(V.on!==0){ const st=S.P&&S.P.strobes.some(x=>x.visible&&(x.material.opacity===undefined||x.material.opacity>.3)); if(S.P) blinkLights(S.P,now); S.stb=st?nf*fog:0; } ckPass(S,V,L,P,{al,sk,mb,now,tt}); } else stQuad(S.cab,null);
   S.el.r.style.opacity=S.w.classList.contains("tall")?"":1-zq; S.w.classList.toggle("lean",zq>.25); stInfo(); if(S.au) stSoundTick(P); if(S.snap){ snapStep(oc); return; }
@@ -7390,20 +7485,104 @@ function stSound(on,quiet){
 function stSoundTick(P){ const a=SEAT.au; if(!a||SEAT.fr%30) return; const k=Math.max(0,P.cl), t=a.c.currentTime; a.lp.frequency.setTargetAtTime((SEAT.ck?980:500)+380*k-120*Math.max(0,-P.cl),t,SEAT.ck?.3:1.2); a.o.frequency.setTargetAtTime(86+22*k-16*Math.max(0,-P.cl),t,1.6); }
 
 
+/* ================= 夜里的真实街道 =================
+   data/real/st/：夜里起降过的机场周围一百公里，OpenStreetMap 上每一条大路的走向、每一条小街在哪（30 米一格），和跑道灯的位置；每一段有多亮照 NASA 的夜光图。
+   data/real/night/：沿途的夜光图（NASA 黑色大理石，500 米一格），飞在半路上时，地面哪里有灯、多亮就照它。
+   近处（十公里内）一盏盏摆在路边，远处几盏并成一盏，所以手机也画得动。 */
+const LMP={ix:null,ar:{},cur:null,nk:"",nv:0};
+const LP_SP=[44,42,38,37,37], LP_W=[15,12,9,6,5], LP_E=[1.7,1.5,1.25,1,.85], LP_R=10;
+const lpH=(a,b)=>{ let h=Math.imul(a|0,374761393)+Math.imul(b|0,668265263)|0; h=Math.imul(h^h>>>13,1274126177); return ((h^h>>>16)>>>0)/4294967296; };
+function lampIndex(){ return LMP.ix||(LMP.ix=fetch("data/real/night.json").then(r=>r.ok?r.json():null).then(j=>{ if(j){ j.ns=new Set(j.night); LMP.j=j; } return j; }).catch(()=>{ LMP.ix=null; return null; })); }
+async function lampArea(k){
+  if(LMP.ar[k]!==undefined) return LMP.ar[k]; if(!window.DecompressionStream) return LMP.ar[k]=null;
+  return LMP.ar[k]=(async()=>{ try{
+    const r=await fetch("data/real/st/"+k+".bin"); if(!r.ok) return LMP.ar[k]=null; const u=new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()), hl=new DataView(u.buffer).getUint32(0,true), H=JSON.parse(new TextDecoder().decode(u.subarray(4,4+hl))), n=H.n, m=H.m; let p=4+hl;
+    const a=p,b=p+2*n,cn=u.subarray(p+4*n,p+4*n+m), cb=u.subarray(p+4*n+m,p+4*n+2*m), X=new Int16Array(n), Y=new Int16Array(n), S=new Uint32Array(m+1), CX=new Float32Array(m), CY=new Float32Array(m), CR=new Float32Array(m); { const q=p+4*n+2*m; H.bt=u.subarray(q,q+H.wb*H.h); H.gl=u.subarray(q+H.wb*H.h,q+H.wb*H.h+H.w2*H.h2); } let q=0,fx=0,fy=0;
+    for(let i=0;i<m;i++){ S[i]=q; let x=fx,y=fy,x0=1e9,x1=-1e9,y0=1e9,y1=-1e9; for(let j=0;j<cn[i];j++,q++){ x=(x+(u[a+q]|u[a+n+q]<<8))<<16>>16; y=(y+(u[b+q]|u[b+n+q]<<8))<<16>>16; if(!j){ fx=x; fy=y; } X[q]=x; Y[q]=y; if(x<x0) x0=x; if(x>x1) x1=x; if(y<y0) y0=y; if(y>y1) y1=y; } CX[i]=(x0+x1)/1e3; CY[i]=(y0+y1)/1e3; CR[i]=Math.hypot(x1-x0,y1-y0)/1e3; }
+    S[m]=q; Object.assign(H,{k,X,Y,S,CX,CY,CR,cb}); return LMP.ar[k]=H;
+  }catch(e){ console.warn("[独行航迹] 街道",k,e); delete LMP.ar[k]; return null; } })();
+}
+/* 一批灯：x、y（公里，区域坐标），亮度，颜色 */
+class LpBuf{ constructor(n){ this.a=new Float32Array(n*4); this.n=0; } add(x,y,z,w){ if(this.n*4>=this.a.length){ const b=new Float32Array(this.a.length*2); b.set(this.a); this.a=b; } const i=this.n++*4, A=this.a; A[i]=x; A[i+1]=y; A[i+2]=z; A[i+3]=w; } }
+function lpRoad(H,i,B,far){
+  const c=H.cb[i]>>5, b=(H.cb[i]&31)/31, k=far?(c<3?4:5):1, sp=LP_SP[c]*k/1e3, w=LP_W[c]/1e3, h=lpH(i,7), hue=h<.46?.08+.12*lpH(i,9):.55+.4*lpH(i,11), e=LP_E[c]*(.25+.75*b)*k*(far&&c<3?1.8:1); let left=sp*lpH(i,3), sd=1;
+  for(let q=H.S[i];q<H.S[i+1]-1;q++){ const x0=H.X[q]/500,y0=H.Y[q]/500,dx=H.X[q+1]/500-x0,dy=H.Y[q+1]/500-y0,L=Math.hypot(dx,dy); if(L<1e-5) continue; const ux=dx/L,uy=dy/L; let s=left; for(;s<L;s+=sp){ const x=x0+ux*s,y=y0+uy*s; if(far){ B.add(x,y,e,hue); continue; } const j=.75+.5*lpH(q,s*1e4|0); if(c<3){ B.add(x-uy*w,y+ux*w,e*j,hue); B.add(x+uy*w,y-ux*w,e*j,hue); } else{ sd=-sd; B.add(x-uy*w*sd,y+ux*w*sd,e*j,hue); } } left=s-L; }
+}
+/* 小街：30 米一格，一格一盏；位置取周围几格的重心，街道就不会一级一级像楼梯。远处每 n 盏留一盏，亮度乘 n */
+function lpMinor(H,x0,x1,y0,y1,B,n){
+  const {bt,wb,w,h,gl,w2}=H, cx=H.cx/1e3, cy=H.cy/1e3, X0=H.hx/1e3, Y0=H.hy/1e3, i0=Math.max(0,Math.floor((x0+X0)/cx)>>3), i1=Math.min(wb-1,Math.ceil((x1+X0)/cx)>>3), j0=Math.max(0,Math.floor((Y0-y1)/cy)), j1=Math.min(h-1,Math.ceil((Y0-y0)/cy)), on=(i,j)=>i>=0&&j>=0&&j<h&&i<w&&(bt[j*wb+(i>>3)]>>(7-(i&7))&1);
+  for(let j=j0;j<=j1;j++) for(let b=i0;b<=i1;b++){ const v=bt[j*wb+b]; if(!v) continue; for(let k=0;k<8;k++){ if(!(v>>(7-k)&1)) continue; const i=b*8+k, r=lpH(i,j); if(n>1&&r*n>1) continue; let sx=0,sy=0,c=0; for(let q=-1;q<=1;q++) for(let p=-1;p<=1;p++) if(on(i+p,j+q)){ sx+=p; sy+=q; c++; }
+    const g=gl[(j/12|0)*w2+(i/12|0)]/255, t=lpH(i>>4,j>>4), z=lpH(i*3,j*7); B.add((i+.5+sx/c)*cx-X0,Y0-(j+.5+sy/c)*cy,(.22+.55*g)*(.6+.8*z)*n,t<.5?.10+.15*z:.55+.35*z); } }
+}
+function lpRunway(H,B){
+  for(const [x0,y0,x1,y1,wd] of H.rw){ const L=Math.hypot(x1-x0,y1-y0), ux=(x1-x0)/L, uy=(y1-y0)/L, W=wd/2+1.5, P=(s,o,z,c)=>B.add((x0+ux*s-uy*o)/1e3,(y0+uy*s+ux*o)/1e3,z,c); for(let s=0;s<=L;s+=60){ P(s,W,1.3,.6); P(s,-W,1.3,.6); } for(let s=30;s<L;s+=30) P(s,0,.45,.9);
+    for(const d of [0,1]){ for(let s=30;s<=900;s+=30){ const z=d?L+s:-s; for(const o of s%150===0?[-9,-6,-3,0,3,6,9]:[-1.5,0,1.5]) P(z,o,1.5,.95); } for(let o=-W;o<=W;o+=3) P(d?L+2:-2,o,.9,2); } }
+}
+function lpInit(S){
+  const g=()=>{ const q=new THREE.BufferGeometry(); q.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1e9); return q; }, V2=()=>new THREE.Vector2();
+  LMP.m=new THREE.ShaderMaterial({uniforms:{uC:{value:V2()},uN:{value:V2()},uHd:{value:V2()},uTan:{value:V2()},uOc:{value:V2()},uCam:{value:new THREE.Matrix3()},uF:{value:0},uH:{value:1},uPx:{value:.001},uD:{value:1},uV:{value:170},uTm:{value:0}},transparent:true,depthTest:false,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,
+    vertexShader:`attribute vec4 a; uniform vec2 uC,uN,uHd,uTan,uOc; uniform mat3 uCam; uniform float uF,uH,uPx,uD,uV,uTm; varying vec3 vC;
+void main(){ gl_PointSize=1.; gl_Position=vec4(2.,2.,2.,1.); vC=vec3(0.); float dn=distance(a.xy,uN), kp=uF>.5?smoothstep(${LP_R}.-1.2,${LP_R}.-.2,dn):1.-smoothstep(${LP_R}.-1.,${LP_R}.,dn); if(kp<.01) return;
+  vec2 d=a.xy-uC; float g2=dot(d,d); if(g2>9800.) return; vec3 r=vec3(d.x*uHd.x+d.y*uHd.y,-uH-g2/12742.,d.x*uHd.y-d.y*uHd.x), v=r*uCam; if(v.z<.015) return; vec2 p=v.xy/v.z/uTan; p+=uOc; if(abs(p.x)>1.1||abs(p.y)>1.1) return;
+  float D=length(r), f=D*uPx, s=max(.0036,f*.60), sz=clamp(s/f*2.5,1.9*uD,30.*uD), h=fract(sin(dot(a.xy,vec2(12.9898,78.233)))*43758.5453);
+  float pk=min(1.7,a.z*.000055/(s*s*3.1416))*exp(-D/uV)*(D>9.?.86+.14*sin(uTm*(5.+4.*h)+h*60.):1.);
+  vec3 c=a.w>1.5?vec3(.30,1.,.48):mix(vec3(1.,.60,.25),vec3(.90,.95,1.),clamp(a.w,0.,1.)); vC=c*pk*kp; gl_Position=vec4(p,0.,1.); gl_PointSize=sz; }`,
+    fragmentShader:`precision highp float; varying vec3 vC; void main(){ vec2 q=gl_PointCoord*2.-1.; float r=dot(q,q); if(r>1.) discard; gl_FragColor=vec4(vC*exp(-r*3.6),0.); }`});
+  const mk=()=>{ const p=new THREE.Points(g(),LMP.m), s=new THREE.Scene(); p.frustumCulled=false; s.add(p); return {p,s}; }; LMP.near=mk(); LMP.far=mk();
+}
+function lpSet(o,B){ const g=o.p.geometry; if(!o.at||o.at.array!==B.a){ if(o.at) g.dispose(); o.at=new THREE.BufferAttribute(B.a,4).setUsage(THREE.DynamicDrawUsage); g.setAttribute("a",o.at); g.setAttribute("position",o.at); } o.at.updateRange={offset:0,count:B.n*4}; o.at.needsUpdate=true; g.setDrawRange(0,B.n); }
+/* 离得最近的一片真实街道；快飞到了（300 公里以内）就先下载好，免得到了跟前才换上去 */
+function lampNear(P,pre){ const J=LMP.j; let b=null; if(J) for(const k in J.area){ const [lo,la,hx,hy]=J.area[k], x=(((P.lon-lo+540)%360)-180)*111.32*Math.cos(la*D2R), y=(P.lat-la)*110.95, d=Math.max(Math.abs(x)-hx,Math.abs(y)-hy); if(pre&&d<300) lampArea(k); if(!b||d<b.d) b={k,d,x,y}; } return b; }
+/* 坐下之前：那一刻窗外要是天黑，就等街道下好再拉开遮光板（最多等三秒） */
+async function lampWait(L,t){ const P=stAt(L,t), s=stDir(astro(P.ms).sun,P.lon,P.lat,P.hd); if(Math.asin(s[1])/D2R>-3) return; await lampIndex(); const b=lampNear(P); if(b&&b.d<42) await lampArea(b.k); }
+/* 每帧：在哪个区域，要不要重摆近处的灯 */
+function lampTick(S,P){
+  const J=LMP.j; if(!J){ lampIndex(); return null; } const b=lampNear(P,1); if(!b||b.d>42||P.h>12.5) return LMP.cur=null; const H=LMP.ar[b.k]; if(!H||!H.X) return LMP.cur=null; if(!LMP.m) lpInit(S);
+  if(LMP.fk!==b.k){ const B=LMP.bf||(LMP.bf=new LpBuf(6e4)); B.n=0; for(let i=0;i<H.S.length-1;i++) lpRoad(H,i,B,1); lpMinor(H,-H.hx/1e3,H.hx/1e3,-H.hy/1e3,H.hy/1e3,B,Math.max(4,H.lit/(LOWT()?6e4:12e4))); lpSet(LMP.far,B); LMP.fk=b.k; LMP.nc=null; LMP.nf=B.n; }
+  if(!LMP.nc||Math.hypot(LMP.nc[0]-b.x,LMP.nc[1]-b.y)>1.5){ const B=LMP.bn||(LMP.bn=new LpBuf(6e4)), R=LP_R+.3; B.n=0; for(let i=0;i<H.S.length-1;i++) if(Math.abs(H.CX[i]-b.x)<R+H.CR[i]&&Math.abs(H.CY[i]-b.y)<R+H.CR[i]) lpRoad(H,i,B,0); lpMinor(H,b.x-R,b.x+R,b.y-R,b.y+R,B,1); lpRunway(H,B); lpSet(LMP.near,B); LMP.nc=[b.x,b.y]; LMP.nn=B.n; }
+  b.H=H; { const t=performance.now(); if(LMP.fa!==b.k){ LMP.fa=b.k; LMP.f0=t; } if(S.jump) LMP.f0=t-1e4; b.f=Math.min(1,(t-LMP.f0)/900); } return LMP.cur=b;      /* 飞着飞着才下好的，用一秒钟慢慢换上；刚坐下或者拖了时间轴，直接就是真的 */
+}
+/* 画到一张单独的图里（按真实亮度相加），再由天空那一步一起压到屏幕的亮度范围，并让云挡住 */
+function lampDraw(S,P,A,o){
+  const u=LMP.m.uniforms, r=G.rp, pr=r.getPixelRatio(), hd=P.hd*D2R, w=Math.round(W*pr), h=Math.round(H*pr); if(!LMP.rt||LMP.rt.width!==w||LMP.rt.height!==h){ if(LMP.rt) LMP.rt.dispose(); LMP.rt=new THREE.WebGLRenderTarget(w,h,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,format:THREE.RGBAFormat,type:S.tt,depthBuffer:false,stencilBuffer:false}); }
+  u.uC.value.set(A.x,A.y); u.uN.value.set(LMP.nc[0],LMP.nc[1]); u.uHd.value.set(Math.sin(hd),Math.cos(hd)); u.uTan.value.set(o.tx,o.ty); u.uOc.value.set(o.oc[0],o.oc[1]); u.uCam.value.copy(o.cam); u.uH.value=Math.max(.008,P.agl!=null?P.agl+.008:P.h-P.el); u.uPx.value=o.px; u.uD.value=pr; u.uTm.value=performance.now()/1000%1000;
+  const ac=r.autoClear, t=LMP.rt; r.autoClear=false; t.scissorTest=true; for(const q of o.rects.length?o.rects:[[0,0,W,H]]){ t.scissor.set(Math.max(0,Math.floor(q[0]*pr)),Math.max(0,Math.floor(q[1]*pr)),Math.ceil(q[2]*pr)+1,Math.ceil(q[3]*pr)+1); r.setRenderTarget(t); r.setClearColor(0,0); r.clear(); u.uF.value=1; r.render(LMP.far.s,S.qc); u.uF.value=0; r.render(LMP.near.s,S.qc); } t.scissorTest=false; r.setRenderTarget(null); r.autoClear=ac; return t.texture;
+}
+/* 半路上的夜光：飞机周围九块瓦片拼成一张（每块 2.25 度） */
+function nightTick(S,P){
+  const J=LMP.j; if(!J) return null; const r=Math.floor((90-P.lat)/2.25), lo=((P.lon+180)%360+360)%360, c=Math.floor(lo/2.25), k=r+"_"+c; if(LMP.nk===k) return LMP.nt&&LMP.nt.ok===k?LMP.nt:null; LMP.nk=k; const v=++LMP.nv;
+  const L=[]; for(let i=-1;i<=1;i++) for(let j=-1;j<=1;j++){ const q=(r+i)+"_"+((c+j+160)%160); if(J.ns.has(q)) L.push([q,i+1,j+1]); }
+  Promise.all(L.map(([q,i,j])=>new Promise(z=>{ const im=new Image(); im.onload=()=>z([im,i,j]); im.onerror=()=>z(null); im.src="data/real/night/"+q+".webp"; }))).then(a=>{ if(v!==LMP.nv) return; const cv=LMP.cv||(LMP.cv=document.createElement("canvas")); cv.width=cv.height=1536; const x=cv.getContext("2d"); x.fillStyle="#000"; x.fillRect(0,0,1536,1536); a.forEach(q=>q&&x.drawImage(q[0],q[2]*512,q[1]*512)); if(!LMP.nt){ const t=new THREE.CanvasTexture(cv); t.generateMipmaps=false; t.minFilter=t.magFilter=THREE.LinearFilter; LMP.nt={t}; } LMP.nt.t.needsUpdate=true; LMP.nt.ok=k; LMP.nt.lo=(c-1)*2.25-180; LMP.nt.la=90-(r-1)*2.25; }); return null;
+}
+
 /* ================= 驾驶舱里的屏幕 =================
    六块显示屏、两块 MCDU、FCU 小窗、备用仪表和时钟，按空客的样子现场画，数字跟着飞机当时的位置、高度、时间走。
-   都画在一张 2048×1024 的画布上，由 pit.js 贴到仪表板上。发动机、油量这类日志里没有的数是按机型的常见值估的。 */
+   都画在一张 2048×1024 的画布上，由 pit.js 贴到仪表板上。
+   数从 data/real/航班.json 里来（tools/real 里算好的）：有记录的是那架飞机当时发出来的位置、高度、速度；风和气温是当天的气象资料；
+   转速、油耗、油量、重量是按真实的高度、速度、气温和日志上写的人数算的；没有记录也算不出来的（机油、振动、舱温）照空客的规矩显示 XX。 */
 const DU={W:"#e9ebee",G:"#22e335",C:"#27dff2",M:"#ee67ee",A:"#ff9c12",Y:"#f7ec2f",S:"#6b7279",K:"#000"};
 const DU_ICAO={HKG:"VHHH",HGH:"ZSHC",PVG:"ZSPD"}, DU_RWY={};      /* 实际用的跑道没有记，就空着 */
 const duF=(x,s,b)=>{ x.font=(b?"700 ":"400 ")+s+'px "B612 Mono",ui-monospace,Menlo,Consolas,monospace'; };
 function duT(x,t,X,Y,c,s,a,b){ duF(x,s||19,b); x.fillStyle=c; x.textAlign=a||"left"; x.textBaseline="middle"; x.fillText(t,X,Y); }
 const du2=n=>String(Math.floor(n)).padStart(2,"0"), du3=n=>String(((Math.round(n)%360)+360)%360||360).padStart(3,"0");
+/* 那一班的真实数据：进门前取一次，取不到就只剩按路线推算的位置，发动机那些全显示 XX */
+const DU_R={}; function ckReal(L){ const k=L.fl+"-"+L.date; if(DU_R[k]!==undefined) return Promise.resolve(DU_R[k]); return fetch("data/real/"+k+".json").then(r=>r.ok?r.json():null).then(j=>{ if(j) for(const w of ["alt_sel","sq"]){ const a=j.c[w]; if(!a) continue; const o=new Array(j.n).fill(null); a.forEach(([i,v],q)=>o.fill(v,i,q+1<a.length?a[q+1][0]:j.n)); j.c[w]=o; } return DU_R[k]=j||null; }).catch(()=>{ DU_R[k]=null; return null; }); }      /* 选定高度和应答机代码很少变，文件里只记从第几行起变成多少 */
+/* 某一刻的数：表格每隔 dt 秒一行，中间按比例算；角度要绕着 360 度算；空着的就是没有记录 */
+function duAt(R,ms){ const q=Math.max(0,Math.min(R.n-1.001,(ms/1000-R.t0)/R.dt)), i=Math.floor(q), f=q-i, o={}; for(const k in R.c){ const a=R.c[k][i], b=R.c[k][i+1]; if(a==null){ o[k]=null; continue; } if(b==null){ o[k]=a; continue; } if(k==="hd"||k==="tk"||k==="wd"){ const d=((b-a+540)%360)-180; o[k]=(a+d*f+360)%360; } else if(k==="alt_sel"||k==="sq") o[k]=a; else o[k]=a+(b-a)*f; } return o; }
 /* 飞机当时的状态 */
 function duState(L,P,t){
-  const crz=Math.round(P.hc*32.8084/10)*10, ft=P.h*3280.84*crz/(P.hc*32.8084), up=P.up, dn=P.dn, vs=up?Math.max(600,2600*P.cl+500):dn?Math.min(-600,2400*P.cl-300):0;
-  const T=Math.max(216.65,288.15-6.5*P.h), M=Math.min(.785,.36+.425*Math.min(1,P.h/9.4)), a=Math.sqrt(1.4*287.05*T)*1.94384, tas=M*a, rho=Math.pow(P.h>11?.2234*Math.exp(-(P.h-11)/6.34):Math.pow(1-6.5*P.h/288.15,5.2559),1), ias=Math.min(340,661.47*Math.sqrt(5*(Math.pow(rho*(Math.pow(1+.2*M*M,3.5)-1)+1,2/7)-1)));
-  return {L,P,ft,crz,vs,M,tas,ias,gs:tas+12,nm:P.left/1.852,eta:new Date(L.t1),utc:new Date(P.ms),sat:T-273.15,tat:T*(1+.2*M*M)-273.15,wide:/a330/.test(fam(L.type).k),pit:2.3+4.2*Math.max(0,P.cl)-1.8*Math.max(0,-P.cl),rol:.55*Math.sin(t*.21)+.16*Math.sin(t*.83+1),up,dn,t};
+  const R=DU_R[L.fl+"-"+L.date]||null, r=R?duAt(R,P.ms):null, wide=/a330/.test(fam(L.type).k);
+  const crz=R?R.fl*100:Math.round(P.hc*3.28084)*1000, ft=r&&r.ft!=null?r.ft:P.h*3280.84, up=P.up, dn=P.dn, vs=r&&r.vs!=null?r.vs:up?Math.max(600,2600*P.cl+500):dn?Math.min(-600,2400*P.cl-300):0;
+  const T=r&&r.sat!=null?r.sat+273.15:Math.max(216.65,288.15-6.5*P.h), M=r&&r.m!=null?r.m:Math.min(.785,.36+.425*Math.min(1,P.h/9.4)), a=Math.sqrt(1.4*287.05*T)*1.94384, tas=r&&r.tas!=null?r.tas:M*a;
+  const pr=ft>36089?.22336*Math.exp(-(ft-36089)/20806):Math.pow(1-ft/145442,5.2559), ias=r&&r.ias!=null?r.ias:661.47*Math.sqrt(5*(Math.pow(pr*(Math.pow(1+.2*M*M,3.5)-1)+1,2/7)-1));
+  return {L,P,R,r:r||{},ft,crz,vs,M,tas,ias,gs:r&&r.gs!=null?r.gs:tas,nm:r&&r.nm!=null?r.nm:P.left/1.852,eta:new Date(R?R.ta*1000:L.t1),utc:new Date(P.ms),sat:T-273.15,tat:T*(1+.2*M*M)-273.15,wide,hd:r&&r.hd!=null?r.hd:P.hd,pit:r&&r.pit!=null?r.pit:2.3+4.2*Math.max(0,P.cl)-1.8*Math.max(0,-P.cl),rol:(r&&r.rol!=null?r.rol:0)/4+.10*Math.sin(t*.21)+.05*Math.sin(t*.83+1),up:vs>350,dn:vs<-350,t,std:ft>(R&&R.ta_ft||9000),ph:duPh(L,P,ft,vs)};
 }
+/* 飞到哪一步了：0 起飞滑跑，1 刚离地，2 爬升，3 平飞，4 下降，5 最后进近，6 着陆滑跑。按空客自动飞行的规矩，屏幕顶上那一行随它变 */
+function duPh(L,P,ft,vs){ const q=(P.ms-L.t0)/(L.t1-L.t0), CH=window.CITY_H||{}, ag=ft-((CH[q<.5?L.a:L.b]||0)*3.28084); if(P.gd) return q<.5?0:6; if(q<.5&&ag<1500) return 1; if(q>.5&&ag<2600) return 5; return vs>350?2:vs<-350?4:3; }
+/* 自动驾驶选的高度：有记录用记录；平飞的时候就是正飞着的高度；别的时候没有记录 */
+const duSel=s=>s.r.alt_sel!=null?s.r.alt_sel:s.ph===3?Math.round(s.ft/100)*100:null, duAlt=v=>v>=9800?"FL"+duX(Math.round(v/100)):String(Math.round(v/100)*100);
+/* 没有记录的数：照空客的规矩，琥珀色的 XX */
+const duV=(x,v,f,X,Y,c,z,a)=>v==null||!isFinite(v)?duT(x,"XX",X,Y,DU.A,z,a):duT(x,f(v),X,Y,c,z,a);
 /* 主飞行显示：姿态、速度、高度、航向 */
 function duPFD(x,s){
   const cx=204,cy=262,k=6.1; x.save(); x.beginPath(); x.moveTo(98,166); x.quadraticCurveTo(cx,108,310,166); x.lineTo(310,358); x.quadraticCurveTo(cx,416,98,358); x.closePath(); x.clip();
@@ -7420,66 +7599,93 @@ function duPFD(x,s){
   /* 高度带 */
   x.save(); x.beginPath(); x.rect(334,136,64,252); x.clip(); x.fillStyle="#474d55"; x.fillRect(334,136,46,252); x.strokeStyle=DU.W; for(let v=Math.floor((s.ft-620)/100)*100;v<s.ft+620;v+=100){ const y=cy-(v-s.ft)*.21; x.beginPath(); x.moveTo(380,y); x.lineTo(388,y); x.stroke(); if(v%500===0) duT(x,duX(v/100),376,y,DU.W,18,"right"); } x.beginPath(); x.moveTo(380,136); x.lineTo(380,388); x.stroke(); x.restore();
   x.fillStyle="#000"; x.strokeStyle=DU.Y; x.lineWidth=2.4; x.beginPath(); x.moveTo(330,cy-16); x.lineTo(384,cy-16); x.lineTo(384,cy-27); x.lineTo(420,cy-27); x.lineTo(420,cy+27); x.lineTo(384,cy+27); x.lineTo(384,cy+16); x.lineTo(330,cy+16); x.closePath(); x.fill(); x.stroke(); duT(x,duX(s.ft/100),381,cy+1,DU.G,25,"right"); x.save(); x.beginPath(); x.rect(385,cy-25,34,50); x.clip(); { const f=(s.ft%100)/20, i=Math.floor(f), o=f-i; for(let j=-1;j<3;j++) duT(x,du2(((i+j)*20+100)%100),417,cy+1-(j-o)*21,DU.G,18,"right"); } x.restore();
-  duT(x,"FL"+duX(s.crz),368,s.dn?414:120,s.dn?DU.C:DU.C,20,"center"); { duT(x,"STD",368,438,DU.C,19,"center"); x.strokeStyle=DU.Y; x.lineWidth=2; x.strokeRect(345,426,46,24); }
+  { const v=duSel(s); if(v!=null) duT(x,duAlt(v),368,v<s.ft-60?408:120,DU.C,20,"center"); } { if(s.std){ duT(x,"STD",368,438,DU.C,19,"center"); x.strokeStyle=DU.Y; x.lineWidth=2; x.strokeRect(345,426,46,24); } else { const q=s.R&&s.R.qnh?s.R.qnh[s.nm<(s.L.km/1.852)/2?1:0]:null; duT(x,"QNH",334,438,DU.W,16); duV(x,q,v=>String(v),382,438,DU.C,18); } }
   /* 升降率 */
   x.fillStyle="#474d55"; x.beginPath(); x.moveTo(434,150); x.lineTo(450,150); x.lineTo(466,206); x.lineTo(466,318); x.lineTo(450,374); x.lineTo(434,374); x.fill(); x.fillStyle=DU.W; x.strokeStyle=DU.W; x.lineWidth=2.4; for(const v of [-6,-2,-1,1,2,6]){ const y=cy-Math.sign(v)*duVs(Math.abs(v)*1000); x.beginPath(); x.moveTo(434,y); x.lineTo(442,y); x.stroke(); duT(x,String(Math.abs(v)),431,y,DU.W,14,"right"); } { const y=cy-Math.sign(s.vs)*duVs(Math.abs(s.vs)); x.strokeStyle=DU.G; x.lineWidth=3.2; x.beginPath(); x.moveTo(442,y); x.lineTo(478,cy+(y-cy)*.45); x.stroke(); if(Math.abs(s.vs)>200) duT(x,du2(Math.abs(s.vs)/100),466,y+(s.vs>0?-14:14),DU.G,17,"center"); }
   /* 航向带 */
-  x.save(); x.beginPath(); x.rect(98,428,212,40); x.clip(); x.fillStyle="#474d55"; x.fillRect(98,428,212,40); x.strokeStyle=DU.W; x.lineWidth=2.2; for(let v=Math.floor((s.P.hd-26)/5)*5;v<s.P.hd+26;v+=5){ const X=cx+(v-s.P.hd)*4.5; x.beginPath(); x.moveTo(X,428); x.lineTo(X,428+(v%10===0?11:6)); x.stroke(); if(v%10===0) duT(x,String((((v/10)%36)+36)%36),X,452,DU.W,v%30===0?20:16,"center"); } x.restore(); x.strokeStyle=DU.Y; x.lineWidth=3.4; x.beginPath(); x.moveTo(cx,418); x.lineTo(cx,440); x.stroke(); x.fillStyle=DU.G; x.beginPath(); x.moveTo(cx+4,430); x.lineTo(cx+9,437); x.lineTo(cx+4,444); x.lineTo(cx-1,437); x.fill();
+  x.save(); x.beginPath(); x.rect(98,428,212,40); x.clip(); x.fillStyle="#474d55"; x.fillRect(98,428,212,40); x.strokeStyle=DU.W; x.lineWidth=2.2; for(let v=Math.floor((s.hd-26)/5)*5;v<s.hd+26;v+=5){ const X=cx+(v-s.hd)*4.5; x.beginPath(); x.moveTo(X,428); x.lineTo(X,428+(v%10===0?11:6)); x.stroke(); if(v%10===0) duT(x,String((((v/10)%36)+36)%36),X,452,DU.W,v%30===0?20:16,"center"); } x.restore(); x.strokeStyle=DU.Y; x.lineWidth=3.4; x.beginPath(); x.moveTo(cx,418); x.lineTo(cx,440); x.stroke(); x.fillStyle=DU.G; x.beginPath(); x.moveTo(cx+4,430); x.lineTo(cx+9,437); x.lineTo(cx+4,444); x.lineTo(cx-1,437); x.fill();
   /* 最上面一行：现在由谁在飞 */
-  x.strokeStyle="#8b9096"; x.lineWidth=1.8; for(const X of [116,222,318,402]){ x.beginPath(); x.moveTo(X,20); x.lineTo(X,96); x.stroke(); } duT(x,s.up?"THR CLB":s.dn?"THR IDLE":"MACH",68,33,s.up||s.dn?DU.W:DU.G,18,"center"); duT(x,s.up?"CLB":s.dn?"DES":"ALT CRZ",169,33,DU.G,18,"center"); if(s.up) duT(x,"ALT",169,58,DU.C,18,"center"); duT(x,"NAV",270,33,DU.G,18,"center"); if(s.dn&&s.nm<60) duT(x,"G/S LOC",270,58,DU.C,16,"center"); duT(x,"AP1",444,33,DU.W,18,"center"); duT(x,"1FD2",444,58,DU.W,18,"center"); duT(x,"A/THR",444,83,DU.W,18,"center");
+  x.strokeStyle="#8b9096"; x.lineWidth=1.8; for(const X of [116,222,318,402]){ x.beginPath(); x.moveTo(X,20); x.lineTo(X,96); x.stroke(); } const F=[["MAN FLX",,"SRS",,"RWY",],["MAN FLX",,"SRS","ALT","NAV",],["THR CLB",,"CLB","ALT","NAV",],["MACH",,s.ft>s.crz-400?"ALT CRZ":"ALT",,"NAV",],["THR IDLE",,"DES","ALT","NAV",s.nm<60?"LOC":""],["SPEED",,"G/S",,"LOC",],["",,"ROLL OUT",,"",]][s.ph], Q=(t,X,y,c)=>t&&duT(x,t,X,y,c,18,"center");
+  Q(s.ph===3&&s.ft<26000?"SPEED":F[0],68,33,s.ph<2||s.ph===2||s.ph===4?DU.W:DU.G); Q(F[2],169,33,DU.G); Q(F[3],169,58,DU.C); Q(F[4],270,33,DU.G); Q(F[5],270,58,DU.C); if(s.ph>1&&s.ph<6) duT(x,"AP1",444,33,DU.W,18,"center"); duT(x,"1FD2",444,58,DU.W,18,"center"); if(s.ph<6) duT(x,"A/THR",444,83,s.ph<2?DU.C:DU.W,18,"center");
 }
 const duX=v=>String(Math.max(0,Math.floor(v))).padStart(3,"0"), duVs=v=>v<1000?v*.055:v<2000?55+(v-1000)*.026:Math.min(100,81+(v-2000)*.005);
 /* 导航显示：航路、罗盘弧、距离圈 */
 function duND(x,s){
-  const cx=236,cy=404,R=306, rg=[20,40,80,160,320].find(r=>r>=Math.min(320,s.nm*1.02))||320, k=R/rg, hd=s.P.hd; x.save(); x.beginPath(); x.rect(14,14,484,484); x.clip();
+  const cx=236,cy=404,R=306, rg=[20,40,80,160,320].find(r=>r>=Math.min(320,s.nm*1.02))||320, k=R/rg, hd=s.hd; x.save(); x.beginPath(); x.rect(14,14,484,484); x.clip();
   /* 航路：从现在到目的地的大圆，按飞机的航向摆正 */
-  const pr=(lo,la)=>{ const dx=(((lo-s.P.lon+540)%360)-180)*60*Math.cos((la+s.P.lat)/2*D2R), dy=(la-s.P.lat)*60, h=hd*D2R; return [cx+(dx*Math.cos(h)-dy*Math.sin(h))*k,cy-(dx*Math.sin(h)+dy*Math.cos(h))*k]; };
-  x.strokeStyle=DU.G; x.lineWidth=2.8; x.beginPath(); for(let i=0;i<=40;i++){ const g=s.L.interp(Math.min(1,s.P.k+(1-s.P.k)*i/40)), q=pr(g[0],g[1]); i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]); } x.stroke();
-  const n=Math.max(2,Math.round(s.nm/(rg*.34))); for(let i=1;i<n;i++){ const g=s.L.interp(s.P.k+(1-s.P.k)*i/n), q=pr(g[0],g[1]); if(Math.hypot(q[0]-cx,q[1]-cy)>R-14) continue; x.strokeStyle=DU.G; x.lineWidth=2.2; x.beginPath(); x.moveTo(q[0],q[1]-8); x.lineTo(q[0]+7,q[1]); x.lineTo(q[0],q[1]+8); x.lineTo(q[0]-7,q[1]); x.closePath(); x.stroke(); duT(x,duWp(s.L,i),q[0]+13,q[1]-9,DU.G,16); }
+  const la0=s.r.la!=null?s.r.la:s.P.lat, lo0=s.r.lo!=null?s.r.lo:s.P.lon, pr=(lo,la)=>{ const dx=(((lo-lo0+540)%360)-180)*60*Math.cos((la+la0)/2*D2R), dy=(la-la0)*60, h=hd*D2R; return [cx+(dx*Math.cos(h)-dy*Math.sin(h))*k,cy-(dx*Math.sin(h)+dy*Math.cos(h))*k]; };
+  x.strokeStyle=DU.G; x.lineWidth=2.8; x.beginPath(); { let st=0; for(const g of duPath(s)){ const q=pr(g[0],g[1]); st++?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]); } } x.stroke();
+  for(const w of duWps(s)){ const q=pr(w[2],w[1]), d=Math.hypot(q[0]-cx,q[1]-cy); if(d>R-14||d<14) continue; if(w[4]){ /* 爬升顶点、下降顶点：一个折弯的箭头 */ x.strokeStyle=DU.W; x.lineWidth=2.2; x.beginPath(); const e=w[4]; x.moveTo(q[0]-9,q[1]+(e>0?7:-7)); x.lineTo(q[0],q[1]); x.lineTo(q[0]+11,q[1]); x.stroke(); continue; } const nx=w[5], c=nx?DU.W:DU.G; x.strokeStyle=c; x.lineWidth=2.2; x.beginPath(); x.moveTo(q[0],q[1]-8); x.lineTo(q[0]+7,q[1]); x.lineTo(q[0],q[1]+8); x.lineTo(q[0]-7,q[1]); x.closePath(); x.stroke(); duT(x,w[0],q[0]+13,q[1]-9,c,16); }
   { const c=CITIES[s.L.b], q=pr(c.lon,c.lat); if(Math.hypot(q[0]-cx,q[1]-cy)<R+30){ x.strokeStyle=DU.W; x.lineWidth=2.4; x.beginPath(); for(let a=0;a<4;a++){ const z=a*Math.PI/4; x.moveTo(q[0]-9*Math.cos(z),q[1]-9*Math.sin(z)); x.lineTo(q[0]+9*Math.cos(z),q[1]+9*Math.sin(z)); } x.stroke(); duT(x,DU_ICAO[s.L.b]||s.L.b,q[0]+15,q[1]-8,DU.W,17); } }
   /* 罗盘弧 */
   x.fillStyle="#000"; x.beginPath(); x.rect(0,0,512,512); x.arc(cx,cy,R,0,Math.PI*2,true); x.fill("evenodd"); x.strokeStyle=DU.W; x.lineWidth=2.4; x.beginPath(); x.arc(cx,cy,R,-Math.PI*.80,-Math.PI*.20); x.stroke(); for(let d=0;d<360;d+=5){ const a=((d-hd+540)%360)-180; if(Math.abs(a)>54) continue; const q=(a-90)*D2R, e=d%10===0?16:8; x.beginPath(); x.moveTo(cx+Math.cos(q)*R,cy+Math.sin(q)*R); x.lineTo(cx+Math.cos(q)*(R+e),cy+Math.sin(q)*(R+e)); x.stroke(); if(d%10===0){ x.save(); x.translate(cx+Math.cos(q)*(R+31),cy+Math.sin(q)*(R+31)); x.rotate(a*D2R); duT(x,String(d/10),0,0,DU.W,d%30===0?22:16,"center"); x.restore(); } }
   x.strokeStyle=DU.W; x.lineWidth=1.8; x.setLineDash([9,11]); for(const f of [.25,.5,.75]){ x.beginPath(); x.arc(cx,cy,R*f,-Math.PI*(f<.3?1:.84),-Math.PI*(f<.3?0:.16)); x.stroke(); } x.setLineDash([]); duT(x,String(rg/2),cx-R*.5*.90-4,cy-R*.5*.44,DU.C,17,"right"); duT(x,String(rg),cx-R*.90,cy-R*.40,DU.C,17,"right");
   x.strokeStyle=DU.Y; x.lineWidth=5; x.beginPath(); x.moveTo(cx,cy-R-8); x.lineTo(cx,cy-R+20); x.stroke(); x.lineWidth=5.4; x.beginPath(); x.moveTo(cx,cy-20); x.lineTo(cx,cy+30); x.moveTo(cx-27,cy); x.lineTo(cx+27,cy); x.moveTo(cx-11,cy+25); x.lineTo(cx+11,cy+25); x.stroke();
-  duT(x,"GS",20,34,DU.W,17); duT(x,String(Math.round(s.gs)),52,34,DU.G,21); duT(x,"TAS",104,34,DU.W,17); duT(x,String(Math.round(s.tas)),146,34,DU.G,21); duT(x,"262/18",20,62,DU.G,19); x.save(); x.translate(34,90); x.rotate((262-hd+180)*D2R); x.strokeStyle=DU.G; x.lineWidth=2.4; x.beginPath(); x.moveTo(0,14); x.lineTo(0,-14); x.lineTo(-5,-6); x.moveTo(0,-14); x.lineTo(5,-6); x.stroke(); x.restore();
+  duT(x,"GS",20,34,DU.W,17); duT(x,String(Math.round(s.gs)),52,34,DU.G,21); duT(x,"TAS",104,34,DU.W,17); duT(x,String(Math.round(s.tas)),146,34,DU.G,21); if(s.r.wd!=null) duT(x,du3(s.r.wd)+"/"+String(Math.round(s.r.ws)),20,62,DU.G,19); else duT(x,"---/--",20,62,DU.G,19); if(s.r.wd!=null){ x.save(); x.translate(34,90); x.rotate((s.r.wd-hd+180)*D2R); x.strokeStyle=DU.G; x.lineWidth=2.4; x.beginPath(); x.moveTo(0,14); x.lineTo(0,-14); x.lineTo(-5,-6); x.moveTo(0,-14); x.lineTo(5,-6); x.stroke(); x.restore(); }
   duT(x,DU_ICAO[s.L.b]||s.L.b,392,34,DU.G,20,"right"); duT(x,du3(hd)+"°",490,34,DU.G,20,"right"); duT(x,s.nm<20?s.nm.toFixed(1):String(Math.round(s.nm)),456,61,DU.G,22,"right"); duT(x,"NM",490,62,DU.C,16,"right"); duT(x,du2(s.eta.getUTCHours())+":"+du2(s.eta.getUTCMinutes()),490,88,DU.G,20,"right"); x.restore();
 }
-/* 航路点的名字：真实航路没有记下来，用“第几个点”代替，不编五字代码 */
-const duWp=(L,i)=>"WPT"+du2(i);
-/* 上面的中央屏：发动机 */
-function duEWD(x,s){
-  const n1=s.up?88.6:s.dn?34.2:83.4, egt=s.up?612:s.dn?402:548, n2=s.up?94.1:s.dn?68.0:89.9, ff=(s.wide?2.5:1)*(s.up?2350:s.dn?340:1160), fob=(s.wide?5.6:2.5)*1000+(s.nm*(s.wide?11.2:5.6)), w=i=>Math.sin(s.t*.7+i*2)*.06;
-  const dial=(X,Y,v,m,t)=>{ const A=q=>(160+q*200)*D2R; x.strokeStyle=DU.W; x.lineWidth=3; x.beginPath(); x.arc(X,Y,48,A(0),A(.92)); x.stroke(); x.strokeStyle="#f03a2a"; x.lineWidth=5; x.beginPath(); x.arc(X,Y,48,A(.92),A(1.04)); x.stroke(); x.strokeStyle=DU.W; x.lineWidth=2; for(const q of [.2,.4,.6,.8]){ x.beginPath(); x.moveTo(X+Math.cos(A(q))*48,Y+Math.sin(A(q))*48); x.lineTo(X+Math.cos(A(q))*40,Y+Math.sin(A(q))*40); x.stroke(); } const q=A(v/m); x.strokeStyle=DU.G; x.lineWidth=4; x.beginPath(); x.moveTo(X+Math.cos(q)*14,Y+Math.sin(q)*14); x.lineTo(X+Math.cos(q)*54,Y+Math.sin(q)*54); x.stroke(); duT(x,t,X+34,Y+17,DU.G,23,"right"); };
-  dial(118,92,n1+w(0),110,(n1+w(0)).toFixed(1)); dial(286,92,n1-.2+w(1),110,(n1-.2+w(1)).toFixed(1)); duT(x,"N1",202,78,DU.W,19,"center"); duT(x,"%",202,102,DU.C,17,"center"); dial(118,206,egt,1000,String(egt)); dial(286,206,egt+4,1000,String(egt+4)); duT(x,"EGT",202,190,DU.W,19,"center"); duT(x,"°C",202,214,DU.C,17,"center");
-  duT(x,n2.toFixed(1),144,276,DU.G,22,"right"); duT(x,(n2+.1).toFixed(1),312,276,DU.G,22,"right"); duT(x,"N2",202,266,DU.W,18,"center"); duT(x,"%",202,287,DU.C,16,"center"); duT(x,String(Math.round(ff/10)*10),144,322,DU.G,22,"right"); duT(x,String(Math.round(ff/10)*10+10),312,322,DU.G,22,"right"); duT(x,"FF",202,312,DU.W,18,"center"); duT(x,"KG/H",202,333,DU.C,15,"center");
-  if(s.up) duT(x,"CLB",400,46,DU.C,21,"center"); if(s.up) duT(x,"89.0%",400,72,DU.G,20,"center"); duT(x,"FOB",386,312,DU.W,16,"right"); duT(x,String(Math.round(fob/10)*10),460,312,DU.G,20,"right"); duT(x,"KG",490,313,DU.C,14,"right"); x.strokeStyle=DU.W; x.lineWidth=2.4; { const X=428,Y=196; x.strokeRect(X-10,Y-6,20,12); for(const [a,b] of [[-26,10],[-42,20],[26,10],[42,20]]){ x.fillStyle=DU.W; x.fillRect(X+a-3,Y+b-3,6,6); } duT(x,"S",X-40,Y-14,DU.W,17,"center"); duT(x,"F",X+40,Y-14,DU.W,17,"center"); duT(x,"FLAP",X,Y+34,DU.W,17,"center"); }
-  x.strokeStyle=DU.W; x.lineWidth=2.4; x.beginPath(); x.moveTo(20,366); x.lineTo(306,366); x.moveTo(334,366); x.lineTo(492,366); x.moveTo(320,378); x.lineTo(320,478); x.stroke(); duT(x,"SEAT BELTS",26,392,DU.G,20); duT(x,"NO SMOKING",26,418,DU.G,20); if(s.dn&&s.nm<70) duT(x,"LDG LT",340,392,DU.G,20);
+/* 从现在到目的地的航迹，和路上的点。点的名字取自公开的导航库里离航迹最近的那几个，[名字, 纬度, 经度, 几点到, 1 爬升顶点 / -1 下降顶点] */
+function duPath(s){ const R=s.R, o=[]; if(R&&R.c.la){ const q=(s.P.ms/1000-R.t0)/R.dt, i0=Math.max(0,Math.ceil(q)), st=Math.max(1,Math.round((R.n-i0)/60)); o.push([s.r.lo,s.r.la]); for(let i=i0;i<R.n;i+=st) o.push([R.c.lo[i],R.c.la[i]]); o.push([R.c.lo[R.n-1],R.c.la[R.n-1]]); return o; } for(let i=0;i<=40;i++) o.push(s.L.interp(Math.min(1,s.P.k+(1-s.P.k)*i/40))); return o; }
+function duWps(s){ if(!s.R||!s.R.wp) return []; const n=s.P.ms/1000, a=s.R.wp.filter(w=>w[3]>n).map(w=>w.slice(0,5)), f=a.find(w=>!w[4]); if(f) f[5]=1; return a; }
+/* 上面的中央屏：发动机。A321neo（LEAP-1A）以 N1 为主，A330（Trent 700）以 EPR 为主、另外显示 N1 和 N3 */
+function duDial(x,X,Y,R,a0,a1,v,m0,m1,red,ticks,lab){
+  const A=q=>(a0+Math.max(-.02,Math.min(1.03,q))*(a1-a0))*D2R, q=v==null?null:(v-m0)/(m1-m0), L=(f,r0,r1)=>{ x.beginPath(); x.moveTo(X+Math.cos(A(f))*r0,Y+Math.sin(A(f))*r0); x.lineTo(X+Math.cos(A(f))*r1,Y+Math.sin(A(f))*r1); x.stroke(); };
+  x.lineWidth=2.8; x.strokeStyle=v==null?DU.A:DU.W; x.beginPath(); x.arc(X,Y,R,A(0),A(red||1)); x.stroke(); if(v==null) return; if(red){ x.strokeStyle="#f03a2a"; x.lineWidth=4.4; x.beginPath(); x.arc(X,Y,R,A(red),A(1)); x.stroke(); }
+  x.strokeStyle=DU.W; x.lineWidth=2; for(const t of ticks) L((t-m0)/(m1-m0),R,R-7); for(const [t,l] of lab){ const f=A((t-m0)/(m1-m0)); duT(x,l,X+Math.cos(f)*(R-17),Y+Math.sin(f)*(R-17),DU.W,15,"center"); } x.strokeStyle=DU.G; x.lineWidth=4; L(q,6,R+6);
 }
-/* 下面的中央屏：巡航页 */
+const duClean=(x,X,Y)=>{ x.strokeStyle="#8b9096"; x.lineWidth=2.4; x.beginPath(); x.moveTo(X-13,Y+5); x.lineTo(X-8,Y-6); x.lineTo(X+8,Y-5); x.lineTo(X+14,Y+7); x.closePath(); x.stroke(); };      /* 襟翼、缝翼都收着：只剩一个小小的翼型 */
+const f0=v=>String(Math.round(v)), f1=v=>v.toFixed(1), f3=v=>v.toFixed(3), fT=v=>String(Math.round(v/10)*10);
+function duEWD(x,s){
+  const r=s.r, lim=s.ph===2?"CLB":null;
+  if(s.wide){      /* 排法照 A330 罗罗发动机的：EPR、EGT、N1 三排表，外侧是油耗和 N3 */
+    const A=[[158,-1],[354,1]]; for(const [X,d] of A){
+      duDial(x,X,82,46,128,372,r.epr,.95,1.8,0,[1,1.1,1.2,1.3,1.4,1.5,1.6,1.7],[[1,"1"],[1.4,"1.4"]]); x.strokeStyle="#6b7279"; x.lineWidth=1.6; x.strokeRect(X-2,94,60,24); duV(x,r.epr,f3,X+54,107,DU.G,20,"right");
+      duDial(x,X,186,44,180,360,r.egt,0,1000,.9,[500],[]); x.strokeStyle="#6b7279"; x.strokeRect(X-20,160,42,24); duV(x,r.egt,f0,X,173,DU.G,20,"center");
+      duDial(x,X,262,46,150,372,r.n1,0,110,.9,[20,40,60,80,100],[[60,"6"],[100,"10"]]); duV(x,r.n1,f1,X+56,278,DU.G,20,"right");
+      const Z=d<0?16:452; duT(x,"FF",Z,172,DU.W,17); duT(x,"KG/H",Z+26,173,DU.C,13); duV(x,r.ff,fT,Z+46,194,DU.G,20,"right"); duT(x,"N3",Z,246,DU.W,17); duT(x,"%",Z+28,247,DU.C,15); duV(x,r.n3,f1,Z+50,268,DU.G,20,"right"); }
+    duT(x,"EPR",256,66,DU.W,19,"center"); duT(x,"EGT",256,162,DU.W,19,"center"); duT(x,"°C",256,184,DU.C,15,"center"); duT(x,"N1",256,250,DU.W,19,"center"); duT(x,"%",256,271,DU.C,15,"center"); if(lim) duT(x,lim,474,30,DU.C,20,"center");
+    duT(x,"FOB :",14,336,DU.W,18); duV(x,r.fob,v=>String(Math.round(v/20)*20),138,336,DU.G,20,"right"); duT(x,"KG",148,337,DU.C,15); duClean(x,372,330); x.strokeStyle=DU.W; x.lineWidth=2.4; x.beginPath(); x.moveTo(10,360); x.lineTo(304,360); x.moveTo(350,360); x.lineTo(502,360); x.moveTo(328,372); x.lineTo(328,488); x.stroke();
+  } else {
+    for(const X of [118,286]){ duDial(x,X,92,48,150,372,r.n1,0,110,.915,[20,40,60,80,100],[[50,"5"],[100,"10"]]); duV(x,r.n1,f1,X+50,112,DU.G,22,"right"); duDial(x,X,214,46,180,360,r.egt,0,1200,.885,[600],[]); duV(x,r.egt,f0,X,204,DU.G,21,"center"); duV(x,r.n2,f1,X+28,276,DU.G,22,"right"); duV(x,r.ff,fT,X+28,322,DU.G,22,"right"); }
+    duT(x,"N1",202,78,DU.W,19,"center"); duT(x,"%",202,102,DU.C,17,"center"); duT(x,"EGT",202,190,DU.W,19,"center"); duT(x,"°C",202,214,DU.C,17,"center"); duT(x,"N2",202,266,DU.W,18,"center"); duT(x,"%",202,287,DU.C,16,"center"); duT(x,"FF",202,312,DU.W,18,"center"); duT(x,"KG/H",202,333,DU.C,15,"center"); if(lim) duT(x,lim,424,46,DU.C,21,"center");
+    duT(x,"FOB",386,322,DU.W,16,"right"); duV(x,r.fob,fT,460,322,DU.G,20,"right"); duT(x,"KG",490,323,DU.C,14,"right"); duClean(x,430,206); x.strokeStyle=DU.W; x.lineWidth=2.4; x.beginPath(); x.moveTo(20,366); x.lineTo(306,366); x.moveTo(334,366); x.lineTo(492,366); x.moveTo(320,378); x.lineTo(320,478); x.stroke(); }
+}
+/* 下面的中央屏：巡航页。烧了多少油、客舱高度和压差是算的，机油、振动、舱温没有记录 */
 function duSD(x,s){
-  const u=(s.wide?2.6:1)*Math.max(40,(s.L.km*s.P.k)*1.55), ca=s.up||s.dn?Math.min(6800,s.ft*.2):6800; duT(x,"CRUISE",34,34,DU.W,22); x.strokeStyle=DU.W; x.lineWidth=2; x.beginPath(); x.moveTo(33,48); x.lineTo(114,48); x.stroke(); duT(x,"ENG",60,76,DU.W,17); duT(x,"F.USED",256,86,DU.W,18,"center"); duT(x,"KG",256,107,DU.C,15,"center"); duT(x,String(Math.round(u/10)*10),180,98,DU.G,22,"right"); duT(x,String(Math.round(u/10)*10+10),396,98,DU.G,22,"right"); duT(x,"OIL",256,136,DU.W,18,"center"); duT(x,"QT",256,157,DU.C,15,"center"); duT(x,"15.4",180,148,DU.G,22,"right"); duT(x,"15.7",396,148,DU.G,22,"right"); duT(x,"VIB (N1)",256,186,DU.W,17,"center"); duT(x,"0.2",180,186,DU.G,21,"right"); duT(x,"0.3",396,186,DU.G,21,"right"); duT(x,"(N2)",274,212,DU.W,17,"center"); duT(x,"0.3",180,212,DU.G,21,"right"); duT(x,"0.2",396,212,DU.G,21,"right");
-  duT(x,"AIR",60,246,DU.W,17); duT(x,"LDG ELEV",222,250,DU.W,17); duT(x,"AUTO",330,250,DU.G,18); duT(x,String(Math.round(((window.CITY_H||{})[s.L.b]||0)*3.28/10)*10),446,250,DU.G,21,"right"); duT(x,"FT",482,251,DU.C,15,"right"); duT(x,"ΔP",60,292,DU.W,19); duT(x,(s.up||s.dn?Math.min(8.1,s.ft/4600):8.1).toFixed(1),168,292,DU.G,22,"right"); duT(x,"PSI",212,293,DU.C,15,"right"); duT(x,"CAB V/S",330,286,DU.W,17); duT(x,"FT/MIN",330,306,DU.C,14); duT(x,s.up?"+350":s.dn?"-300":"0",478,296,DU.G,21,"right"); duT(x,"CAB ALT",330,334,DU.W,17); duT(x,"FT",330,354,DU.C,14); duT(x,String(Math.round(ca/10)*10),478,344,DU.G,21,"right"); duT(x,"CKPT",84,340,DU.W,15,"center"); duT(x,"FWD",164,340,DU.W,15,"center"); duT(x,"AFT",244,340,DU.W,15,"center"); duT(x,"22",84,364,DU.G,20,"center"); duT(x,"23",164,364,DU.G,20,"center"); duT(x,"23",244,364,DU.G,20,"center");
-  x.strokeStyle=DU.W; x.lineWidth=2.2; x.beginPath(); x.moveTo(18,398); x.lineTo(494,398); x.moveTo(172,404); x.lineTo(172,484); x.moveTo(338,404); x.lineTo(338,484); x.stroke(); const n=v=>(v>=0?"+":"-")+Math.abs(Math.round(v)); duT(x,"TAT",26,424,DU.W,17); duT(x,n(s.tat),118,424,DU.G,20,"right"); duT(x,"°C",158,424,DU.C,15,"right"); duT(x,"SAT",26,456,DU.W,17); duT(x,n(s.sat),118,456,DU.G,20,"right"); duT(x,"°C",158,456,DU.C,15,"right"); duT(x,du2(s.utc.getUTCHours()),232,456,DU.G,23,"right"); duT(x,"H",254,457,DU.C,16,"center"); duT(x,du2(s.utc.getUTCMinutes()),276,456,DU.G,21); duT(x,"GW",346,424,DU.W,17); duT(x,String(Math.round(((s.wide?182000:66400)-u)/100)*100),452,424,DU.G,20,"right"); duT(x,"KG",488,425,DU.C,15,"right");
+  const r=s.r, N=s.wide?["(N1)","(N2)","(N3)"]:["(N1)","(N2)"]; duT(x,"CRUISE",34,34,DU.W,22); x.strokeStyle=DU.W; x.lineWidth=2; x.beginPath(); x.moveTo(33,48); x.lineTo(114,48); x.stroke(); duT(x,"ENG",60,76,DU.W,17); duT(x,"F.USED",256,86,DU.W,18,"center"); duT(x,"KG",256,107,DU.C,15,"center"); for(const X of [180,396]) duV(x,r.fu,fT,X,98,DU.G,22,"right");
+  duT(x,"OIL",256,134,DU.W,18,"center"); duT(x,"QT",256,154,DU.C,15,"center"); for(const X of [180,396]) duT(x,"XX",X,145,DU.A,22,"right"); N.forEach((n,i)=>{ const y=(s.wide?178:184)+i*(s.wide?20:26); if(!i) duT(x,"VIB",226,y,DU.W,17,"center"); duT(x,n,i?256:270,y,DU.W,16,"center"); for(const X of [180,396]) duT(x,"XX",X,y,DU.A,20,"right"); });
+  duT(x,"AIR",60,246,DU.W,17); duT(x,"LDG ELEV",222,250,DU.W,17); duT(x,"AUTO",330,250,DU.G,18); duT(x,String(Math.round(((window.CITY_H||{})[s.L.b]||0)*3.28/10)*10),446,250,DU.G,21,"right"); duT(x,"FT",482,251,DU.C,15,"right"); duT(x,"ΔP",60,292,DU.W,19); duV(x,r.dp,f1,168,292,DU.G,22,"right"); duT(x,"PSI",212,293,DU.C,15,"right"); duT(x,"CAB V/S",330,286,DU.W,17); duT(x,"FT/MIN",330,306,DU.C,14); duV(x,r.cv,v=>String(Math.round(v/50)*50),478,296,DU.G,21,"right"); duT(x,"CAB ALT",330,334,DU.W,17); duT(x,"FT",330,354,DU.C,14); duV(x,r.ca,v=>String(Math.round(v/50)*50),478,344,DU.G,21,"right"); [["CKPT",84],["FWD",164],["AFT",244]].forEach(([n,X])=>{ duT(x,n,X,340,DU.W,15,"center"); duT(x,"XX",X,364,DU.A,20,"center"); });
+  x.strokeStyle=DU.W; x.lineWidth=2.2; x.beginPath(); x.moveTo(18,398); x.lineTo(494,398); x.moveTo(172,404); x.lineTo(172,484); x.moveTo(338,404); x.lineTo(338,484); x.stroke(); const n=v=>(v>=0?"+":"-")+Math.abs(Math.round(v)); duT(x,"TAT",26,424,DU.W,17); duT(x,n(s.tat),118,424,DU.G,20,"right"); duT(x,"°C",158,424,DU.C,15,"right"); duT(x,"SAT",26,456,DU.W,17); duT(x,n(s.sat),118,456,DU.G,20,"right"); duT(x,"°C",158,456,DU.C,15,"right"); duT(x,du2(s.utc.getUTCHours()),232,456,DU.G,23,"right"); duT(x,"H",254,457,DU.C,16,"center"); duT(x,du2(s.utc.getUTCMinutes()),276,456,DU.G,21); duT(x,"GW",346,424,DU.W,17); duV(x,r.gw,v=>String(Math.round(v/100)*100),452,424,DU.G,20,"right"); duT(x,"KG",488,425,DU.C,15,"right");
 }
 /* 中间台子上的两块小屏：飞行计划 */
 function duMCDU(x,s){
-  x.scale(1,1.25); const L=s.L, z=d=>du2(d.getUTCHours())+du2(d.getUTCMinutes()), A=DU_ICAO[L.a]||L.a, B=(DU_ICAO[L.b]||L.b)+(DU_RWY[L.b]||""), dep=new Date(L.t0), n=4; duT(x,"FROM",40,28,DU.W,17); duT(x,"CPA"+L.fl.replace(/\D/g,""),488,20,DU.W,17,"right"); duT(x,A+(DU_RWY[L.a]||""),24,62,DU.G,23); duT(x,z(dep),236,62,DU.G,23); duT(x,"---/ ---",488,62,DU.G,21,"right"); duT(x,"UTC",250,38,DU.W,14); duT(x,"SPD/ALT",470,40,DU.W,14,"right");
-  for(let i=1;i<=n;i++){ const q=i/(n+1), T=new Date(L.t0+(L.t1-L.t0)*q), P=stAt(L,q), y=62+i*50; duT(x,duWp(L,i),24,y,q<s.P.k?DU.S:DU.G,23); duT(x,z(T),236,y,q<s.P.k?DU.S:DU.G,23); duT(x,".78/FL"+duX(P.h/P.hc*s.crz),488,y,q<s.P.k?DU.S:DU.M,20,"right"); duT(x,Math.round(L.km*(1/(n+1))/1.852)+"NM",440,y-23,DU.G,13,"right"); }
-  duT(x,"DEST",36,330,DU.W,15); duT(x,"TIME",240,330,DU.W,15); duT(x,"DIST",340,330,DU.W,15); duT(x,"EFOB",436,330,DU.W,15); duT(x,B,24,356,DU.W,23); duT(x,z(s.eta),236,356,DU.W,23); duT(x,String(Math.round(s.nm)),392,356,DU.W,23,"right"); duT(x,s.wide?"6.2":"2.9",488,356,DU.W,23,"right");
+  x.scale(1,1.25); const L=s.L, R=s.R, z=d=>du2(d.getUTCHours())+du2(d.getUTCMinutes()), A=DU_ICAO[L.a]||L.a, B=DU_ICAO[L.b]||L.b, now=s.P.ms/1000, fl=f=>f>=9800?"FL"+duX(f/100):String(Math.round(f/10)*10);
+  const W=R&&R.wp?R.wp:[], dep=[A,0,0,R?R.to:L.t0/1000,0], rest=W.filter(w=>w[3]>now), first=rest.length>=W.length?[dep]:[], past=W.filter(w=>w[3]<=now).slice(-1), list=[...first,...past,...rest].slice(0,5);
+  duT(x,(DU_CS[L.al]||L.al)+L.fl.replace(/^[A-Z0-9]{2}/,""),488,13,DU.W,16,"right"); duT(x,"FROM",40,35,DU.W,14); duT(x,"UTC",262,35,DU.W,14,"center"); duT(x,"SPD/ALT",470,35,DU.W,14,"right"); if(!list.length) list.push(dep);
+  list.forEach((w,i)=>{ const y=62+i*52, on=w[3]<=now, c=on?DU.S:i===(list.findIndex(q=>q[3]>now))?DU.W:DU.G, q=R&&R.c.la?duAt(R,w[3]*1000):null; duT(x,w[4]===1?"(T/C)":w[4]===-1?"(T/D)":w[0],24,y,c,23); duT(x,z(new Date(w[3]*1000)),236,y,c,23); if(q&&q.ft!=null&&w!==dep) duT(x,(q.m!=null&&q.ft>24000?"."+String(Math.round(q.m*100)):String(Math.round(q.ias||0)).padStart(3," "))+"/"+fl(q.ft),488,y,on?DU.S:DU.M,20,"right"); else duT(x,"---/ ---",488,y,c,20,"right"); if(i){ const p=list[i-1]; if(p[1]&&w[1]){ const d=60*Math.hypot(w[1]-p[1],(w[2]-p[2])*Math.cos(w[1]*D2R)); duT(x,Math.round(d)+"NM",420,y-25,DU.G,13,"right"); } } });
+  duT(x,"DEST",36,330,DU.W,15); duT(x,"TIME",240,330,DU.W,15); duT(x,"DIST",340,330,DU.W,15); duT(x,"EFOB",436,330,DU.W,15); duT(x,B,24,356,DU.W,23); duT(x,z(s.eta),236,356,DU.W,23); duT(x,String(Math.round(s.nm)),392,356,DU.W,23,"right"); duV(x,R&&R.efob!=null?R.efob/1000:null,f1,488,356,DU.W,23,"right");
 }
+const DU_CS={CX:"CPA"};
 /* 遮光罩上的小窗、备用仪表、时钟 */
-function duFCU(x,s){ const c="#f3d9a6"; duT(x,"SPD",20,16,c,17); duT(x,"HDG",236,16,c,17); duT(x,"LAT",330,16,c,17); duT(x,"HDG",482,16,c,15); duT(x,"V/S",540,16,c,15); duT(x,"ALT",656,16,c,17); duT(x,"LVL/CH",756,16,c,15); duT(x,"V/S",930,16,c,17); duT(x,"---",20,48,c,38); duT(x,"●",116,48,c,22); duT(x,"---",236,48,c,38); duT(x,"●",332,48,c,22); duT(x,String(s.dn?Math.max(4000,Math.round(s.ft/1000)*1000-3000):s.crz*100),656,48,c,38); duT(x,"●",790,48,c,22); duT(x,"-----",880,48,c,34); }
+function duFCU(x,s){ const c="#f3d9a6"; duT(x,"SPD",20,16,c,17); duT(x,"HDG",236,16,c,17); duT(x,"LAT",330,16,c,17); duT(x,"HDG",482,16,c,15); duT(x,"V/S",540,16,c,15); duT(x,"ALT",656,16,c,17); duT(x,"LVL/CH",756,16,c,15); duT(x,"V/S",930,16,c,17); duT(x,"---",20,48,c,38); duT(x,"●",116,48,c,22); duT(x,"---",236,48,c,38); duT(x,"●",332,48,c,22); { const v=duSel(s); duT(x,v==null?"-----":String(Math.round(v/100)*100).padStart(5,"0"),656,48,c,38); } duT(x,"●",790,48,c,22); duT(x,"-----",880,48,c,34); }
+/* 气压基准的小窗：高空用标准气压，显示 Std；低空是机场报的海压 */
+function duBar(x,s){ const c="#f3d9a6", q=s.R&&s.R.qnh?s.R.qnh[s.nm<(s.L.km/1.852)/2?1:0]:null; if(s.std) duT(x,"Std",100,52,c,54,"center"); else { duT(x,"QNH",196,16,c,20,"right"); duT(x,q==null?"----":String(q),100,60,c,50,"center"); } }
+/* 老式的罗盘：盘面跟着真实航向转。两根指针指着哪座导航台没有记录，就不画 */
+function duRMI(x,s){ x.translate(128,128); x.fillStyle="#050607"; x.beginPath(); x.arc(0,0,128,0,7); x.fill(); x.save(); x.rotate(-s.hd*D2R); x.strokeStyle="#fff"; for(let d=0;d<360;d+=5){ x.save(); x.rotate(d*D2R); x.lineWidth=d%10?2:3.4; x.beginPath(); x.moveTo(0,-122); x.lineTo(0,d%10?-112:-106); x.stroke(); if(d%30===0) duT(x,d===0?"N":d===90?"E":d===180?"S":d===270?"W":String(d/10),0,-90,"#fff",26,"center",1); x.restore(); } x.restore(); x.fillStyle=DU.A; x.beginPath(); x.moveTo(0,-104); x.lineTo(-8,-124); x.lineTo(8,-124); x.fill(); }
+/* 应答机的四位代码：只有航迹记录里有才显示 */
+function duATC(x,s){ if(s.r.sq) duT(x,String(s.r.sq),80,52,"#ffb545",50,"center",1); }
 function duISI(x,s){ x.save(); x.beginPath(); x.rect(8,8,240,240); x.clip(); x.translate(128,128); x.rotate(-s.rol*D2R*4); x.translate(0,s.pit*3.4); x.fillStyle="#2f8fdc"; x.fillRect(-200,-300,400,300); x.fillStyle="#7a4a16"; x.fillRect(-200,0,400,300); x.strokeStyle=DU.W; x.lineWidth=2; for(const d of [-20,-10,0,10,20]){ const w=d?24:200; x.beginPath(); x.moveTo(-w,-d*3.4); x.lineTo(w,-d*3.4); x.stroke(); } x.restore(); x.fillStyle="#000c"; x.fillRect(8,8,48,240); x.fillRect(196,8,52,240); duT(x,String(Math.round(s.ias)),52,128,DU.W,20,"right"); duT(x,duX(s.ft/100),244,128,DU.G,21,"right"); x.strokeStyle=DU.Y; x.lineWidth=4; x.beginPath(); x.moveTo(82,128); x.lineTo(108,128); x.moveTo(148,128); x.lineTo(174,128); x.stroke(); }
 function duCLK(x,s){ const c="#9fd0ff"; duT(x,du2(s.utc.getUTCHours())+":"+du2(s.utc.getUTCMinutes())+":"+du2(s.utc.getUTCSeconds()),100,112,c,30,"center",1); const e=Math.max(0,(s.P.ms-s.L.t0)/6e4); duT(x,du2(e/60)+":"+du2(e%60),100,190,c,30,"center",1); }
-const DU_AT=[["pfd",0,0,512,512,duPFD],["nd",512,0,512,512,duND],["ewd",1024,0,512,512,duEWD],["sd",1536,0,512,512,duSD],["mcdu",0,512,512,480,duMCDU],["fcu",512,512,1024,72,duFCU],["isi",512,600,256,256,duISI],["clk",800,600,200,240,duCLK]];
-function duDraw(x,L,P,t,only){ const s=duState(L,P,t); for(const [n,X,Y,w,h,f] of DU_AT){ if(only&&!only.includes(n)) continue; x.save(); x.beginPath(); x.rect(X,Y,w,h); x.clip(); x.fillStyle=n==="fcu"?"#0a0806":n==="clk"?"#04060c":"#020204"; x.fillRect(X,Y,w,h); x.translate(X,Y); f(x,s); x.restore(); } }
+const DU_AT=[["pfd",0,0,512,512,duPFD],["nd",512,0,512,512,duND],["ewd",1024,0,512,512,duEWD],["sd",1536,0,512,512,duSD],["mcdu",0,512,512,480,duMCDU],["fcu",512,512,1024,72,duFCU],["isi",512,600,256,256,duISI],["clk",800,600,200,240,duCLK],["bar",1040,600,200,96,duBar],["atc",1040,720,160,100,duATC],["rmi",1280,600,256,256,duRMI]];
+function duDraw(x,L,P,t,only){ const s=duState(L,P,t); for(const [n,X,Y,w,h,f] of DU_AT){ if(only&&!only.includes(n)) continue; x.save(); x.beginPath(); x.rect(X,Y,w,h); x.clip(); x.fillStyle=n==="fcu"||n==="bar"?"#0a0806":n==="clk"||n==="atc"?"#000":"#020204"; x.fillRect(X,Y,w,h); x.translate(X,Y); f(x,s); x.restore(); } }
 
 /* ================= 驾驶舱 =================
    2025 年夏天他在日志上问过四次“能不能看看驾驶舱”。这四班的座位旁边多一个入口，点进去就站在两位飞行员的座椅中间。
-   座舱是 FlightGear A320-family 的开源模型，用 Blender 算成一张能左右上下转着看的全景（tools/cabin/cockpit.py）：
+   飞 A330 的两班是 A330 的座舱，飞 A321neo 的两班是 A320 系列的座舱，都是 FlightGear 的开源模型，油门杆放在巡航的位置，
+   用 Blender 算成一张能左右上下转着看的全景（tools/cabin/cockpit.py、cockpit330.py）：
    s 白天窗外照进来的光、n 夜里的仪表背光、m 哪里是窗、哪里是屏幕。前窗外的天空、云、城市灯火和座位窗外是同一套，
    只是改成朝前看；屏幕上的内容由 pit_du.js 按飞机当时的位置现场画。 */
-const CK={on:false,tok:0,tex:null,at:null,cv:null,last:0,pos:0,ready:[]};
+const CK={on:false,tok:0,tex:null,at:null,cv:null,last:0,pos:0,ready:{},set:"a320"};
 /* 两个位置：0 站在两位飞行员中间靠后，1 坐在机长的位置。e 眼睛（右、前、上，米），y、p 全景左右和上下各看到多少度，b 平视时低头几度，w 窗户在上下多少度之间 */
 const CK_V=[{n:"pit",e:[0,-.90,.745],y:[-80,80],p:[-50,46],b:-8,w:[-18,7]},{n:"pil",e:[-.53,-.27,.70],y:[-130,90],p:[-52,46],b:-14,w:[-29,24]}], ckV=()=>CK_V[CK.pos];
 const CK_L=["CX958|2025-05-30","CX963|2025-07-16","CX376|2025-08-08","CX303|2025-08-20"], ckHas=L=>!!L&&CK_L.includes(L.fl+"|"+L.date);
@@ -7487,55 +7693,64 @@ Object.assign(UI2,{
   ckGo:["去驾驶舱看看","去駕駛艙看看","See the cockpit","Ver la cabina de mando","Voir le cockpit","Ins Cockpit","Ver a cabine de comando","В кабину пилотов","コックピットへ","조종석 보러 가기"],
   ckGoS:["去驾驶舱看看", "去駕駛艙看看", "Cockpit", "Cabina", "Cockpit", "Cockpit", "Cabine", "В кабину", "操縦室へ", "조종석 보기"],
   ckLine:["2025 年夏天，我在日志上问过四次，能不能看看驾驶舱。今天，门开着。","2025 年夏天，我在日誌上問過四次，能不能看看駕駛艙。今天，門開著。","In the summer of 2025 I asked in my logbook, four times, if I could see the cockpit. Today the door is open.","En el verano de 2025 pregunté cuatro veces en mi cuaderno si podía ver la cabina de mando. Hoy la puerta está abierta.","À l'été 2025, j'ai demandé quatre fois dans mon carnet si je pouvais voir le cockpit. Aujourd'hui, la porte est ouverte.","Im Sommer 2025 habe ich im Logbuch viermal gefragt, ob ich das Cockpit sehen darf. Heute steht die Tür offen.","No verão de 2025 perguntei quatro vezes no diário se podia ver a cabine de comando. Hoje a porta está aberta.","Летом 2025 года я четыре раза спрашивал в журнале, можно ли заглянуть в кабину пилотов. Сегодня дверь открыта.","2025年の夏、ログに4回書きました。コックピットを見せてもらえますか、と。今日は、ドアが開いています。","2025년 여름, 비행 일지에 네 번 물었어요. 조종석을 볼 수 있는지. 오늘은 문이 열려 있어요."],
-  ckNote:["照着空客 A320 的驾驶舱画的。真的航班在飞的时候，乘客进不去，这一段是想象。","照著空中巴士 A320 的駕駛艙畫的。真的航班在飛的時候，乘客進不去，這一段是想像。","Drawn after an Airbus A320 cockpit. Passengers can't come in on a real flight, so this part is imagined.","Dibujada a partir de la cabina de un Airbus A320. En un vuelo real los pasajeros no pueden entrar: esta parte es imaginada.","Dessiné d'après le cockpit d'un Airbus A320. En vol, les passagers n'y ont pas accès : cette partie est imaginée.","Nach dem Cockpit eines Airbus A320 gezeichnet. Im echten Flug dürfen Passagiere nicht hinein, dieser Teil ist ausgedacht.","Desenhada a partir da cabine de um Airbus A320. Num voo real os passageiros não entram: esta parte é imaginada.","Нарисовано по кабине Airbus A320. В настоящем полёте пассажиров туда не пускают, эта часть придумана.","エアバスA320のコックピットをもとに描いたものです。実際の飛行中は乗客は入れないので、ここは想像です。","에어버스 A320 조종석을 바탕으로 그렸어요. 실제 비행 중에는 승객이 들어갈 수 없으니 이 부분은 상상이에요."],
+  ckNote:["这是空客 {0} 的驾驶舱，和那天那架是同一型。真的航班在飞的时候，乘客进不去，站在这里是想象。", "這是空中巴士 {0} 的駕駛艙，和那天那架是同一型。真的航班在飛的時候，乘客進不去，站在這裡是想像。", "This is an Airbus {0} cockpit, the same type as the plane that day. Passengers can't come in on a real flight, so standing here is imagined.", "Es la cabina de un Airbus {0}, el mismo modelo que aquel día. En un vuelo real los pasajeros no pueden entrar: estar aquí es imaginado.", "C'est le cockpit d'un Airbus {0}, le même type que ce jour-là. En vol, les passagers n'y entrent pas : être ici est imaginé.", "Das ist das Cockpit eines Airbus {0}, derselbe Typ wie an diesem Tag. Im echten Flug dürfen Passagiere nicht hinein, hier zu stehen ist ausgedacht.", "Esta é a cabine de um Airbus {0}, o mesmo tipo daquele dia. Num voo real os passageiros não entram: estar aqui é imaginado.", "Это кабина Airbus {0}, того же типа, что и в тот день. В настоящем полёте пассажиров сюда не пускают, это воображаемая сцена.", "エアバス{0}のコックピットで、あの日の機体と同じ機種です。実際の飛行中は乗客は入れないので、ここに立つのは想像です。", "에어버스 {0} 조종석이에요. 그날 탄 비행기와 같은 기종이에요. 실제 비행 중에는 승객이 들어갈 수 없으니, 여기 서 있는 건 상상이에요."],
   ckSit:["坐到机长的位置", "坐到機長的位置", "Take the captain's seat", "Asiento del capitán", "Place du commandant", "Auf den Kapitänssitz", "Assento do piloto", "На место капитана", "機長席に座る", "기장석에 앉기"],
   ckUp:["站回中间", "站回中間", "Stand up again", "Volver a levantarse", "Se relever", "Wieder aufstehen", "Levantar de novo", "Снова встать", "立ち上がる", "다시 일어서기"],
   ckHi:["拖动看四周，点一块屏幕凑近看", "拖動看四周，點一塊螢幕湊近看", "Drag to look around, tap a screen to read it", "Arrastra para mirar, toca una pantalla para leerla", "Glissez pour regarder, touchez un écran pour le lire", "Ziehen zum Umsehen, eine Anzeige antippen, um sie zu lesen", "Arraste para olhar, toque numa tela para ler", "Тяните, чтобы осмотреться, нажмите на экран, чтобы прочитать", "ドラッグで見回し、画面をタップすると近づきます", "드래그로 둘러보고, 화면을 누르면 가까이 보여요"],
   ck_pfd:["左边是速度（节），右边是高度（百英尺），下面是机头朝向。", "左邊是速度（節），右邊是高度（百呎），下面是機頭朝向。", "Speed on the left in knots, altitude on the right in hundreds of feet, heading below.", "A la izquierda la velocidad en nudos, a la derecha la altitud en cientos de pies, abajo el rumbo.", "À gauche la vitesse en nœuds, à droite l'altitude en centaines de pieds, en bas le cap.", "Links die Geschwindigkeit in Knoten, rechts die Höhe in hundert Fuß, unten der Kurs.", "À esquerda a velocidade em nós, à direita a altitude em centenas de pés, embaixo a proa.", "Слева скорость в узлах, справа высота в сотнях футов, внизу курс.", "左が速度（ノット）、右が高度（百フィート）、下が機首の向き。", "왼쪽은 속도(노트), 오른쪽은 고도(100피트), 아래는 기수 방향이에요."],
   ck_nd:["绿线是接下来要飞的路，右上角是离终点多远、几点到（世界时）。", "綠線是接下來要飛的路，右上角是離終點多遠、幾點到（世界時）。", "The green line is the way ahead. Top right: distance to go and arrival time in UTC.", "La línea verde es la ruta que queda. Arriba a la derecha: distancia restante y hora de llegada en UTC.", "La ligne verte est la route à venir. En haut à droite : distance restante et heure d'arrivée en UTC.", "Die grüne Linie ist der Weg voraus. Oben rechts: Reststrecke und Ankunftszeit in UTC.", "A linha verde é o caminho à frente. No alto à direita: distância restante e hora de chegada em UTC.", "Зелёная линия показывает путь впереди. Справа вверху: сколько осталось и время прибытия по UTC.", "緑の線がこれから飛ぶ道。右上は残りの距離と到着時刻（UTC）。", "초록 선이 앞으로 갈 길이에요. 오른쪽 위는 남은 거리와 도착 시각(UTC)이에요."],
-  ck_ewd:["两台发动机的转速、温度和油耗，数字是常见值。", "兩具發動機的轉速、溫度和油耗，數字是常見值。", "Speed, temperature and fuel flow of the two engines. Typical values.", "Revoluciones, temperatura y consumo de los dos motores. Valores típicos.", "Régime, température et débit de carburant des deux moteurs. Valeurs typiques.", "Drehzahl, Temperatur und Verbrauch der beiden Triebwerke. Typische Werte.", "Rotação, temperatura e consumo dos dois motores. Valores típicos.", "Обороты, температура и расход топлива двух двигателей. Типичные значения.", "エンジン2基の回転数、温度、燃料の流量。値は一般的なものです。", "두 엔진의 회전수, 온도, 연료 소모량. 일반적인 값이에요."],
-  ck_sd:["烧了多少油、客舱气压相当于多高、外面多冷，数字是常见值。", "燒了多少油、客艙氣壓相當於多高、外面多冷，數字是常見值。", "Fuel used, the altitude the cabin feels like, and how cold it is outside. Typical values.", "Combustible usado, la altitud que siente la cabina y el frío que hace fuera. Valores típicos.", "Carburant consommé, altitude ressentie en cabine et température dehors. Valeurs typiques.", "Verbrauchter Treibstoff, gefühlte Höhe in der Kabine und Außentemperatur. Typische Werte.", "Combustível usado, a altitude sentida na cabine e o frio lá fora. Valores típicos.", "Сколько топлива сожжено, какой высоте соответствует давление в салоне, как холодно снаружи. Типичные значения.", "使った燃料、客室の気圧が何フィート相当か、外の気温。値は一般的なものです。", "쓴 연료, 객실 기압에 해당하는 고도, 바깥 기온. 일반적인 값이에요."],
-  ck_mcdu:["飞行计划：每个点几点到、飞多高。点的名字是代号。", "飛行計畫：每個點幾點到、飛多高。點的名字是代號。", "The flight plan: when and how high at each point. The point names are placeholders.", "El plan de vuelo: hora y altitud en cada punto. Los nombres de los puntos son ficticios.", "Le plan de vol : heure et altitude à chaque point. Les noms des points sont fictifs.", "Der Flugplan: Zeit und Höhe an jedem Punkt. Die Namen der Punkte sind Platzhalter.", "O plano de voo: hora e altitude em cada ponto. Os nomes dos pontos são fictícios.", "План полёта: время и высота в каждой точке. Названия точек условные.", "飛行計画。各地点の通過時刻と高度です。地点名は仮のもの。", "비행 계획. 지점마다 통과 시각과 고도예요. 지점 이름은 임시예요."],
+  ck_ewd:["两台发动机的推力、温度和油耗，按当时的高度、速度和气温算出来的。", "兩具發動機的推力、溫度和油耗，按當時的高度、速度和氣溫算出來的。", "Thrust, temperature and fuel flow of the two engines, worked out from the height, speed and air temperature at that moment.", "Empuje, temperatura y consumo de los dos motores, calculados con la altitud, la velocidad y la temperatura de ese momento.", "Poussée, température et consommation des deux moteurs, calculées d'après l'altitude, la vitesse et la température à cet instant.", "Schub, Temperatur und Verbrauch der beiden Triebwerke, berechnet aus Höhe, Geschwindigkeit und Lufttemperatur in diesem Moment.", "Empuxo, temperatura e consumo dos dois motores, calculados a partir da altitude, da velocidade e da temperatura naquele momento.", "Тяга, температура и расход топлива двух двигателей, рассчитанные по высоте, скорости и температуре воздуха в этот момент.", "2基のエンジンの推力、温度、燃料消費。その時の高度、速度、気温から計算した値です。", "두 엔진의 추력, 온도, 연료 소모량. 그때의 고도, 속도, 기온으로 계산한 값이에요."],
+  ck_sd:["烧了多少油是算出来的。机油、振动、客舱气压和温度没有记录，就按空客的规矩显示 XX。", "燒了多少油是算出來的。機油、振動、客艙氣壓和溫度沒有記錄，就按空中巴士的規矩顯示 XX。", "Fuel used is worked out. Nobody kept the oil, vibration, cabin pressure or temperature, so they read XX, the way an Airbus shows missing data.", "El combustible usado es calculado. Del aceite, la vibración, la presión y la temperatura de cabina no hay registro: muestran XX, como hace Airbus.", "Le carburant consommé est calculé. Huile, vibrations, pression et température de cabine n'ont pas été notées : XX, comme le fait Airbus.", "Der Verbrauch ist berechnet. Öl, Vibration, Kabinendruck und -temperatur hat niemand notiert, deshalb steht dort XX, wie bei Airbus üblich.", "O combustível usado é calculado. Óleo, vibração, pressão e temperatura da cabine não foram registrados: aparecem como XX, como a Airbus faz.", "Израсходованное топливо рассчитано. Масло, вибрацию, давление и температуру в кабине никто не записал, поэтому XX, как принято у Airbus.", "使った燃料は計算値です。オイル、振動、客室の気圧と温度は記録がないので、エアバスの流儀どおり XX と表示しています。", "사용한 연료는 계산한 값이에요. 오일, 진동, 객실 기압과 온도는 기록이 없어 에어버스 방식대로 XX로 표시했어요."],
+  ck_mcdu:["飞行计划：几点飞过哪个点、多高。点的名字取自公开的导航库，是离航迹最近的那几个。", "飛行計畫：幾點飛過哪個點、多高。點的名字取自公開的導航庫，是離航跡最近的那幾個。", "The flight plan: when and how high at each point. Names come from a public navigation database, the points nearest to the track.", "El plan de vuelo: a qué hora y altitud en cada punto. Los nombres vienen de una base de navegación pública, los más cercanos a la ruta.", "Le plan de vol : heure et altitude à chaque point. Les noms viennent d'une base de navigation publique, les points les plus proches de la route.", "Der Flugplan: wann und wie hoch an jedem Punkt. Die Namen stammen aus einer öffentlichen Navigationsdatenbank, die Punkte am nächsten zur Strecke.", "O plano de voo: hora e altitude em cada ponto. Os nomes vêm de uma base de navegação pública, os pontos mais próximos da rota.", "План полёта: когда и на какой высоте в каждой точке. Названия взяты из открытой навигационной базы, это ближайшие к маршруту точки.", "飛行計画。各地点の時刻と高度です。地点名は公開の航法データベースから、航跡に最も近いものを選びました。", "비행 계획. 지점마다 시각과 고도예요. 이름은 공개 항법 데이터베이스에서 항로에 가장 가까운 지점을 골랐어요."],
   ck_fcu:["自动驾驶：高度由飞行员给定，画横线的几项交给电脑管。", "自動駕駛：高度由飛行員給定，畫橫線的幾項交給電腦管。", "The autopilot: the pilots set the altitude, the dashes are left to the computer.", "El piloto automático: los pilotos fijan la altitud, los guiones los gestiona el ordenador.", "Le pilote automatique : les pilotes fixent l'altitude, les tirets sont gérés par l'ordinateur.", "Der Autopilot: Die Höhe geben die Piloten vor, die Striche übernimmt der Computer.", "O piloto automático: os pilotos definem a altitude, os traços ficam com o computador.", "Автопилот: высоту задают пилоты, прочерки означают, что решает компьютер.", "自動操縦。高度はパイロットが決め、横線の項目はコンピューター任せです。", "자동조종 장치. 고도는 조종사가 정하고, 줄표는 컴퓨터가 맡아요."],
   ck_isi:["备用仪表，主屏幕坏了就看它。", "備用儀表，主螢幕壞了就看它。", "The standby instrument, for when the main screens fail.", "El instrumento de reserva, por si fallan las pantallas principales.", "L'instrument de secours, si les écrans principaux tombent en panne.", "Das Ersatzinstrument, falls die Hauptanzeigen ausfallen.", "O instrumento reserva, para quando as telas principais falham.", "Резервный прибор на случай отказа основных экранов.", "予備の計器。メイン画面が壊れたらこれを見ます。", "예비 계기. 주 화면이 고장 나면 이걸 봐요."],
-  ck_clk:["上面是世界时，下面是已经飞了多久。", "上面是世界時，下面是已經飛了多久。", "Above, the time in UTC. Below, how long the plane has been flying.", "Arriba, la hora UTC. Abajo, el tiempo que lleva volando.", "En haut, l'heure UTC. En bas, le temps écoulé depuis le décollage.", "Oben die Zeit in UTC, unten die bisherige Flugzeit.", "Em cima, a hora UTC. Embaixo, há quanto tempo o avião está voando.", "Сверху время UTC, снизу сколько самолёт уже в воздухе.", "上が世界時（UTC）、下が離陸からの時間。", "위는 세계시(UTC), 아래는 이륙 후 지난 시간이에요."]
+  ck_clk:["上面是世界时，下面是已经飞了多久。", "上面是世界時，下面是已經飛了多久。", "Above, the time in UTC. Below, how long the plane has been flying.", "Arriba, la hora UTC. Abajo, el tiempo que lleva volando.", "En haut, l'heure UTC. En bas, le temps écoulé depuis le décollage.", "Oben die Zeit in UTC, unten die bisherige Flugzeit.", "Em cima, a hora UTC. Embaixo, há quanto tempo o avião está voando.", "Сверху время UTC, снизу сколько самолёт уже в воздухе.", "上が世界時（UTC）、下が離陸からの時間。", "위는 세계시(UTC), 아래는 이륙 후 지난 시간이에요."],
+  ck_bar:["气压基准。高空大家都用标准气压，显示 Std；降下来换成机场报的海压。", "氣壓基準。高空大家都用標準氣壓，顯示 Std；降下來換成機場報的海壓。", "The pressure setting. Up high everyone uses standard pressure, shown as Std. Down low it changes to the airport's own value.", "La presión de referencia. Arriba todos usan la estándar, Std; al bajar se pone la del aeropuerto.", "La pression de référence. En altitude, tout le monde utilise la pression standard, Std ; en descente, celle de l'aéroport.", "Der Bezugsdruck. Oben nutzen alle den Standarddruck, Std; beim Sinken gilt der Wert des Flughafens.", "A pressão de referência. No alto todos usam a padrão, Std; na descida, a do aeroporto.", "Опорное давление. На высоте все ставят стандартное, Std, при снижении переходят на давление аэродрома.", "気圧の基準。高い所では全員が標準気圧（Std）を使い、降りてきたら空港の値に変えます。", "기압 기준이에요. 높은 곳에서는 모두 표준 기압(Std)을 쓰고, 내려오면 공항 값으로 바꿔요."],
+  ck_rmi:["罗盘，机头朝着哪个方向。指针指向地面的导航台，当时调的是哪座没有记录，就没有画。", "羅盤，機頭朝著哪個方向。指針指向地面的導航台，當時調的是哪座沒有記錄，就沒有畫。", "The compass: which way the nose points. Its needles point to beacons on the ground. Nobody noted which ones were tuned, so they are left out.", "La brújula: hacia dónde apunta el morro. Las agujas señalan radiofaros; no consta cuáles, así que no están dibujadas.", "Le compas : la direction du nez. Ses aiguilles pointent vers des balises au sol ; on ne sait pas lesquelles, elles ne sont donc pas dessinées.", "Der Kompass: wohin die Nase zeigt. Die Nadeln weisen auf Funkfeuer; welche eingestellt waren, ist nicht notiert, deshalb fehlen sie.", "A bússola: para onde aponta o nariz. Os ponteiros indicam radiofaróis; não se sabe quais, por isso não aparecem.", "Компас: куда смотрит нос. Стрелки указывают на маяки, какие были настроены, не записано, поэтому их нет.", "コンパス。機首がどちらを向いているか。針は地上の無線標識を指しますが、どれに合わせていたか記録がないので描いていません。", "나침반이에요. 기수가 향한 방향을 보여 줘요. 바늘은 지상 무선 표지를 가리키는데, 어디에 맞췄는지 기록이 없어 그리지 않았어요."],
+  ck_atc:["应答机代码，管制员在雷达上靠这四位数认出这架飞机。", "應答機代碼，管制員在雷達上靠這四位數認出這架飛機。", "The transponder code: four digits that tell controllers on radar which plane this is.", "El código del transpondedor: cuatro cifras con las que el radar reconoce el avión.", "Le code du transpondeur : quatre chiffres qui identifient l'avion sur le radar.", "Der Transpondercode: vier Ziffern, an denen die Lotsen das Flugzeug auf dem Radar erkennen.", "O código do transponder: quatro dígitos que identificam o avião no radar.", "Код ответчика: по этим четырём цифрам диспетчер узнаёт самолёт на радаре.", "トランスポンダーのコード。管制官はこの4桁でレーダー上の機体を見分けます。", "트랜스폰더 코드예요. 관제사가 레이더에서 이 네 자리로 비행기를 알아봐요."]
 });
-/* 屏幕在仪表板上的位置：[左边 x, 沿板面往上几米, 宽, 高]；前八块在主仪表板那个斜面上，接着两块在中间台子上，最后一条在遮光罩上 */
-const CK_R=[[-.6435,0,.1817,.1746],[-.4436,-.0005,.1817,.1748],[-.0802,.0086,.1859,.1752],[-.0802,-.1809,.1859,.1753],[.2594,.0004,.1860,.1746],[.4598,-.0002,.1859,.1746],[-.1679,.0357,.0626,.0583],[.1359,.0293,.0485,.0593],[-.2315,0,.0978,.0917],[.1337,0,.0977,.0917],[-.1090,0,.2169,.01724]];
-const CK_A=["pfd","nd","ewd","sd","nd","pfd","isi","clk","mcdu","mcdu","fcu"];
-const ST_PIT=`precision highp float; varying vec2 vUv; uniform sampler2D uPs,uPn,uPm,uA,uNz; uniform vec2 uTan; uniform mat3 uC; uniform vec3 uSky; uniform vec4 uL; uniform vec4 uR[11],uQ[11],uPa; uniform vec3 uE; uniform float uPx;
+/* 每块屏幕在哪里：[左边 x, 下沿朝前 y, 下沿朝上 z, 宽, 高, 板面往上的方向 (y,z), 怎么贴]，单位米，从模型里量的。
+   怎么贴：0 大屏 1 小屏 2 备用仪表 3 只加亮 4 圆的罗盘盘面 */
+const CK_A=["pfd","nd","ewd","sd","nd","pfd","isi","clk","mcdu","mcdu","fcu","bar","bar","rmi","atc"], CK_M=[.28287,.95916], CK_N=[.2846,.9587];
+const CK_S={
+  a320:[[-.6435,.5317,.1394,.1817,.1746,...CK_M,0],[-.4436,.5316,.1389,.1817,.1748,...CK_M,0],[-.0802,.5341,.1476,.1859,.1752,...CK_M,0],[-.0802,.4805,-.0341,.1859,.1753,...CK_M,0],[.2594,.5318,.1398,.1860,.1746,...CK_M,0],[.4598,.5316,.1392,.1859,.1746,...CK_M,0],[-.1679,.5418,.1736,.0626,.0583,...CK_M,2],[.1359,.5400,.1675,.0485,.0593,...CK_M,3],[-.2315,.3658,-.0711,.0978,.0917,.98655,.16352,1],[.1337,.3658,-.0711,.0977,.0917,.98655,.16352,1],[-.1090,.3767,.4954,.2169,.01724,.29,.957,1],[-.2693,.3729,.4840,.0360,.0173,.289,.9573,1],[.2336,.3728,.4842,.0360,.0173,.289,.9573,1],[-.1698,.5106,.0661,.0546,.0546,...CK_N,4],[.1950,.0015,-.1369,.0363,.0223,.9865,.1635,3]],
+  a330:[[-.6299,.5309,.1506,.1547,.1547,...CK_N,0],[-.4293,.5309,.1506,.1547,.1547,...CK_N,0],[-.0653,.5337,.1537,.1547,.1547,...CK_N,0],[-.0654,.4805,-.0201,.1547,.1547,...CK_N,0],[.2746,.5309,.1506,.1547,.1547,...CK_N,0],[.4753,.5309,.1506,.1547,.1547,...CK_N,0],[-.1681,.5384,.1719,.0623,.0623,...CK_N,2],[.1359,.5404,.1675,.0484,.0593,.2869,.958,3],[-.2314,.3658,-.0711,.0977,.0918,.9866,.1633,1],[.1337,.3658,-.0711,.0977,.0918,.9866,.1633,1],[-.1090,.3767,.4954,.2169,.01724,.29,.957,1],[-.2693,.3729,.4840,.0360,.0173,.289,.9573,1],[.2336,.3728,.4842,.0360,.0173,.289,.9573,1],[-.1698,.5106,.0661,.0546,.0546,...CK_N,4],[.1950,.0003,-.1299,.0363,.0223,.9866,.1631,3]]
+};
+const ckD=i=>CK_S[CK.set][i], ckType=L=>/a330/.test(fam(L.type).k)?"a330":"a320", ckFile=(set,i)=>CK_V[i].n+(set==="a330"?"3":"");
+const ST_PIT=`precision highp float; varying vec2 vUv; uniform sampler2D uPs,uPn,uPm,uA,uNz; uniform vec2 uTan; uniform mat3 uC; uniform vec3 uSky; uniform vec4 uL; uniform vec4 uR[15],uQ[15],uF[15],uPa; uniform vec3 uE; uniform float uPx;
 void main(){
   vec3 r=normalize(uC*vec3((vUv*2.-1.)*uTan,1.)); vec2 p=vec2((atan(r.x,r.y)-uPa.x)/uPa.y,(asin(clamp(r.z,-1.,1.))-uPa.z)/uPa.w), pc=clamp(p,.0008,.9992); float ed=smoothstep(.0,.03,min(min(p.x,1.-p.x),min(p.y,1.-p.y))+.004);
   vec3 s=pow(texture2D(uPs,pc).rgb,vec3(2.2))*.12, n=pow(texture2D(uPn,pc).rgb,vec3(2.2))*.36; vec4 m=texture2D(uPm,pc); vec3 c=s*uSky+n*uL.x;
-  for(int i=0;i<11;i++){ vec3 P=i<8?vec3(0.,.5317,.1394):i<10?vec3(0.,.3658,-.0711):vec3(0.,.3767,.4954), V=i<8?vec3(0.,.28287,.95916):i<10?vec3(0.,.98655,.16352):vec3(0.,.2900,.9570), N=cross(vec3(1.,0.,0.),V); float d=dot(r,N); if(abs(d)<1e-4) continue; float t=dot(P-uE,N)/d; if(t<=0.) continue; vec3 X=uE+r*t-P; vec4 q=uR[i]; vec2 u=(vec2(X.x,dot(X,V))-q.xy)/q.zw; if(u.x<=0.||u.x>=1.||u.y<=0.||u.y>=1.) continue;
-    vec4 a=uQ[i]; vec3 g=pow(texture2DLodEXT(uA,vec2(a.x+u.x*a.z,a.y+u.y*a.w),log2(max(1.,t*uPx*a.z*2048./q.z))-.4).rgb,vec3(2.2))*uL.y; if(i==7) c+=g*1.2; else if(i==6) c=mix(c,g+c*.04,.97); else c=mix(c,g+c*.45,i<6?m.r:m.g); }
+  for(int i=0;i<15;i++){ vec4 f=uF[i], q=uR[i]; vec3 P=vec3(0.,f.x,f.y), V=vec3(0.,f.z,f.w), N=vec3(0.,-V.z,V.y); float d=dot(r,N); if(abs(d)<1e-4) continue; float t=dot(P-uE,N)/d; if(t<=0.) continue; vec3 X=uE+r*t-P; vec2 u=vec2((X.x-q.x)/q.y,dot(X,V)/q.z); if(u.x<=0.||u.x>=1.||u.y<=0.||u.y>=1.) continue;
+    vec4 a=uQ[i]; vec3 g=pow(texture2DLodEXT(uA,vec2(a.x+u.x*a.z,a.y+u.y*a.w),log2(max(1.,t*uPx*a.z*2048./q.y))-.4).rgb,vec3(2.2))*uL.y;
+    if(q.w>3.5){ float e=1.-smoothstep(.955,1.,length(u-.5)*2.); c=mix(c,g*(.055*uSky+.16*uL.x*vec3(1.,.9,.74)),e); } else if(q.w>2.5) c+=g*1.2; else if(q.w>1.5) c=mix(c,g+c*.04,.97); else c=mix(c,g+c*.45,q.w<.5?m.r:m.g); }
   c*=ed; float w=clamp(m.b,0.,1.)*ed; vec2 vg=vUv*2.-1.; c*=1.-.20*dot(vg,vg)*.5; vec3 o=1.-exp(-c*1.15); o=pow(o,vec3(1./2.2)); o+=(fract(sin(dot(gl_FragCoord.xy+uL.w,vec2(12.9898,78.233)))*43758.5453)-.5)/210.;
   gl_FragColor=vec4(o*(1.-w)+uL.z*w*vec3(.5,.6,.8),1.-w*(1.-uL.z*.5)); }`;
 function ckInit(){
-  if(CK.mat) return ckLoad(0); const S=SEAT, U=o=>{ const q={}; for(const k in o) q[k]={value:o[k]}; return q; }, big=!LOWT();
+  if(CK.mat) return ckLoad(CK.set,0); const S=SEAT, U=o=>{ const q={}; for(const k in o) q[k]={value:o[k]}; return q; }, big=!LOWT();
   const c=CK.cv=document.createElement("canvas"); c.width=2048; c.height=1024; CK.x=c.getContext("2d"); CK.x.fillStyle="#000"; CK.x.fillRect(0,0,2048,1024); const a=CK.at=new THREE.CanvasTexture(c); a.generateMipmaps=true; a.minFilter=THREE.LinearMipmapLinearFilter; a.magFilter=THREE.LinearFilter; a.anisotropy=big?8:2;
   const at=CK_A.map(n=>{ const d=DU_AT.find(q=>q[0]===n); return new THREE.Vector4(d[1]/2048,1-(d[2]+d[4])/1024,d[3]/2048,d[4]/1024); });
-  CK.mat=new THREE.ShaderMaterial({vertexShader:ST_VS,fragmentShader:ST_PIT,uniforms:U({uPs:S.blank,uPn:S.blank,uPm:S.blank,uA:a,uNz:null,uTan:new THREE.Vector2(),uPa:new THREE.Vector4(-1.3962634,2.7925268,-.8726646,1.6755161),uE:new THREE.Vector3(0,-.90,.745),uPx:.002,uC:new THREE.Matrix3(),uSky:new THREE.Vector3(),uL:new THREE.Vector4(0,1,0,0),uR:CK_R.map(q=>new THREE.Vector4(...q)),uQ:at}),extensions:{shaderTextureLOD:true},depthTest:false,depthWrite:false,transparent:true,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendEquation:THREE.AddEquation});
+  CK.mat=new THREE.ShaderMaterial({vertexShader:ST_VS,fragmentShader:ST_PIT,uniforms:U({uPs:S.blank,uPn:S.blank,uPm:S.blank,uA:a,uNz:null,uTan:new THREE.Vector2(),uPa:new THREE.Vector4(-1.3962634,2.7925268,-.8726646,1.6755161),uE:new THREE.Vector3(0,-.90,.745),uPx:.002,uC:new THREE.Matrix3(),uSky:new THREE.Vector3(),uL:new THREE.Vector4(0,1,0,0),uR:CK_A.map(()=>new THREE.Vector4()),uF:CK_A.map(()=>new THREE.Vector4()),uQ:at}),extensions:{shaderTextureLOD:true},depthTest:false,depthWrite:false,transparent:true,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendEquation:THREE.AddEquation});
   const ft=["400","700"].map(w=>{ try{ const f=new FontFace("B612 Mono","url(fonts/b612-mono-latin-"+w+"-normal.woff2)",{weight:w}); return f.load().then(f=>document.fonts.add(f)).catch(()=>{}); }catch(e){ return null; } });
-  CK.ft=Promise.all(ft); return ckLoad(0);
+  CK.ft=Promise.all(ft); return ckLoad(CK.set,0);
 }
 /* 每个位置一套全景：天光、夜里的灯、遮罩。用到才下载 */
-function ckLoad(i){ return CK.ready[i]||(CK.ready[i]=Promise.all([...["s","n","m"].map(k=>stTex("cabin/"+CK_V[i].n+"-"+k+".webp").then(t=>{ t.anisotropy=LOWT()?1:4; return t; })),CK.ft]).then(a=>a.slice(0,3)).catch(e=>{ CK.ready[i]=null; throw e; })); }
-async function ckPut(i){ const a=await ckLoad(i), u=CK.mat.uniforms, v=CK_V[i]; CK.pos=i; u.uPs.value=a[0]; u.uPn.value=a[1]; u.uPm.value=a[2]; u.uE.value.set(...v.e); u.uPa.value.set(v.y[0]*D2R,(v.y[1]-v.y[0])*D2R,v.p[0]*D2R,(v.p[1]-v.p[0])*D2R); }
+function ckLoad(set,i){ const id=ckFile(set,i); return CK.ready[id]||(CK.ready[id]=Promise.all([...["s","n","m"].map(k=>stTex("cabin/"+id+"-"+k+".webp").then(t=>{ t.anisotropy=LOWT()?1:4; return t; })),CK.ft]).then(a=>a.slice(0,3)).catch(e=>{ CK.ready[id]=null; throw e; })); }
+async function ckPut(i){ const set=CK.set, a=await ckLoad(set,i), u=CK.mat.uniforms, v=CK_V[i]; CK.pos=i; CK_S[set].forEach((d,k)=>{ u.uR.value[k].set(d[0],d[3],d[4],d[7]); u.uF.value[k].set(d[1],d[2],d[5],d[6]); }); u.uPs.value=a[0]; u.uPn.value=a[1]; u.uPm.value=a[2]; u.uE.value.set(...v.e); u.uPa.value.set(v.y[0]*D2R,(v.y[1]-v.y[0])*D2R,v.p[0]*D2R,(v.p[1]-v.p[0])*D2R); }
 /* 坐下、站起来：黑一下再换 */
 async function ckSit(){
   const S=SEAT, i=1-CK.pos, tok=++CK.tok; if(!S.ck||S.snap) return; S.w.classList.add("dim"); await new Promise(r=>setTimeout(r,REDUCED?60:380)); try{ await ckPut(i); }catch(e){ S.w.classList.remove("dim"); return; } if(tok!==CK.tok||!S.ck){ return; }
   S.yw=S.yaw=S.pt=S.pit=0; S.z=S.zT=1; S.jump=20; S.hist=0; CK.zi=-1; CK.last=0; CK.full=false; S.w.classList.remove("zm"); S.el.ckc.classList.add("gone"); S.el.hi.classList.add("gone"); ckText(); setTimeout(()=>{ if(tok===CK.tok) S.w.classList.remove("dim"); },160);
 }
-/* 点一块屏幕就凑近看，底下换成一句这块屏幕在说什么；再点一下（或点别处）退回去。算的是和着色器里一样的三个板面 */
-const CK_P=[[.5317,.1394,.28287,.95916],[.3658,-.0711,.98655,.16352],[.3767,.4954,.2900,.9570]], ckPl=i=>CK_P[i<8?0:i<10?1:2], ckHf=()=>{ const as=W/H; return (as>1.9&&H<=500?92:as>1.2?84:as>.8?66:50)*D2R; };
+/* 点一块屏幕就凑近看，底下换成一句这块屏幕在说什么；再点一下（或点别处）退回去 */
+const ckHf=()=>{ const as=W/H; return (as>1.9&&H<=500?92:as>1.2?84:as>.8?66:50)*D2R; };
 function ckHit(x,y){
   const E=ckV().e, V=ckView(SEAT), nx=(x/W*2-1)*V.tx, ny=(1-y/H*2)*V.ty, d=[0,1,2].map(k=>V.f[k]+V.rt[k]*nx+V.up[k]*ny), r=[d[2],d[0],d[1]];
-  for(let i=0;i<11;i++){ const p=ckPl(i), q=CK_R[i], a=p[0]-E[1], b=p[1]-E[2], t=(b*p[2]-a*p[3])/(r[2]*p[2]-r[1]*p[3]); if(!(t>0)) continue; const u=(E[0]+r[0]*t-q[0])/q[2], v=((r[1]*t-a)*p[2]+(r[2]*t-b)*p[3]-q[1])/q[3], m=i===10?.6:.06; if(u>-.06&&u<1.06&&v>-m&&v<1+m) return i; } return -1;
+  for(let i=0;i<15;i++){ const q=ckD(i), a=q[1]-E[1], b=q[2]-E[2], t=(b*q[5]-a*q[6])/(r[2]*q[5]-r[1]*q[6]); if(!(t>0)) continue; const u=(E[0]+r[0]*t-q[0])/q[3], v=((r[1]*t-a)*q[5]+(r[2]*t-b)*q[6])/q[4], m=i===10||i===11||i===12?.6:.06; if(u>-.06&&u<1.06&&v>-m&&v<1+m) return i; } return -1;
 }
 function ckZoom(i){
   const S=SEAT, E=S.el; clearTimeout(CK.nt); if(i<0||CK.zi===i){ if(CK.zi>=0){ [S.yw,S.pt,S.zT]=CK.bk; CK.zi=-1; S.w.classList.remove("zm"); E.ckc.classList.add("gone"); } return; } if(!(CK.zi>=0)) CK.bk=[S.yw,S.pt,S.zT<1.6?S.zT:1]; CK.zi=i;
-  const q=CK_R[i], p=ckPl(i), h=q[1]+q[3]/2, e=ckV().e, c=[q[0]+q[2]/2-e[0],p[0]+p[2]*h-e[1],p[1]+p[3]*h-e[2]], l=Math.hypot(...c), tx=Math.tan(ckHf()/2), tall=W/H<=.8; S.zT=Math.max(1.6,Math.min(tall?7:4.8,tx*l*(tall?.88:.80)/(q[2]/2),tx/(W/H)*l*.5/(q[3]/2))); S.yw=Math.atan2(c[0],c[1])/D2R; { const f=tall?0:H<=500?8:22; S.pt=Math.asin(c[2]/l)/D2R-ckB()-Math.atan(f/(H/2)*tx/(W/H)/S.zT)/D2R; }      /* 上下的按钮占的地方不一样高，画面往上让一点 */
+  const q=ckD(i), h=q[4]/2, e=ckV().e, c=[q[0]+q[3]/2-e[0],q[1]+q[5]*h-e[1],q[2]+q[6]*h-e[2]], l=Math.hypot(...c), tx=Math.tan(ckHf()/2), tall=W/H<=.8; S.zT=Math.max(1.6,Math.min(tall?7:4.8,tx*l*(tall?.88:.80)/(q[3]/2),tx/(W/H)*l*.5/(q[4]/2))); S.yw=Math.atan2(c[0],c[1])/D2R; { const f=tall?0:H<=500?8:22; S.pt=Math.asin(c[2]/l)/D2R-ckB()-Math.atan(f/(H/2)*tx/(W/H)/S.zT)/D2R; }      /* 上下的按钮占的地方不一样高，画面往上让一点 */
   E.hi.classList.add("gone"); ckText(); E.ckc.classList.remove("gone");
 }
 /* 自己用滚轮或双指退出来，说明也跟着收起 */
@@ -7551,20 +7766,20 @@ function ckView(S){
 function ckPass(S,V,L,P,o){
   const u=CK.mat.uniforms, {f,rt,up}=V; u.uTan.value.set(V.tx,V.ty); u.uPx.value=2*V.ty/H/G.rp.getPixelRatio();      /* 缩小多少倍要自己算：Windows 的显卡驱动在循环里取不到，屏幕上的字会变成一粒一粒的 */
   u.uC.value.set(rt[2],up[2],f[2],rt[0],up[0],f[0],rt[1],up[1],f[1]); u.uSky.value.set(o.sk[0]*1.62*o.mb,o.sk[1]*1.62*o.mb,o.sk[2]*1.62*o.mb); const nt=stS(5,-5,o.al); u.uL.value.set(.10+2.9*nt,2.3-1.15*nt,(S.stb||0)*.05,S.fr%97);
-  if(o.now-CK.last>(S.jump?0:LOWT()?420:200)){ CK.last=o.now; duDraw(CK.x,L,P,o.tt,CK.full&&S.fr%5?["pfd","nd","clk","isi"]:null); CK.full=true; CK.at.needsUpdate=true; }
+  if(o.now-CK.last>(S.jump?0:LOWT()?420:200)){ CK.last=o.now; duDraw(CK.x,L,P,o.tt,CK.full&&S.fr%5?["pfd","nd","clk","isi","rmi"]:null); CK.full=true; CK.at.needsUpdate=true; }
   stQuad(CK.mat,null);
 }
 /* 进门：先黑下来，出现他当时写的那句话，再亮起来就站在驾驶舱里了；点一下可以跳过。第二次进就不再放字 */
 async function ckEnter(){
   const S=SEAT, E=S.el, tok=++CK.tok; if(!S.on||S.ck||!ckHas(S.L)) return; const card=!CK.seen, bl=E.bl, wait=ms=>new Promise(r=>{ const t=setTimeout(r,ms); CK.skip=()=>{ clearTimeout(t); r(); }; }), live=()=>tok===CK.tok&&S.on&&ckHas(S.L);
-  bl.children[0].textContent=ckWords(S.L); bl.children[1].textContent=T2("ckLine"); bl.className="st-bl"+(card?" w":""); S.w.classList.add("dim"); const ld=ckInit().then(()=>ckPut(0)).then(()=>1,()=>0), t0=performance.now();
+  bl.children[0].textContent=ckWords(S.L); bl.children[1].textContent=T2("ckLine"); bl.className="st-bl"+(card?" w":""); S.w.classList.add("dim"); CK.set=ckType(S.L); const ld=Promise.all([ckInit(),ckReal(S.L)]).then(()=>ckPut(0)).then(()=>1,()=>0), t0=performance.now();
   if(card){ await wait(620); if(!live()) return; bl.classList.add("a"); await wait(1900); if(!live()) return; bl.classList.add("b"); await wait(3400); } else await wait(480); if(!live()) return; if(!await ld){ S.w.classList.remove("dim"); flash(T2("stNoGl")); return; } if(!live()) return;
   CK.seen=true; S.ck=1; CK.sv=[S.yw,S.pt,S.zT]; S.yw=S.yaw=S.pt=S.pit=0; S.z=S.zT=1; S.phT=S.ph=0; S.jump=20; CK.last=0; CK.full=false; CK.zi=-1; S.hist=0; S.w.classList.add("fdk"); S.w.classList.remove("lean"); ckText(); E.hi.classList.remove("gone"); E.ckc.classList.remove("gone","q"); if(S.snd) stSound(true); bl.classList.remove("a","b"); setTimeout(()=>{ if(tok===CK.tok) S.w.classList.remove("dim"); },card?420:160); clearTimeout(CK.nt); CK.nt=setTimeout(()=>E.ckc.classList.add("gone"),14000);
 }
 function ckExit(now){
   const S=SEAT; CK.tok++; S.el.bl.classList.remove("a","b"); if(!S.ck){ S.w.classList.remove("dim"); return; } const go=()=>{ S.ck=0; CK.zi=-1; S.el.hit.style.cursor=""; if(CK.sv) [S.yw,S.pt,S.zT]=CK.sv; S.yaw=S.yw; S.pit=S.pt; S.z=S.zT; S.jump=20; S.hist=0; S.w.classList.remove("fdk","zm"); if(S.L) stTexts(); }; if(now){ go(); S.w.classList.remove("dim"); return; } const tok=CK.tok; S.w.classList.add("dim"); setTimeout(()=>{ if(tok!==CK.tok) return; if(S.snap||S.snapEnd) snapStop(); go(); setTimeout(()=>S.w.classList.remove("dim"),140); },430);
 }
-function ckText(){ const E=SEAT.el; E.ckc.textContent=T2(CK.zi>=0?"ck_"+CK_A[CK.zi]:"ckNote"); { const z=CK.zi>=0; E.ckc.classList.toggle("q",z); SEAT.w.classList.toggle("zm",z); } E.hi.textContent=T2("ckHi"); E.ls.lastElementChild.textContent=T2(CK.pos?"ckUp":"ckSit"); E.x.lastElementChild.textContent=T2("stSi"); }
+function ckText(){ const E=SEAT.el; E.ckc.textContent=CK.zi>=0?T2("ck_"+CK_A[CK.zi]):T2("ckNote").replace("{0}",CK.set==="a330"?"A330":"A321neo"); { const z=CK.zi>=0; E.ckc.classList.toggle("q",z); SEAT.w.classList.toggle("zm",z); } E.hi.textContent=T2("ckHi"); E.ls.lastElementChild.textContent=T2(CK.pos?"ckUp":"ckSit"); E.x.lastElementChild.textContent=T2("stSi"); }
 
 /* ================= 存成图片 =================
    把窗外（或驾驶舱）眼前这一幕重画得细一点，裁成竖的一张（驾驶舱在电脑上是横的），
@@ -8409,7 +8624,7 @@ function vLegCard(x,L,now,u,pad,land){
     if(V_PLANE){ x.save(); x.translate(px,ly); x.rotate(Math.PI/2); const k=15*u/24; x.scale(k,k); x.translate(-12,-12); x.shadowColor="rgba(255,190,90,.9)"; x.shadowBlur=10; x.fillStyle="#fff"; x.fill(V_PLANE); x.restore(); }
   }
   /* 撕票线下面：机型、距离、飞行时间 */
-  const mins=L.dur||Math.round(L.km/780*60+35), cols=[[T("type")||"机型",L.type||"—"],[T("dist")||"距离",fmt(L.km)+" km"],[T("plan")||"飞行",hmShort(mins)]];
+  const mins=airMin(L), cols=[[T("type")||"机型",L.type||"—"],[T("dist")||"距离",fmt(L.km)+" km"],[T2("airT"),hmShort(mins)]];
   const colW=(cw-32*u)/3; x.textAlign="left";
   cols.forEach(([k,v],i)=>{ const cx=ix+i*colW; x.fillStyle="rgba(255,255,255,.66)"; x.font=`600 ${8.5*u}px ${VF.sans}`; x.fillText(String(k).toUpperCase(),cx,Y+118*u);
     x.fillStyle="#fff"; vFit(x,String(v),colW-8*u,13*u,`600 $px ${VF.sans}`); x.fillText(String(v),cx,Y+135*u); });
@@ -8863,7 +9078,7 @@ function awMedal(it){
   }
   function tick(){
     if(!cur){ raf=0; return; }
-    const L=cur, t=Math.max(0,Math.min(1,play.t||0)), mins=L.dur||Math.round(L.km/780*60+35), rem=Math.max(0,Math.round(mins*(1-t)));
+    const L=cur, t=Math.max(0,Math.min(1,play.t||0)), mins=airMin(L), rem=Math.max(0,Math.round(mins*(1-t)));
     bar.style.setProperty("--p",(t*100).toFixed(2)+"%");
     let txt, cls="";
     if(t>=1||arr.on){ txt=T2("liLanded"); cls="ok"; } else if(!play.on){ txt=T2("liPaused"); cls="pz"; } else txt=T2("liLeft",hm(Math.max(1,rem)));
