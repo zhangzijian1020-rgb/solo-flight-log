@@ -1,17 +1,9 @@
-europe/united-kingdom/england/greater-london 000 0 curl: (7) Failed to connect to download.geofabrik.de port 443 after 1278 ms: Could not connect to server
-curl: (7) Failed to connect to download.geofabrik.de port 443 after 1174 ms: Could not connect 
-ERR Open failed for 'tmp/europe_united-kingdom_england_greater-london.osm.pbf': No such file or directory
-
-europe/united-kingdom/england/surrey 000 0 curl: (7) Failed to connect to download.geofabrik.de port 443 after 1056 ms: Could not connect to server
-curl: (7) Failed to connect to download.geofabrik.de port 443 after 1053 ms: Could not connect 
-ERR Open failed for 'tmp/europe_united-kingdom_england_surrey.osm.pbf': No such file or directory
-
-europe/united-kingdom/england/berkshire 000 0 curl: (7) Failed to connect to download.geofabrik.de port 443 after 1246 ms: Could not connect to server
-curl: (7) Failed to connect to download.geofabrik.de port 443 after 1124 ms: Could not connect 
-ERR Open failed for 'tmp/europe_united-kingdom_england_berkshire.osm.pbf': No such file or directory
-
-europe/united-kingdom/england/buckinghamshire 000 0 curl: (7) Failed to connect to download.geofabrik.de port 443 after 1091 ms: Could not connect to server
-curl: (7) Failed to connect to download.geofabrik.de port 443 after 1092 ms: Could not connect 
-ERR Open failed for 'tmp/europe_united-kingdom_england_buckinghamshire.osm.pbf': No such file or directory
-
-LHR done 0 0
+https://download.geofabrik.de/europe/united-kingdom/england/greater-london-latest.osm.pbf 200 131554515 
+europe/united-kingdom/england/greater-london ways [487, 11694, 23722, 5963, 13440, 93888] 87 s
+https://download.geofabrik.de/europe/united-kingdom/england/surrey-latest.osm.pbf 200 43697421 
+europe/united-kingdom/england/surrey ways [1098, 13264, 27949, 8285, 16997, 121212] 30 s
+https://download.geofabrik.de/europe/united-kingdom/england/berkshire-latest.osm.pbf 200 22753874 
+europe/united-kingdom/england/berkshire ways [1365, 13477, 29760, 9333, 19178, 135500] 17 s
+https://download.geofabrik.de/europe/united-kingdom/england/buckinghamshire-latest.osm.pbf 200 22996341 
+europe/united-kingdom/england/buckinghamshire ways [1604, 14336, 30525, 9656, 20477, 145375] 19 s
+LHR done 76426 2480219
