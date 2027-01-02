@@ -1,0 +1,17 @@
+europe/united-kingdom/england/greater-london 000 0 curl: (7) Failed to connect to download.geofabrik.de port 443 after 1278 ms: Could not connect to server
+curl: (7) Failed to connect to download.geofabrik.de port 443 after 1174 ms: Could not connect 
+ERR Open failed for 'tmp/europe_united-kingdom_england_greater-london.osm.pbf': No such file or directory
+
+europe/united-kingdom/england/surrey 000 0 curl: (7) Failed to connect to download.geofabrik.de port 443 after 1056 ms: Could not connect to server
+curl: (7) Failed to connect to download.geofabrik.de port 443 after 1053 ms: Could not connect 
+ERR Open failed for 'tmp/europe_united-kingdom_england_surrey.osm.pbf': No such file or directory
+
+europe/united-kingdom/england/berkshire 000 0 curl: (7) Failed to connect to download.geofabrik.de port 443 after 1246 ms: Could not connect to server
+curl: (7) Failed to connect to download.geofabrik.de port 443 after 1124 ms: Could not connect 
+ERR Open failed for 'tmp/europe_united-kingdom_england_berkshire.osm.pbf': No such file or directory
+
+europe/united-kingdom/england/buckinghamshire 000 0 curl: (7) Failed to connect to download.geofabrik.de port 443 after 1091 ms: Could not connect to server
+curl: (7) Failed to connect to download.geofabrik.de port 443 after 1092 ms: Could not connect 
+ERR Open failed for 'tmp/europe_united-kingdom_england_buckinghamshire.osm.pbf': No such file or directory
+
+LHR done 0 0
