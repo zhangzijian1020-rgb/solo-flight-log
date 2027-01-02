@@ -7,52 +7,37 @@ permissions:
   contents: write
 concurrency: {group: flight-data, cancel-in-progress: false}
 jobs:
-  plan:
-    runs-on: ubuntu-latest
-    outputs: {days: "${{ steps.p.outputs.days }}"}
-    steps:
-      - uses: actions/checkout@v4
-      - id: p
-        run: python3 job/plan.py >> "$GITHUB_OUTPUT"
-  track:
-    needs: plan
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    strategy: {fail-fast: false, max-parallel: 12, matrix: {day: "${{ fromJson(needs.plan.outputs.days) }}"}}
-    steps:
-      - uses: actions/checkout@v4
-      - run: pip install -q orjson && python3 job/track.py ${{ matrix.day }}
-        env: {GH_TOKEN: "${{ github.token }}"}
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with: {name: "trk-${{ matrix.day }}", path: out, if-no-files-found: ignore}
   metar:
     runs-on: ubuntu-latest
+    timeout-minutes: 110
     steps:
       - uses: actions/checkout@v4
-      - run: python3 job/metar.py
+        with: {sparse-checkout: job}
+      - run: python3 job/metar2.py
       - if: always()
         uses: actions/upload-artifact@v4
-        with: {name: metar, path: out, if-no-files-found: ignore}
-  roads:
+        with: {name: metar, path: out/metar.json, if-no-files-found: ignore}
+  sky:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-    strategy: {fail-fast: false, max-parallel: 5, matrix: {a: [HKG, HGH, HAK, CAN, BKK, DOH, SFO, HNL, HRB, AKL, ROM, IST, NBO, PVG, ZQN, PEK]}}
+    timeout-minutes: 110
+    strategy: {fail-fast: false, max-parallel: 14, matrix: {i: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54]}}
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool && pip install -q numpy && python3 job/roads.py ${{ matrix.a }}
+        with: {sparse-checkout: job}
+      - run: pip install -q numpy scipy netCDF4 pyproj eccodes && timeout 100m python3 job/sky.py ${{ matrix.i }}
       - if: always()
         uses: actions/upload-artifact@v4
-        with: {name: "roads-${{ matrix.a }}", path: out, if-no-files-found: ignore}
+        with: {name: "sky-${{ matrix.i }}", path: out/sky, if-no-files-found: ignore}
   save:
-    needs: [track, metar, roads]
+    needs: [metar, sky]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-        with: {path: out, merge-multiple: true}
+        with: {path: new}
       - run: |
-          ls -laR out | tail -250 > out/list.txt; du -sh out
+          mkdir -p out/sky; cp new/metar/metar.json out/ || true; find new -name '*.npz' -exec cp {} out/sky/ \;; find new -name '*.log' -exec cp {} out/sky/ \;; rm -rf new
+          ls -la out/sky | tail -130 > out/list2.txt; du -sh out/sky
           git config user.name "flight-data job"; git config user.email "actions@users.noreply.github.com"
-          git add out && git commit -q -m "flight data" && git push origin HEAD:flight-data
+          git add out && git commit -q -m "sky data" && git push origin HEAD:flight-data
